@@ -167,13 +167,10 @@ export function CommercialPlaybackProvider({ children }: { children: ReactNode }
     [setSound]
   );
 
-  const openPlayer = useCallback(
-    (commercial: Commercial) => {
-      setSound(null);
-      setOpen(commercial);
-    },
-    [setSound]
-  );
+  const openPlayer = useCallback((commercial: Commercial) => {
+    // Keep soundId so inline mute preference resumes after the modal closes.
+    setOpen(commercial);
+  }, []);
 
   const close = useCallback(() => setOpen(null), []);
   const wantOne = useCallback((c: Commercial) => {

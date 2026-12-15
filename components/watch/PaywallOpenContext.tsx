@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { PaywallCatalogPoster } from "@/lib/paywall-catalog";
 import type { PaymentAvailability, PaymentProvider } from "@/lib/payments/pricing";
+import type { MpesaPlanDisplay } from "@/lib/payments/mpesa/plans";
 
 interface PaywallOpenContextValue {
   isPaywallOpen: boolean;
@@ -18,10 +19,13 @@ interface PaywallOpenContextValue {
   catalogPosters: PaywallCatalogPoster[];
   defaultPaymentProvider: PaymentProvider;
   paymentAvailability: PaymentAvailability;
+  viewerCountry: string | null;
+  mpesaPlans: MpesaPlanDisplay[];
+  showMpesaLink: boolean;
 }
 
-/** Outside a provider nothing server-side vouched for Telebirr — offer card only. */
-const FALLBACK_AVAILABILITY: PaymentAvailability = { stripe: true, chapa: false };
+/** Outside a provider nothing server-side vouched for prepaid — offer card only. */
+const FALLBACK_AVAILABILITY: PaymentAvailability = { stripe: true, chapa: false, mpesa: false };
 
 const PaywallOpenContext = createContext<PaywallOpenContextValue | null>(null);
 
@@ -30,11 +34,17 @@ export function PaywallOpenProvider({
   catalogPosters = [],
   defaultPaymentProvider = "stripe",
   paymentAvailability = FALLBACK_AVAILABILITY,
+  viewerCountry = null,
+  mpesaPlans = [],
+  showMpesaLink = false,
 }: {
   children: ReactNode;
   catalogPosters?: PaywallCatalogPoster[];
   defaultPaymentProvider?: PaymentProvider;
   paymentAvailability?: PaymentAvailability;
+  viewerCountry?: string | null;
+  mpesaPlans?: MpesaPlanDisplay[];
+  showMpesaLink?: boolean;
 }) {
   const openCountRef = useRef(0);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
@@ -56,6 +66,9 @@ export function PaywallOpenProvider({
         catalogPosters,
         defaultPaymentProvider,
         paymentAvailability,
+        viewerCountry,
+        mpesaPlans,
+        showMpesaLink,
       }}
     >
       {children}
@@ -72,6 +85,9 @@ export function usePaywallOpen() {
       catalogPosters: [] as PaywallCatalogPoster[],
       defaultPaymentProvider: "stripe" as PaymentProvider,
       paymentAvailability: FALLBACK_AVAILABILITY,
+      viewerCountry: null as string | null,
+      mpesaPlans: [] as MpesaPlanDisplay[],
+      showMpesaLink: false,
     };
   }
   return ctx;

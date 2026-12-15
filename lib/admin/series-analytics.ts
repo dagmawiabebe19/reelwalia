@@ -812,7 +812,7 @@ async function loadRevenue(
   const billing = await admin
     .from("billing_events")
     .select(
-      "series_id, event_type, amount_gross_cents, processing_fee_cents, tax_cents, app_store_cents, delivery_cents, created_at, traffic_source, user_id"
+      "series_id, event_type, amount_gross_cents, processing_fee_cents, tax_cents, app_store_cents, delivery_cents, created_at, traffic_source, user_id, currency"
     )
     .gte("created_at", fromIso)
     .lt("created_at", toIso);
@@ -821,7 +821,13 @@ async function loadRevenue(
     return untracked;
   }
 
-  let rows = billing.data;
+  // Stripe USD only — M-Pesa KES rows stay out of licensor USD math.
+  let rows = billing.data.filter((row) => {
+    const currency = String(
+      "currency" in row ? (row.currency as string | null) ?? "usd" : "usd"
+    ).toLowerCase();
+    return currency === "usd";
+  });
   if (sourceFilter !== "all") {
     rows = rows.filter((row) =>
       matchesTrafficFilter(
@@ -959,7 +965,7 @@ async function loadPlatformRevenue(
   const billing = await admin
     .from("billing_events")
     .select(
-      "series_id, event_type, amount_gross_cents, processing_fee_cents, tax_cents, app_store_cents, delivery_cents, created_at, traffic_source, user_id"
+      "series_id, event_type, amount_gross_cents, processing_fee_cents, tax_cents, app_store_cents, delivery_cents, created_at, traffic_source, user_id, currency"
     )
     .gte("created_at", fromIso)
     .lt("created_at", toIso);
@@ -968,7 +974,13 @@ async function loadPlatformRevenue(
     return untracked;
   }
 
-  let rows = billing.data;
+  // Stripe USD only — M-Pesa KES rows stay out of licensor USD math.
+  let rows = billing.data.filter((row) => {
+    const currency = String(
+      "currency" in row ? (row.currency as string | null) ?? "usd" : "usd"
+    ).toLowerCase();
+    return currency === "usd";
+  });
   if (sourceFilter !== "all") {
     rows = rows.filter((row) =>
       matchesTrafficFilter(

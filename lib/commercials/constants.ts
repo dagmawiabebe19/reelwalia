@@ -97,14 +97,17 @@ export const ASPECT_CSS: Record<Commercial["aspect_ratio"], string> = {
 };
 
 /**
- * Hero slides for /ads: every featured commercial (already sort_order-ordered),
- * else the first published one alone. Empty only when there are no commercials.
+ * Hero playlist for /ads: every featured commercial (sort_order-ordered),
+ * else every published commercial. Empty only when there are none.
  */
 export function pickHeroCommercials(commercials: Commercial[]): Commercial[] {
   const featured = commercials.filter((c) => c.is_featured);
   if (featured.length > 0) return featured;
-  return commercials[0] ? [commercials[0]] : [];
+  return commercials;
 }
+
+/** Stable playback-coordinator id for the cinematic /ads hero stage. */
+export const COMMERCIAL_HERO_SOUND_ID = "commercial-hero";
 
 /** First hero slide only (tests / single-slot callers). */
 export function pickHeroCommercial(commercials: Commercial[]): Commercial | null {

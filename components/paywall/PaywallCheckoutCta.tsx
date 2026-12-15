@@ -1,5 +1,6 @@
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatEtb, getChapaPlan, type PlanKey } from "@/lib/payments/pricing";
+import { formatKes, type MpesaPlanDisplay, type MpesaPlanKey } from "@/lib/payments/mpesa/plans";
 import type { PaywallProviderState } from "@/lib/paywall/provider-state";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 
@@ -7,6 +8,8 @@ import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 export function PaywallCheckoutCta({
   state,
   plan,
+  mpesaPlan,
+  mpesaPlans,
   loading,
   error,
   isAuthenticated,
@@ -14,6 +17,8 @@ export function PaywallCheckoutCta({
 }: {
   state: PaywallProviderState;
   plan: PlanKey;
+  mpesaPlan?: MpesaPlanKey;
+  mpesaPlans?: MpesaPlanDisplay[];
   loading: boolean;
   error: string | null;
   isAuthenticated: boolean;
@@ -22,12 +27,15 @@ export function PaywallCheckoutCta({
   const provider = state.selected;
   const stripePlan = getPlanDisplay(plan);
   const chapaPlan = getChapaPlan(plan);
+  const mpesa = mpesaPlans?.find((p) => p.planKey === mpesaPlan) ?? mpesaPlans?.[0];
   const price =
     provider === "chapa"
       ? formatEtb(chapaPlan.etbAmount)
-      : provider === "stripe"
-        ? formatUsd(stripePlan.amount)
-        : null;
+      : provider === "mpesa" && mpesa
+        ? formatKes(mpesa.amountKes)
+        : provider === "stripe"
+          ? formatUsd(stripePlan.amount)
+          : null;
 
   return (
     <>
@@ -57,6 +65,20 @@ export function PaywallCheckoutCta({
         <p className="mt-3 text-center text-sm text-zinc-400" role="status">
           {state.cta.disabledReason}
         </p>
+      )}
+
+      {provider === "mpesa" && mpesa && (
+        <>
+          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
+            One-time payment. Does not auto-renew. {formatKes(mpesa.amountKes)} for{" "}
+            {mpesa.periodDays} days of full access.
+          </p>
+          {!isAuthenticated && (
+            <p className="mt-2 text-center text-sm text-zinc-400">
+              You&apos;ll sign in first so your pass is saved to your account.
+            </p>
+          )}
+        </>
       )}
 
       {provider === "chapa" && (

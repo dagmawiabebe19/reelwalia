@@ -49,11 +49,11 @@ function tab(html: string, provider: PaymentProvider): string {
 
 describe("paywall provider availability", () => {
   it("chapa unavailable: defaults to card even when Telebirr is preferred", () => {
-    expect(resolveInitialProvider("chapa", { stripe: true, chapa: false })).toBe("stripe");
+    expect(resolveInitialProvider("chapa", { stripe: true, chapa: false, mpesa: false })).toBe("stripe");
   });
 
   it("chapa unavailable: Telebirr tab disabled, single note, no actionable ETB CTA", () => {
-    const { state, html } = renderPaywall({ stripe: true, chapa: false }, "chapa");
+    const { state, html } = renderPaywall({ stripe: true, chapa: false, mpesa: false }, "chapa");
 
     expect(state.selected).toBe("stripe");
     expect(tab(html, "chapa")).toMatch(/disabled=""/);
@@ -68,7 +68,7 @@ describe("paywall provider availability", () => {
   });
 
   it("chapa available: Telebirr selectable and the CTA is a live ETB checkout", () => {
-    const { state, html } = renderPaywall({ stripe: true, chapa: true }, "chapa");
+    const { state, html } = renderPaywall({ stripe: true, chapa: true, mpesa: false }, "chapa");
 
     expect(state.selected).toBe("chapa");
     expect(tab(html, "chapa")).not.toMatch(/disabled=""/);
@@ -81,13 +81,16 @@ describe("paywall provider availability", () => {
   });
 
   it("an unavailable selection never stays selected", () => {
-    const state = paywallProviderState({ availability: { stripe: true, chapa: false }, selected: "chapa" });
+    const state = paywallProviderState({
+      availability: { stripe: true, chapa: false, mpesa: false },
+      selected: "chapa",
+    });
     expect(state.selected).toBe("stripe");
     expect(state.cta.enabled).toBe(true);
   });
 
   it("stripe unavailable: symmetric fallback to Telebirr", () => {
-    const { state, html } = renderPaywall({ stripe: false, chapa: true }, "stripe");
+    const { state, html } = renderPaywall({ stripe: false, chapa: true, mpesa: false }, "stripe");
     expect(state.selected).toBe("chapa");
     expect(tab(html, "stripe")).toMatch(/disabled=""/);
     expect(html.split("Card payments unavailable right now").length - 1).toBe(1);
@@ -95,7 +98,7 @@ describe("paywall provider availability", () => {
   });
 
   it("no provider available: CTA disabled with a reason", () => {
-    const { state, html } = renderPaywall({ stripe: false, chapa: false }, "chapa");
+    const { state, html } = renderPaywall({ stripe: false, chapa: false, mpesa: false }, "chapa");
     expect(state.selected).toBeNull();
     expect(state.cta).toEqual({ enabled: false, disabledReason: NO_PROVIDER_AVAILABLE_REASON });
 

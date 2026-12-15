@@ -273,7 +273,7 @@ export function CommercialEditor({
             </label>
             <label className="inline-flex items-center gap-2">
               <input type="checkbox" checked={featured} disabled={busy} onChange={(e) => setFeatured(e.target.checked)} />
-              Featured (plays in hero)
+              Featured (included in the /ads hero playlist)
             </label>
           </div>
         </div>

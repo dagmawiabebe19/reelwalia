@@ -60,53 +60,57 @@ describe("CommercialGallery", () => {
 });
 
 describe("CommercialHero", () => {
-  it("prefers Featured slides, falls back to the first by sort order, empty only when none", () => {
+  it("prefers Featured slides, falls back to all published, empty only when none", () => {
     const first = { ...base, id: "first" };
     const star = { ...base, id: "star", is_featured: true };
     const star2 = { ...base, id: "star2", is_featured: true, sort_order: 1 };
     expect(pickHeroCommercials([first, star, star2]).map((c) => c.id)).toEqual(["star", "star2"]);
     expect(pickHeroCommercial([first, star])?.id).toBe("star");
-    expect(pickHeroCommercials([first, { ...base, id: "second" }]).map((c) => c.id)).toEqual(["first"]);
+    expect(pickHeroCommercials([first, { ...base, id: "second" }]).map((c) => c.id)).toEqual([
+      "first",
+      "second",
+    ]);
     expect(pickHeroCommercial([])).toBeNull();
     expect(pickHeroCommercials([])).toEqual([]);
   });
 
-  it("vertical hero: muted inline video with poster, nothing downloads before hydration", () => {
+  it("cinematic stage: poster + play before hydration; no autoplay video without provider", () => {
     const html = renderToStaticMarkup(<CommercialHero heroes={[base]} />);
-    const video = html.match(/<video[^>]*>/)?.[0] ?? "";
-    expect(video).toContain(`src="${base.video_url}"`);
-    expect(video).toContain(`poster="${base.thumbnail_url}"`);
-    expect(video).toMatch(/playsinline/i);
-    expect(video).toContain("muted");
-    expect(video).toContain("loop");
-    expect(video).toContain('preload="none"');
-    expect(video).not.toContain("autoplay");
+    expect(html).toContain("commercial-hero-stage");
+    expect(html).toContain(`src="${base.thumbnail_url}"`);
+    expect(html).toContain(`aria-label="Play ${base.title}"`);
+    expect(html).not.toContain("<video");
     expect(html).toContain("Advertisements");
     expect(html).toContain("ReelWalia Studio · Advertisements");
-    expect(html).toContain("lg:col-start-2");
     expect(html).toContain("hero-ctas");
+    expect(html).toContain("Cold Brew Drop");
+    expect(html).toContain("ReelWalia Original");
+    expect(html).toContain("object-contain");
   });
 
-  it("wide hero sits behind the copy on desktop; no hero video when there are no commercials", () => {
+  it("text-only hero when there are no commercials; stage uses contain for any aspect", () => {
     const wide = renderToStaticMarkup(<CommercialHero heroes={[{ ...base, aspect_ratio: "16:9" }]} />);
-    expect(wide).toContain("lg:absolute lg:inset-0");
-    expect(wide).toContain("<video");
+    expect(wide).toContain("commercial-hero-stage");
+    expect(wide).toContain("lg:aspect-[4/5]");
+    expect(wide).toContain("object-contain");
     const empty = renderToStaticMarkup(<CommercialHero heroes={[]} />);
+    expect(empty).not.toContain("commercial-hero-stage");
     expect(empty).not.toContain("<video");
     expect(empty).toContain("stop the scroll");
   });
 
-  it("shows prev/next arrows (desktop) and dots when there is more than one featured slide", () => {
+  it("shows prev/next arrows and progress segments when there is more than one slide", () => {
     const a = { ...base, id: "a", is_featured: true, title: "First Spot" };
     const b = { ...base, id: "b", is_featured: true, title: "Second Spot", aspect_ratio: "16:9" as const };
     const html = renderToStaticMarkup(<CommercialHero heroes={[a, b]} />);
     expect(html).toContain("Previous featured advertisement");
     expect(html).toContain("Next featured advertisement");
-    expect(html).toMatch(/hidden[^"]*md:flex/);
     expect(html).toContain('aria-label="Show First Spot"');
     expect(html).toContain('aria-label="Show Second Spot"');
+    expect(html).toContain("1 / 2");
     const single = renderToStaticMarkup(<CommercialHero heroes={[a]} />);
     expect(single).not.toContain("Previous featured advertisement");
+    expect(single).not.toContain('role="tablist"');
   });
 });
 

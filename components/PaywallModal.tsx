@@ -28,10 +28,13 @@ import {
   type PlanKey,
 } from "@/lib/payments/pricing";
 import { startChapaCheckout } from "@/lib/payments/chapa/start-checkout";
+import { startMpesaCheckout } from "@/lib/payments/mpesa/start-checkout";
+import type { MpesaPlanKey } from "@/lib/payments/mpesa/plans";
 import { paywallProviderState, resolveInitialProvider } from "@/lib/paywall/provider-state";
 import { resolvePaywallPromo } from "@/lib/paywall/promo";
 import { PaywallCheckoutCta } from "@/components/paywall/PaywallCheckoutCta";
 import { DEFAULT_PAYWALL_PLAN, PaywallPlanList } from "@/components/paywall/PaywallPlanList";
+import { MpesaPlanList } from "@/components/paywall/MpesaPlanList";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
 
@@ -133,17 +136,28 @@ export function PaywallModal({
     catalogPosters: contextPosters,
     defaultPaymentProvider,
     paymentAvailability,
+    viewerCountry,
+    mpesaPlans,
+    showMpesaLink,
   } = usePaywallOpen();
   // Providers the server rejected at checkout this session (config changed since render).
   const [rejected, setRejected] = useState<Partial<Record<PaymentProvider, true>>>({});
   const availability: PaymentAvailability = {
     stripe: paymentAvailability.stripe && !rejected.stripe,
     chapa: paymentAvailability.chapa && !rejected.chapa,
+    mpesa: paymentAvailability.mpesa && !rejected.mpesa,
   };
   const [provider, setProvider] = useState<PaymentProvider | null>(() =>
-    resolveInitialProvider(defaultPaymentProvider, paymentAvailability),
+    resolveInitialProvider(defaultPaymentProvider, paymentAvailability, viewerCountry),
   );
-  const providerState = paywallProviderState({ availability, selected: provider });
+  const [mpesaPlan, setMpesaPlan] = useState<MpesaPlanKey>(
+    () => mpesaPlans.find((p) => p.planKey === "30d")?.planKey ?? mpesaPlans[0]?.planKey ?? "30d"
+  );
+  const providerState = paywallProviderState({
+    availability,
+    selected: provider,
+    country: viewerCountry,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -248,6 +262,39 @@ export function PaywallModal({
     setError(null);
 
     const plan = getPlanDisplay(selected);
+
+    if (checkoutProvider === "mpesa") {
+      if (!isAuthenticated) {
+        const here = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/auth/sign-in?redirect=${encodeURIComponent(here)}`;
+        return;
+      }
+      const planRow = mpesaPlans.find((p) => p.planKey === mpesaPlan) ?? mpesaPlans[0];
+      trackSubscriptionCheckoutStarted({
+        plan: selected,
+        price_amount: planRow?.amountKes ?? 0,
+        currency: "kes",
+        episode_id: episodeId,
+      });
+      const result = await startMpesaCheckout(mpesaPlan, episodeId ?? null);
+      if (result.ok) {
+        window.location.href = result.url;
+        return;
+      }
+      if (result.providerUnavailable) {
+        markProviderUnavailable("mpesa");
+        return;
+      }
+      checkoutStartedRef.current = false;
+      if (result.authRequired) {
+        const here = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/auth/sign-in?redirect=${encodeURIComponent(here)}`;
+        return;
+      }
+      setError(result.message);
+      setLoading(false);
+      return;
+    }
 
     if (checkoutProvider === "chapa") {
       if (!isAuthenticated) {
@@ -360,17 +407,35 @@ export function PaywallModal({
           heading={PAYWALL_PROVIDER_HEADING}
           tabs={providerState.tabs}
           selected={providerState.selected}
+          kenyaCardNote={viewerCountry === "KE"}
           onSelect={(next) => {
             setProvider(next);
             setError(null);
           }}
         />
 
-        <PaywallPlanList
-          provider={providerState.selected ?? "stripe"}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        {providerState.selected === "mpesa" ? (
+          <MpesaPlanList plans={mpesaPlans} selected={mpesaPlan} onSelect={setMpesaPlan} />
+        ) : (
+          <PaywallPlanList
+            provider={providerState.selected ?? "stripe"}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        )}
+
+        {showMpesaLink && providerState.selected !== "mpesa" && availability.mpesa && (
+          <button
+            type="button"
+            className="mt-3 text-center text-xs font-semibold text-zinc-400 underline-offset-2 hover:text-white hover:underline"
+            onClick={() => {
+              setProvider("mpesa");
+              setError(null);
+            }}
+          >
+            Pay with M-Pesa
+          </button>
+        )}
 
         <div className="mt-6 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
@@ -447,6 +512,8 @@ export function PaywallModal({
         <PaywallCheckoutCta
           state={providerState}
           plan={selected}
+          mpesaPlan={mpesaPlan}
+          mpesaPlans={mpesaPlans}
           loading={loading}
           error={error}
           isAuthenticated={isAuthenticated}

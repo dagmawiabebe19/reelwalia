@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { computeChapaPeriodEnd, evaluateAccess, type EntitlementRow } from "@/lib/payments/access-rules";
+import {
+  computeChapaPeriodEnd,
+  computeMpesaPassWindow,
+  evaluateAccess,
+  mpesaRenewalDue,
+  type AccessPassRow,
+  type EntitlementRow,
+} from "@/lib/payments/access-rules";
 
 const NOW = Date.parse("2026-10-01T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -85,6 +92,87 @@ describe("access matrix — Chapa", () => {
 
   it("chapa canceled rows never grant via the Stripe canceled-period rule", () => {
     expect(access(null, [row("chapa", "canceled", future)]).stripe.active).toBe(false);
+  });
+});
+
+describe("access matrix — M-Pesa access_passes", () => {
+  const pass = (starts: string, ends: string, id = "p1"): AccessPassRow => ({
+    id,
+    starts_at: starts,
+    ends_at: ends,
+  });
+
+  it("active pass in window → access", () => {
+    const a = evaluateAccess({
+      profileStatus: null,
+      rows: [],
+      accessPasses: [pass(past, future)],
+      nowMs: NOW,
+    });
+    expect(a.active).toBe(true);
+    expect(a.provider).toBe("mpesa");
+    expect(a.mpesa.periodEnd).toBe(future);
+  });
+
+  it("expired pass → no access", () => {
+    const a = evaluateAccess({
+      profileStatus: null,
+      rows: [],
+      accessPasses: [pass(past, past)],
+      nowMs: NOW,
+    });
+    expect(a.active).toBe(false);
+    expect(a.mpesa.active).toBe(false);
+  });
+
+  it("future-stacked pass not started yet → no access until starts_at", () => {
+    const later = new Date(NOW + 2 * DAY).toISOString();
+    const end = new Date(NOW + 9 * DAY).toISOString();
+    const a = evaluateAccess({
+      profileStatus: null,
+      rows: [],
+      accessPasses: [pass(later, end)],
+      nowMs: NOW,
+    });
+    expect(a.active).toBe(false);
+  });
+
+  it("Stripe-only users keep Stripe access; M-Pesa ignored when Stripe grants", () => {
+    const a = evaluateAccess({
+      profileStatus: "active",
+      rows: [],
+      accessPasses: [pass(past, future)],
+      nowMs: NOW,
+    });
+    expect(a.provider).toBe("stripe");
+    expect(a.mpesa.active).toBe(true);
+  });
+
+  it("early renewal stacks after active end", () => {
+    const window = computeMpesaPassWindow({
+      activePassEndsAt: new Date(NOW + 5 * DAY).toISOString(),
+      periodDays: 7,
+      nowMs: NOW,
+    });
+    expect(window.startsAt.getTime()).toBe(NOW + 5 * DAY);
+    expect(window.endsAt.getTime()).toBe(NOW + 12 * DAY);
+  });
+
+  it("renewal due in last 2 days", () => {
+    expect(
+      mpesaRenewalDue({
+        active: true,
+        periodEnd: new Date(NOW + 1 * DAY).toISOString(),
+        nowMs: NOW,
+      })
+    ).toBe(true);
+    expect(
+      mpesaRenewalDue({
+        active: true,
+        periodEnd: new Date(NOW + 5 * DAY).toISOString(),
+        nowMs: NOW,
+      })
+    ).toBe(false);
   });
 });
 

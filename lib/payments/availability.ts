@@ -7,6 +7,8 @@ import {
   parseCountryGeoCookie,
 } from "@/lib/country-geo";
 import { isChapaConfigured } from "@/lib/payments/chapa/client";
+import { isMpesaConfigured, listMpesaPlanDisplays } from "@/lib/payments/mpesa/config";
+import type { MpesaPlanDisplay } from "@/lib/payments/mpesa/plans";
 import { STRIPE_PLANS } from "@/lib/stripe/plans";
 import type { PaymentAvailability, PaymentProvider } from "@/lib/payments/pricing";
 
@@ -18,10 +20,14 @@ export function isStripeConfigured(): boolean {
 
 /** Single source of truth for which providers the paywall may offer. Booleans only. */
 export function getPaymentAvailability(): PaymentAvailability {
-  return { stripe: isStripeConfigured(), chapa: isChapaConfigured() };
+  return {
+    stripe: isStripeConfigured(),
+    chapa: isChapaConfigured(),
+    mpesa: isMpesaConfigured(),
+  };
 }
 
-function viewerCountry(): string | null {
+export function viewerCountryCode(): string | null {
   try {
     return (
       parseCountryGeoCookie(cookies().get(COUNTRY_GEO_COOKIE)?.value)?.country ??
@@ -32,13 +38,28 @@ function viewerCountry(): string | null {
   }
 }
 
-/** Preferred provider: Telebirr for Ethiopian visitors, card elsewhere (availability applied client-side). */
+/** Preferred provider: M-Pesa for Kenya, Telebirr for Ethiopia, card elsewhere. */
 export function resolvePaywallPayments(): {
   defaultPaymentProvider: PaymentProvider;
   paymentAvailability: PaymentAvailability;
+  viewerCountry: string | null;
+  mpesaPlans: MpesaPlanDisplay[];
+  /** Show a secondary M-Pesa link when card is primary (non-Kenya). */
+  showMpesaLink: boolean;
 } {
+  const country = viewerCountryCode();
+  const paymentAvailability = getPaymentAvailability();
+  const mpesaPlans = listMpesaPlanDisplays();
+
+  let defaultPaymentProvider: PaymentProvider = "stripe";
+  if (country === "KE" && paymentAvailability.mpesa) defaultPaymentProvider = "mpesa";
+  else if (country === "ET" && paymentAvailability.chapa) defaultPaymentProvider = "chapa";
+
   return {
-    defaultPaymentProvider: viewerCountry() === "ET" ? "chapa" : "stripe",
-    paymentAvailability: getPaymentAvailability(),
+    defaultPaymentProvider,
+    paymentAvailability,
+    viewerCountry: country,
+    mpesaPlans,
+    showMpesaLink: country !== "KE" && paymentAvailability.mpesa,
   };
 }

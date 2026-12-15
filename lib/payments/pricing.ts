@@ -1,13 +1,13 @@
 /**
- * Payment pricing — two independent price sets. No currency conversion in code.
+ * Payment pricing — independent price sets. No currency conversion in code.
  *
- * International (Stripe): unchanged — lib/stripe/plans.ts stays the source of
- * truth for USD amounts and Stripe Price IDs.
- * Ethiopian (Chapa): explicit ETB amounts + access period per plan, set here.
+ * International (Stripe): lib/stripe/plans.ts
+ * Ethiopian (Chapa): explicit ETB amounts here
+ * Kenyan (M-Pesa): whole KES from env via lib/payments/mpesa/config.ts
  */
 import { STRIPE_PLANS, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 
-export type PaymentProvider = "stripe" | "chapa";
+export type PaymentProvider = "stripe" | "chapa" | "mpesa";
 export type PaymentAvailability = Record<PaymentProvider, boolean>;
 export type PlanKey = StripePlanKey;
 
@@ -28,7 +28,7 @@ const CHAPA_PLAN_CONFIG: Record<PlanKey, ChapaPlanConfig> = {
 };
 
 export interface PlanPricing {
-  provider: PaymentProvider;
+  provider: Exclude<PaymentProvider, "mpesa">;
   plan: PlanKey;
   /** Minor units (USD cents / ETB santim). */
   amountMinor: number;
@@ -43,15 +43,18 @@ export function isPlanKey(value: unknown): value is PlanKey {
 }
 
 export function isPaymentProvider(value: unknown): value is PaymentProvider {
-  return value === "stripe" || value === "chapa";
+  return value === "stripe" || value === "chapa" || value === "mpesa";
 }
 
 export function getChapaPlan(plan: PlanKey): ChapaPlanConfig {
   return CHAPA_PLAN_CONFIG[plan];
 }
 
-/** Server-authoritative price for (provider, plan). The client never decides the amount. */
-export function getPlanPricing(provider: PaymentProvider, plan: PlanKey): PlanPricing {
+/** Server-authoritative price for Stripe/Chapa. M-Pesa uses getMpesaPlanPricing. */
+export function getPlanPricing(
+  provider: Exclude<PaymentProvider, "mpesa">,
+  plan: PlanKey
+): PlanPricing {
   if (provider === "chapa") {
     const cfg = CHAPA_PLAN_CONFIG[plan];
     return {

@@ -41,7 +41,9 @@ export interface PaywallPromoDisplay {
 }
 
 function formatMinor(provider: PaymentProvider, minor: number): string {
-  return provider === "chapa" ? formatEtb(minor / 100) : formatUsd(minor / 100);
+  if (provider === "chapa") return formatEtb(minor / 100);
+  if (provider === "mpesa") return `KES ${Math.round(minor / 100).toLocaleString("en-KE")}`;
+  return formatUsd(minor / 100);
 }
 
 /** Returns null when there is nothing truthful to show. */
@@ -54,7 +56,7 @@ export function resolvePaywallPromo(input: {
   const config = input.config === undefined ? PAYWALL_PROMO : input.config;
 
   let discount: PaywallPromoDisplay["discount"] = null;
-  if (config && input.provider) {
+  if (config && input.provider && input.provider !== "mpesa") {
     const original = config.originalPriceMinor[input.provider]?.[input.plan];
     const current = getPlanPricing(input.provider, input.plan).amountMinor;
     if (typeof original === "number" && Number.isFinite(original) && original > current) {

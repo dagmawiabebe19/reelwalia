@@ -2,13 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ChapaRenewButtons } from "@/components/account/ChapaRenewButtons";
+import { MpesaRenewButtons } from "@/components/account/MpesaRenewButtons";
 import { ManageSubscriptionButton } from "@/components/account/ManageSubscriptionButton";
 import { Footer } from "@/components/layout/Footer";
 import { TopNav } from "@/components/layout/TopNav";
 import { Card } from "@/components/ui/Card";
 import { signOut } from "@/app/account/actions";
 import { getViewerAccess } from "@/lib/payments/access";
-import { getPaymentAvailability } from "@/lib/payments/availability";
+import { getPaymentAvailability, resolvePaywallPayments } from "@/lib/payments/availability";
+import { mpesaRenewalDue } from "@/lib/payments/access-rules";
+import { maybeSendMpesaRenewalReminder } from "@/lib/payments/mpesa/reminder";
 import { createClient } from "@/lib/supabase/server";
 
 interface AccountPageProps {
@@ -51,6 +54,21 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       ? new Date(access.stripe.periodEnd)
       : null;
   const chapaEnd = access.chapa.periodEnd ? new Date(access.chapa.periodEnd) : null;
+  const mpesaEnd = access.mpesa.periodEnd ? new Date(access.mpesa.periodEnd) : null;
+  const mpesaDue = mpesaRenewalDue({
+    active: access.mpesa.active,
+    periodEnd: access.mpesa.periodEnd,
+  });
+  const { mpesaPlans } = resolvePaywallPayments();
+  if (mpesaDue) {
+    await maybeSendMpesaRenewalReminder({
+      userId: user.id,
+      email: user.email,
+      passId: access.mpesa.passId,
+      periodEnd: access.mpesa.periodEnd,
+      active: access.mpesa.active,
+    });
+  }
   const formatDate = (d: Date) =>
     d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   const justSubscribed = searchParams.subscribed === "true";
@@ -115,12 +133,54 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             </p>
           )}
           {isActive && <ManageSubscriptionButton />}
-          {!isActive && !stripeAccessUntil && !access.chapa.active && !chapaEnd && (
+          {!isActive &&
+            !stripeAccessUntil &&
+            !access.chapa.active &&
+            !chapaEnd &&
+            !access.mpesa.active &&
+            !mpesaEnd && (
             <p className="mt-4 text-xs text-gray-500">
               Subscribe from any locked episode to unlock the full catalog.
             </p>
           )}
         </Card>
+
+        {mpesaDue && (
+          <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+            Your M-Pesa pass expires soon
+            {mpesaEnd ? ` (${formatDate(mpesaEnd)})` : ""}. Renew now — one-time payment, does not
+            auto-renew.
+          </p>
+        )}
+
+        {(access.mpesa.active || mpesaEnd) && (
+          <Card className="mt-4 p-4 sm:p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+              M-Pesa pass
+            </h2>
+            {access.mpesa.active && mpesaEnd ? (
+              <p className="mt-2">Active until {formatDate(mpesaEnd)}</p>
+            ) : (
+              <p className="mt-2">
+                Ended{mpesaEnd ? ` on ${formatDate(mpesaEnd)}` : ""}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-gray-500">
+              One-time payment. Does not auto-renew.{" "}
+              {access.mpesa.active
+                ? "Buying again adds time after your current end date."
+                : "Renewing starts a new pass from today."}
+            </p>
+            {getPaymentAvailability().mpesa ? (
+              <MpesaRenewButtons
+                label={access.mpesa.active ? "Extend with M-Pesa" : "Renew with M-Pesa"}
+                plans={mpesaPlans}
+              />
+            ) : (
+              <p className="mt-4 text-xs text-gray-500">M-Pesa unavailable right now.</p>
+            )}
+          </Card>
+        )}
 
         {(access.chapa.active || chapaEnd) && (
           <Card className="mt-4 p-4 sm:p-6">

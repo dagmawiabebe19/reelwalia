@@ -4,6 +4,7 @@ import type { ProviderTabState } from "@/lib/paywall/provider-state";
 const PROVIDER_COPY: Record<PaymentProvider, { title: string; caption: string }> = {
   stripe: { title: "Card / Apple Pay", caption: "International · USD" },
   chapa: { title: "Telebirr", caption: "Ethiopian payments · ETB" },
+  mpesa: { title: "M-Pesa", caption: "Kenya · KES · one-time" },
 };
 
 export function PaywallProviderPicker({
@@ -11,16 +12,20 @@ export function PaywallProviderPicker({
   tabs,
   selected,
   onSelect,
+  kenyaCardNote = false,
 }: {
   heading: string;
   tabs: ProviderTabState[];
   selected: PaymentProvider | null;
   onSelect: (provider: PaymentProvider) => void;
+  /** Extra copy beside card for Kenya viewers. */
+  kenyaCardNote?: boolean;
 }) {
+  const cols = tabs.length >= 2 ? "grid-cols-2" : "grid-cols-1";
   return (
     <div className="mt-5">
       <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{heading}</p>
-      <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Payment method">
+      <div className={`mt-2 grid gap-2 ${cols}`} role="radiogroup" aria-label="Payment method">
         {tabs.map((tab) => {
           const active = !tab.disabled && selected === tab.id;
           const copy = PROVIDER_COPY[tab.id];
@@ -52,6 +57,11 @@ export function PaywallProviderPicker({
           );
         })}
       </div>
+      {kenyaCardNote && selected === "stripe" && (
+        <p className="mt-2 text-[11px] leading-snug text-zinc-400">
+          Want auto-renew? Use a free M-Pesa GlobalPay Visa card.
+        </p>
+      )}
     </div>
   );
 }
