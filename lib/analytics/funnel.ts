@@ -53,6 +53,29 @@ export function trackSubscriptionCheckoutStarted(props: {
   price_amount: number;
   currency: string;
   episode_id: string | undefined;
+  payment_hint?: string;
 }) {
   track("subscription_checkout_started", props);
+}
+
+/** Kenya M-Pesa GlobalPay instructional path (Stripe checkout). */
+export function trackMpesaGlobalPayOptionViewed(props: {
+  episode_id: string | undefined;
+  series_slug: string | undefined;
+}) {
+  track("mpesa_globalpay_option_viewed", props);
+}
+
+export function trackMpesaGlobalPayOptionTapped(props: {
+  episode_id: string | undefined;
+  series_slug: string | undefined;
+}) {
+  track("mpesa_globalpay_option_tapped", props);
+}
+
+export function trackMpesaGlobalPayContinueTapped(props: {
+  plan: StripePlanKey;
+  episode_id: string | undefined;
+}) {
+  track("mpesa_globalpay_continue_tapped", props);
 }

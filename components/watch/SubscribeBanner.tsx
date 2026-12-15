@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PaywallModal } from "@/components/PaywallModal";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
@@ -22,8 +22,17 @@ export function SubscribeBanner({
   placement = "viewport",
 }: SubscribeBannerProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [mpesaRetry, setMpesaRetry] = useState(false);
   const { isPaywallOpen } = usePaywallOpen();
   useSyncPaywallOpen(modalOpen);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mpesa_retry") === "1") {
+      setMpesaRetry(true);
+      setModalOpen(true);
+    }
+  }, []);
 
   const openPaywall = () => setModalOpen(true);
   const isBelowPlayer = placement === "below-player";
@@ -121,6 +130,7 @@ export function SubscribeBanner({
         seriesSlug={seriesSlug}
         trigger="persistent_cta"
         isAuthenticated={isAuthenticated}
+        initialMpesaGuide={mpesaRetry}
       />
     </>
   );

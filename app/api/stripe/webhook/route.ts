@@ -223,17 +223,20 @@ export async function POST(request: Request) {
             ? planKey
             : "1month";
 
+        const paymentHint = subscription.metadata.payment_hint?.trim() || undefined;
         await trackSubscriptionCompleted({
           plan,
           price_amount: (invoice.amount_paid ?? 0) / 100,
           currency: invoice.currency ?? "usd",
           stripe_customer_id: customerId,
           stripe_subscription_id: subscriptionId,
+          ...(paymentHint ? { payment_hint: paymentHint } : {}),
         });
 
         console.info("[analytics] subscription_completed", {
           plan,
           stripe_subscription_id: subscriptionId,
+          ...(paymentHint ? { payment_hint: paymentHint } : {}),
         });
         break;
       }

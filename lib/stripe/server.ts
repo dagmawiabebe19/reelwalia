@@ -8,6 +8,9 @@ import {
   getSubscriptionPeriod,
   unwrapStripeResponse,
 } from "@/lib/stripe/helpers";
+import { MPESA_GLOBALPAY_HINT } from "@/lib/stripe/checkout-hints";
+
+export { MPESA_GLOBALPAY_HINT };
 
 let stripeSingleton: Stripe | null = null;
 
@@ -61,6 +64,8 @@ export async function createCheckoutSession(params: {
   baseUrl: string;
   episodeId?: string;
   trafficSource?: TrafficSource | null;
+  /** Optional analytics hint — never replaces required webhook metadata. */
+  paymentHint?: string | null;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -74,12 +79,18 @@ export async function createCheckoutSession(params: {
     params.trafficSource && params.trafficSource !== "unknown"
       ? { traffic_source: params.trafficSource }
       : {};
+  const hintMeta: Record<string, string> =
+    params.paymentHint === MPESA_GLOBALPAY_HINT
+      ? { payment_hint: MPESA_GLOBALPAY_HINT }
+      : {};
 
   const successUrl = params.episodeId
     ? `${params.baseUrl}/watch/${params.episodeId}?subscribed=true`
     : `${params.baseUrl}/account?subscribed=true`;
   const cancelUrl = params.episodeId
-    ? `${params.baseUrl}/watch/${params.episodeId}`
+    ? `${params.baseUrl}/watch/${params.episodeId}${
+        params.paymentHint === MPESA_GLOBALPAY_HINT ? "?mpesa_retry=1" : ""
+      }`
     : `${params.baseUrl}/`;
 
   return stripe.checkout.sessions.create({
@@ -93,6 +104,7 @@ export async function createCheckoutSession(params: {
         plan: params.plan,
         ...titleMeta,
         ...trafficMeta,
+        ...hintMeta,
       },
     },
     success_url: successUrl,
@@ -104,6 +116,7 @@ export async function createCheckoutSession(params: {
       plan: params.plan,
       ...titleMeta,
       ...trafficMeta,
+      ...hintMeta,
     },
   });
 }
@@ -113,6 +126,7 @@ export async function createGuestCheckoutSession(params: {
   baseUrl: string;
   episodeId?: string;
   trafficSource?: TrafficSource | null;
+  paymentHint?: string | null;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -125,13 +139,19 @@ export async function createGuestCheckoutSession(params: {
     params.trafficSource && params.trafficSource !== "unknown"
       ? { traffic_source: params.trafficSource }
       : {};
+  const hintMeta: Record<string, string> =
+    params.paymentHint === MPESA_GLOBALPAY_HINT
+      ? { payment_hint: MPESA_GLOBALPAY_HINT }
+      : {};
 
   const episodeQuery = params.episodeId
     ? `&episodeId=${encodeURIComponent(params.episodeId)}`
     : "";
   const successUrl = `${params.baseUrl}/auth/checkout-success?session_id={CHECKOUT_SESSION_ID}${episodeQuery}`;
   const cancelUrl = params.episodeId
-    ? `${params.baseUrl}/watch/${params.episodeId}`
+    ? `${params.baseUrl}/watch/${params.episodeId}${
+        params.paymentHint === MPESA_GLOBALPAY_HINT ? "?mpesa_retry=1" : ""
+      }`
     : `${params.baseUrl}/`;
 
   return stripe.checkout.sessions.create({
@@ -143,6 +163,7 @@ export async function createGuestCheckoutSession(params: {
         plan: params.plan,
         ...titleMeta,
         ...trafficMeta,
+        ...hintMeta,
       },
     },
     success_url: successUrl,
@@ -153,6 +174,7 @@ export async function createGuestCheckoutSession(params: {
       plan: params.plan,
       ...titleMeta,
       ...trafficMeta,
+      ...hintMeta,
     },
   });
 }

@@ -27,7 +27,10 @@ function WatchPaywallInner({
 }: WatchPaywallProps) {
   const searchParams = useSearchParams();
   const subscribed = searchParams.get("subscribed") === "true";
-  const [modalOpen, setModalOpen] = useState(showPaywall && !subscribed);
+  const mpesaRetry = searchParams.get("mpesa_retry") === "1";
+  const [modalOpen, setModalOpen] = useState(
+    (showPaywall && !subscribed) || mpesaRetry
+  );
   const [paywallTrigger, setPaywallTrigger] = useState<PaywallTrigger>(
     "direct_navigation"
   );
@@ -35,6 +38,10 @@ function WatchPaywallInner({
   useEffect(() => {
     if (subscribed) setModalOpen(false);
   }, [subscribed]);
+
+  useEffect(() => {
+    if (mpesaRetry && !subscribed) setModalOpen(true);
+  }, [mpesaRetry, subscribed]);
 
   useSyncPaywallOpen(modalOpen);
 
@@ -81,6 +88,7 @@ function WatchPaywallInner({
         seriesSlug={seriesSlug}
         trigger={paywallTrigger}
         isAuthenticated={isAuthenticated}
+        initialMpesaGuide={mpesaRetry}
       />
     </>
   );

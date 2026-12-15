@@ -18,7 +18,10 @@ export function isStripeConfigured(): boolean {
   return STRIPE_PLANS.every((plan) => Boolean(process.env[plan.priceEnvKey]?.trim()));
 }
 
-/** Single source of truth for which providers the paywall may offer. Booleans only. */
+/**
+ * Provider availability. `mpesa` here means the dormant dLocal prepaid stack
+ * (MPESA_ENABLED). Kenya GlobalPay UI does not use this flag.
+ */
 export function getPaymentAvailability(): PaymentAvailability {
   return {
     stripe: isStripeConfigured(),
@@ -38,13 +41,18 @@ export function viewerCountryCode(): string | null {
   }
 }
 
-/** Preferred provider: M-Pesa for Kenya, Telebirr for Ethiopia, card elsewhere. */
+/**
+ * Paywall defaults. Kenya → M-Pesa GlobalPay (Stripe) first when card works.
+ * Ethiopia → Telebirr. Everyone else → card, with an optional Kenya M-Pesa link.
+ * GlobalPay link/tabs do not depend on MPESA_ENABLED.
+ */
 export function resolvePaywallPayments(): {
   defaultPaymentProvider: PaymentProvider;
   paymentAvailability: PaymentAvailability;
   viewerCountry: string | null;
+  /** dLocal plan catalog — empty when MPESA_ENABLED is off. */
   mpesaPlans: MpesaPlanDisplay[];
-  /** Show a secondary M-Pesa link when card is primary (non-Kenya). */
+  /** Non-Kenya, non-Ethiopia: small "In Kenya? Pay with M-Pesa" link. */
   showMpesaLink: boolean;
 } {
   const country = viewerCountryCode();
@@ -52,7 +60,7 @@ export function resolvePaywallPayments(): {
   const mpesaPlans = listMpesaPlanDisplays();
 
   let defaultPaymentProvider: PaymentProvider = "stripe";
-  if (country === "KE" && paymentAvailability.mpesa) defaultPaymentProvider = "mpesa";
+  if (country === "KE" && paymentAvailability.stripe) defaultPaymentProvider = "mpesa";
   else if (country === "ET" && paymentAvailability.chapa) defaultPaymentProvider = "chapa";
 
   return {
@@ -60,6 +68,6 @@ export function resolvePaywallPayments(): {
     paymentAvailability,
     viewerCountry: country,
     mpesaPlans,
-    showMpesaLink: country !== "KE" && paymentAvailability.mpesa,
+    showMpesaLink: country !== "KE" && country !== "ET",
   };
 }

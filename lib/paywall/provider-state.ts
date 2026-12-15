@@ -25,10 +25,28 @@ export interface PaywallProviderState {
   cta: { enabled: boolean; disabledReason: string | null };
 }
 
+/**
+ * Kenya "mpesa" is GlobalPay → Stripe (not dLocal). Usable whenever Stripe is.
+ * Ethiopia Telebirr and card use their real availability flags.
+ */
+export function isProviderUsable(
+  id: PaymentProvider,
+  availability: PaymentAvailability,
+  country?: string | null
+): boolean {
+  if (id === "mpesa") {
+    // GlobalPay instructional path — independent of MPESA_ENABLED / dLocal.
+    if (country === "KE") return availability.stripe;
+    // Non-Kenya link can still open the guide when Stripe works.
+    return availability.stripe;
+  }
+  return availability[id];
+}
+
 function tabsFor(country: string | null | undefined): PaymentProvider[] {
   if (country === "KE") return ["mpesa", "stripe"];
   if (country === "ET") return ["chapa", "stripe"];
-  // Default (tests + non-geo): card + Telebirr tabs; M-Pesa is a link for non-KE.
+  // Default / tests: card + Telebirr. M-Pesa GlobalPay is a text link outside KE/ET.
   return ["stripe", "chapa"];
 }
 
@@ -44,8 +62,8 @@ export function resolveInitialProvider(
   availability: PaymentAvailability,
   country?: string | null
 ): PaymentProvider | null {
-  if (availability[preferred]) return preferred;
-  return preferenceOrder(country).find((p) => availability[p]) ?? null;
+  if (isProviderUsable(preferred, availability, country)) return preferred;
+  return preferenceOrder(country).find((p) => isProviderUsable(p, availability, country)) ?? null;
 }
 
 /**
@@ -59,7 +77,7 @@ export function paywallProviderState(input: {
 }): PaywallProviderState {
   const { availability, country } = input;
   const selected =
-    input.selected && availability[input.selected]
+    input.selected && isProviderUsable(input.selected, availability, country)
       ? input.selected
       : resolveInitialProvider(input.selected ?? "stripe", availability, country);
 
@@ -67,11 +85,14 @@ export function paywallProviderState(input: {
 
   return {
     selected,
-    tabs: visible.map((id) => ({
-      id,
-      disabled: !availability[id],
-      note: availability[id] ? null : PROVIDER_UNAVAILABLE_NOTE[id],
-    })),
+    tabs: visible.map((id) => {
+      const usable = isProviderUsable(id, availability, country);
+      return {
+        id,
+        disabled: !usable,
+        note: usable ? null : PROVIDER_UNAVAILABLE_NOTE[id],
+      };
+    }),
     cta: selected
       ? { enabled: true, disabledReason: null }
       : { enabled: false, disabledReason: NO_PROVIDER_AVAILABLE_REASON },

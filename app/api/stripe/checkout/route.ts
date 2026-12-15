@@ -4,6 +4,7 @@ import {
   createCheckoutSession,
   createGuestCheckoutSession,
 } from "@/lib/stripe/server";
+import { MPESA_GLOBALPAY_HINT } from "@/lib/stripe/checkout-hints";
 import type { StripePlanKey } from "@/lib/stripe/plans";
 import { getStripePriceEnvKeys } from "@/lib/stripe/prices";
 import { isStripeConfigured } from "@/lib/payments/availability";
@@ -25,11 +26,15 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       plan?: StripePlanKey;
       episodeId?: string;
+      paymentHint?: string;
     };
 
     if (!body.plan || !VALID_PLANS.includes(body.plan)) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
+
+    const paymentHint =
+      body.paymentHint === MPESA_GLOBALPAY_HINT ? MPESA_GLOBALPAY_HINT : null;
 
     if (process.env.NODE_ENV === "development") {
       console.log(
@@ -54,6 +59,7 @@ export async function POST(request: Request) {
         baseUrl,
         episodeId: body.episodeId,
         trafficSource: traffic.source,
+        paymentHint,
       });
 
       if (!session.url) {
@@ -69,6 +75,7 @@ export async function POST(request: Request) {
       baseUrl,
       episodeId: body.episodeId,
       trafficSource: traffic.source,
+      paymentHint,
     });
 
     if (!session.url) {
