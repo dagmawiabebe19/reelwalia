@@ -265,23 +265,19 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
     @apply h-1.5;
   }
 
-  /* Watch-page subtitle styling (HTML5 <track>) */
+  /* Native fullscreen fallback, including iOS where the custom overlay cannot show. */
   .rw-video-element::cue {
     color: #ffffff;
-    background: transparent;
+    background: rgba(0, 0, 0, 0.7);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-weight: 700;
     font-size: clamp(16px, 4.4vh, 24px);
     line-height: 1.28;
-    text-shadow:
-      0 2px 4px rgba(0, 0, 0, 0.9),
-      0 0 8px rgba(0, 0, 0, 0.75),
-      0 0 2px rgba(0, 0, 0, 0.95);
+    text-shadow: none;
   }
 
-  /* Keep captions in lower-third and safely above custom controls. */
   .rw-video-element::-webkit-media-text-track-display {
-    transform: translateY(calc(-22vh - env(safe-area-inset-bottom)));
+    transform: translateY(calc(-7vh - env(safe-area-inset-bottom)));
   }
 
   @media (max-width: 768px) {
@@ -291,7 +287,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
     }
 
     .rw-video-element::-webkit-media-text-track-display {
-      transform: translateY(calc(-38vh - env(safe-area-inset-bottom)));
+      transform: translateY(calc(-7vh - env(safe-area-inset-bottom)));
     }
   }
 

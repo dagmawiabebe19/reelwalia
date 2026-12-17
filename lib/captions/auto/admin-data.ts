@@ -1,6 +1,7 @@
 import "server-only";
 
 import { plainEnglishCaptionError } from "@/lib/captions/auto/errors";
+import { blockingCaptionIssues, plainEnglishCaptionIssue } from "@/lib/captions/auto/quality";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import {
   AUTO_CAPTION_LANGUAGES,
@@ -17,6 +18,16 @@ export interface EpisodeCaptionStatus {
   jobError: string | null;
   startedAt: string | null;
   languages: Record<AutoCaptionLanguage, string>;
+  languageIssues: Record<AutoCaptionLanguage, string[]>;
+  languageReasons: Record<AutoCaptionLanguage, string | null>;
+}
+
+function emptyLanguageIssues(): Record<AutoCaptionLanguage, string[]> {
+  return { en: [], es: [], am: [], sw: [] };
+}
+
+function emptyLanguageReasons(): Record<AutoCaptionLanguage, string | null> {
+  return { en: null, es: null, am: null, sw: null };
 }
 
 function emptyLanguages(): Record<AutoCaptionLanguage, string> {
@@ -35,6 +46,8 @@ export async function getCaptionStatusForEpisodes(
       jobError: null,
       startedAt: null,
       languages: emptyLanguages(),
+      languageIssues: emptyLanguageIssues(),
+      languageReasons: emptyLanguageReasons(),
     };
   }
   if (!episodeIds.length) return result;
@@ -66,9 +79,15 @@ export async function getCaptionStatusForEpisodes(
       (row) => row.episode_id === id && row.video_version === version
     );
     const languages = emptyLanguages();
+    const languageIssues = emptyLanguageIssues();
+    const languageReasons = emptyLanguageReasons();
     for (const language of AUTO_CAPTION_LANGUAGES) {
       const track = episodeTracks.find((row) => row.language === language);
       languages[language] = track?.status ?? (job?.error === "No dialogue" ? "none" : "missing");
+      const issues = Array.isArray(track?.issues) ? track.issues.map(String) : [];
+      languageIssues[language] = issues;
+      const reason = blockingCaptionIssues(issues)[0] ?? issues[0];
+      languageReasons[language] = reason ? plainEnglishCaptionIssue(reason) : null;
     }
     result[id] = {
       episodeId: id,
@@ -80,6 +99,8 @@ export async function getCaptionStatusForEpisodes(
           ? job.updated_at ?? job.created_at ?? null
           : job?.created_at ?? job?.updated_at ?? null,
       languages,
+      languageIssues,
+      languageReasons,
     };
   }
   return result;

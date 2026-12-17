@@ -2,7 +2,7 @@ import "server-only";
 
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import { normalizeCastGender, parseCastNotes } from "@/lib/captions/auto/cast";
-import type { CaptionCharacter, CaptionGlossary } from "@/lib/captions/auto/types";
+import type { CaptionCharacter, CaptionGlossary, GlossaryTerm } from "@/lib/captions/auto/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export function parseGlossary(value: unknown): CaptionGlossary {
@@ -18,10 +18,14 @@ export function parseGlossary(value: unknown): CaptionGlossary {
         if (!term) return null;
         const spellings = (item as { spellings?: Record<string, string> }).spellings;
         const revealed = Number((item as { revealedInEpisode?: unknown }).revealedInEpisode);
+        const rawSource = (item as { source?: unknown }).source;
+        const source: GlossaryTerm["source"] =
+          rawSource === "auto" || rawSource === "confirmed" ? rawSource : undefined;
         return {
           term,
           spellings,
           ...(Number.isFinite(revealed) && revealed >= 1 ? { revealedInEpisode: Math.floor(revealed) } : {}),
+          ...(source ? { source } : {}),
         };
       })
       .filter((item): item is NonNullable<typeof item> => Boolean(item)),

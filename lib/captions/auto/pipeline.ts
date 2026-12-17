@@ -36,7 +36,8 @@ import {
 } from "@/lib/captions/auto/transcript";
 import { trackCuesAreComplete } from "@/lib/captions/auto/batches";
 import { correctCueNames, knownCaptionNames } from "@/lib/captions/auto/names";
-import { parseTranslationPayload, validateCaptionTrack } from "@/lib/captions/auto/quality";
+import { parseTranslationPayload, validateCaptionTrack, warningCaptionIssues } from "@/lib/captions/auto/quality";
+import { glossaryWithTitleSuggestions } from "@/lib/captions/auto/titles";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import {
   applyCueAddress,
@@ -599,7 +600,13 @@ async function translateTrack(
   const safe = captionContextForEpisode({
     episodeNumber,
     synopsis: context.synopsis,
-    glossary: { ...context.glossary, cast },
+    glossary: {
+      ...glossaryWithTitleSuggestions(
+        context.glossary,
+        sourceCues.map((cue) => cue.text).join(" ")
+      ),
+      cast,
+    },
     cast,
     characters: context.characters,
     transcripts,
@@ -702,12 +709,90 @@ async function translateTrack(
     ];
 
     if (complete && !blockingCaptionIssues(issues).length) {
+      let publishedCues = cues;
+      let publishedIssues = issues;
+      const warnings = warningCaptionIssues(issues);
+      if (warnings.length) {
+        try {
+          const correctedRaw = await translateCaptionCues({
+            target: track.language,
+            sourceLanguage: job.source_language || job.transcript?.language_code || "und",
+            sourceCues,
+            transcriptText: job.transcript?.text ?? "",
+            synopsis: safe.synopsis,
+            glossary: safe.glossary,
+            characterNames: safe.characters.map((character) => character.name),
+            characters: safe.characters,
+            cast,
+            address,
+            previousErrors: warnings,
+          });
+          const correctedParsed = parseTranslationPayload(correctedRaw, sourceCues);
+          let correctedCues = formatTranslatedCues(correctedParsed.cues);
+          let correctedReview: string[] = [];
+          try {
+            const reviewed = await reviewCaptionTranslation({
+              target: track.language,
+              sourceLanguage: job.source_language || job.transcript?.language_code || "en",
+              sourceCues,
+              translatedCues: correctedCues,
+              transcriptText: job.transcript?.text ?? "",
+              characters: safe.characters,
+              cast,
+              address,
+            });
+            correctedCues = formatTranslatedCues(
+              correctedCues.map((cue) => ({
+                ...cue,
+                text:
+                  typeof reviewed.cues[cue.id] === "string" && reviewed.cues[cue.id].trim()
+                    ? reviewed.cues[cue.id]
+                    : cue.text,
+              }))
+            );
+            correctedReview = reviewed.issues;
+          } catch (error) {
+            correctedReview = [error instanceof Error ? error.message : "Translation review failed"];
+          }
+          correctedCues = correctCueNames({
+            cues: correctedCues,
+            language: track.language,
+            known: knownCaptionNames({
+              glossary: safe.glossary,
+              cast,
+              characterNames: safe.characters.map((character) => character.name),
+            }),
+          }).cues;
+          const correctedComplete = trackCuesAreComplete(sourceCues, correctedCues);
+          const correctedIssues = [
+            ...correctedParsed.issues,
+            ...correctedReview,
+            ...negationIssues(track.language, sourceCues, correctedCues),
+            ...formalityIssues({ language: track.language, cues: applyCueAddress(correctedCues, address), cast }),
+            ...lowConfidenceAddressFlags(sourceCues),
+            ...validateCaptionTrack({
+              language: track.language,
+              sourceLanguage: mapFalLanguage(job.source_language),
+              sourceCues,
+              cues: correctedCues,
+              glossary: safe.glossary,
+            }),
+            ...(correctedComplete ? [] : ["Translation is missing one or more cues."]),
+          ];
+          if (correctedComplete && !blockingCaptionIssues(correctedIssues).length) {
+            publishedCues = correctedCues;
+            publishedIssues = correctedIssues;
+          }
+        } catch (error) {
+          console.error("caption warning correction:", error);
+        }
+      }
       await admin
         .from("caption_tracks")
         .update({
           status: "published",
-          cues: applyCueAddress(cues, address),
-          issues,
+          cues: applyCueAddress(publishedCues, address),
+          issues: publishedIssues,
           updated_at: nowIso(),
         })
         .eq("id", track.id);
@@ -799,6 +884,44 @@ export async function retryCaptionLanguage(params: {
   }
 
   if (params.language) {
+    const { data: trackRow } = await admin
+      .from("caption_tracks")
+      .select("*")
+      .eq("episode_id", params.episodeId)
+      .eq("video_version", episode.bunny_video_id)
+      .eq("language", params.language)
+      .maybeSingle();
+    const track = trackRow ? asTrack(trackRow) : null;
+    const sourceCues = (job.transcript?.source_cues ?? []) as CaptionCue[];
+    const savedComplete =
+      track &&
+      !track.manually_edited &&
+      track.cues.length > 0 &&
+      track.cues.every((cue) => cue.text.trim()) &&
+      (!sourceCues.length || trackCuesAreComplete(sourceCues, track.cues));
+    if (
+      savedComplete &&
+      track &&
+      (track.status === "failed" || track.status === "needs_review") &&
+      !blockingCaptionIssues(track.issues).length
+    ) {
+      await admin
+        .from("caption_tracks")
+        .update({
+          status: "published",
+          issues: track.issues,
+          updated_at: nowIso(),
+        })
+        .eq("id", track.id);
+      const { data: refreshed } = await admin
+        .from("caption_tracks")
+        .select("*")
+        .eq("episode_id", params.episodeId)
+        .eq("video_version", episode.bunny_video_id);
+      await settleJob(asJob(job), (refreshed ?? []).map(asTrack));
+      return;
+    }
+
     await admin
       .from("caption_tracks")
       .update({ status: "pending", attempts: 0, issues: [], updated_at: nowIso() })
@@ -1057,7 +1180,7 @@ export async function saveManualCues(params: {
     cues: sourceCues,
     glossary: context.glossary,
   });
-  if (issues.length) throw new Error(issues[0]);
+  if (blockingCaptionIssues(issues).length) throw new Error(blockingCaptionIssues(issues)[0]);
 
   const { data: existing } = await admin
     .from("caption_tracks")
@@ -1076,7 +1199,7 @@ export async function saveManualCues(params: {
       cues: sourceCues,
       is_source: Boolean(existing?.is_source),
       manually_edited: true,
-      issues: [],
+      issues,
       updated_at: nowIso(),
     },
     { onConflict: "episode_id,video_version,language" }

@@ -80,9 +80,7 @@ describe("cast notes and formality", () => {
     expect(
       blockingCaptionIssues(["c1: speaker/listener identification confidence is low (0.6); informal register assumed."])
     ).toEqual([]);
-    expect(blockingCaptionIssues(["Cue c1 uses formal address, but Aanya and Kabir should be informal."])).toHaveLength(
-      1
-    );
+    expect(blockingCaptionIssues(["Cue c1 uses formal address, but Aanya and Kabir should be informal."])).toEqual([]);
   });
 
   it("does not treat ordinary Amharic words as formal or masculine address", () => {

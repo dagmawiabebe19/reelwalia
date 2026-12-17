@@ -95,6 +95,7 @@ export interface GlossaryTerm {
   term: string;
   spellings?: Partial<Record<AutoCaptionLanguage, string>>;
   revealedInEpisode?: number;
+  source?: "auto" | "confirmed";
 }
 
 export interface CaptionGlossary {

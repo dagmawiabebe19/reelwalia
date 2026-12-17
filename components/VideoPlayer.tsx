@@ -26,6 +26,7 @@ import {
 import { FeedEpisodeSheet } from "@/components/watch/FeedEpisodeSheet";
 import type { Series } from "@/lib/types/database";
 import { resolveCaptionChoice } from "@/lib/captions/player-choice";
+import { captionBottomOffset } from "@/lib/captions/player-layout";
 import { signedUrlExpiresAt, signedUrlExpiresSoon } from "@/lib/video/signed-url";
 import { fetchFreshStreamUrl } from "@/lib/video/stream-client";
 import {
@@ -358,9 +359,10 @@ export function VideoPlayer({
   const [showEndPaywall, setShowEndPaywall] = useState(false);
   const [showEndCatalogPaywall, setShowEndCatalogPaywall] = useState(false);
   const [showTapForSound, setShowTapForSound] = useState(false);
-  const [mobileCaptionMode, setMobileCaptionMode] = useState(false);
   const [nativeCaptionFullscreen, setNativeCaptionFullscreen] = useState(false);
-  const [mobileCaptionText, setMobileCaptionText] = useState("");
+  const [captionText, setCaptionText] = useState("");
+  const [captionBottom, setCaptionBottom] = useState("calc(7% + env(safe-area-inset-bottom))");
+  const customCaptionOverlay = !nativeCaptionFullscreen;
   const [swipeHintVisible, setSwipeHintVisible] = useState(false);
   const [swipeHintLearned, setSwipeHintLearned] = useState(false);
   const [showFeedEpisodeSheet, setShowFeedEpisodeSheet] = useState(false);
@@ -517,13 +519,13 @@ export function VideoPlayer({
         video,
         languageCode,
         tracks,
-        mobileCaptionMode && !nativeCaptionFullscreen
+        customCaptionOverlay
       );
     }
-    if (!languageCode) setMobileCaptionText("");
+    if (!languageCode) setCaptionText("");
     setShowCaptionMenu(false);
     bumpControls();
-  }, [bumpControls, tracks, mobileCaptionMode, nativeCaptionFullscreen]);
+  }, [bumpControls, tracks, customCaptionOverlay]);
 
   useEffect(() => {
     if (!tracks.length) {
@@ -554,30 +556,49 @@ export function VideoPlayer({
         video,
         selectedCaptionLang,
         tracks,
-        mobileCaptionMode && !nativeCaptionFullscreen
+        customCaptionOverlay
       );
 
     syncTracks();
     video.textTracks.addEventListener("addtrack", syncTracks);
     return () => video.textTracks.removeEventListener("addtrack", syncTracks);
-  }, [tracks, selectedCaptionLang, src, mobileCaptionMode, nativeCaptionFullscreen]);
+  }, [tracks, selectedCaptionLang, src, customCaptionOverlay]);
 
   useEffect(() => {
-    const updateMobileMode = () => {
-      setMobileCaptionMode(window.matchMedia("(max-width: 768px)").matches);
+    const container = containerRef.current;
+    if (!container) return;
+    const update = () => {
+      const videoHeight = container.getBoundingClientRect().height || container.clientHeight;
+      if (!showControls) {
+        const offset = captionBottomOffset({
+          videoHeight,
+          controlsVisible: false,
+          controlsTopFromBottom: 0,
+        });
+        setCaptionBottom(`calc(${offset}px + env(safe-area-inset-bottom))`);
+        return;
+      }
+      const bar =
+        container.querySelector("[data-player-controls] .pointer-events-auto") ??
+        container.querySelector("[data-player-controls]");
+      const containerRect = container.getBoundingClientRect();
+      const barRect = bar?.getBoundingClientRect();
+      const controlsTopFromBottom = barRect ? Math.max(0, containerRect.bottom - barRect.top) : 72;
+      const offset = captionBottomOffset({
+        videoHeight,
+        controlsVisible: true,
+        controlsTopFromBottom,
+      });
+      setCaptionBottom(`${offset}px`);
     };
-    updateMobileMode();
-    window.addEventListener("resize", updateMobileMode);
-    window.addEventListener("orientationchange", updateMobileMode);
+    update();
+    const frame = window.requestAnimationFrame(update);
+    window.addEventListener("resize", update);
     return () => {
-      window.removeEventListener("resize", updateMobileMode);
-      window.removeEventListener("orientationchange", updateMobileMode);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", update);
     };
-  }, []);
-
-  useEffect(() => {
-    if (!mobileCaptionMode) setMobileCaptionText("");
-  }, [mobileCaptionMode]);
+  }, [showControls, isFullscreen, cssFullscreen, feedMode, captionText]);
 
   const skip = useCallback(
     (delta: number) => {
@@ -1472,13 +1493,13 @@ export function VideoPlayer({
   const handleTimeUpdate = (time: number, total: number) => {
     setCurrentTime(time);
 
-    if (mobileCaptionMode && !nativeCaptionFullscreen) {
+    if (customCaptionOverlay) {
       const video = videoRef.current;
       if (video && selectedCaptionLang) {
         const track = findSelectedTextTrack(video, selectedCaptionLang, tracks);
-        setMobileCaptionText(extractActiveCueText(track, time));
+        setCaptionText(extractActiveCueText(track, time));
       } else {
-        setMobileCaptionText("");
+        setCaptionText("");
       }
     }
 
@@ -1962,26 +1983,27 @@ export function VideoPlayer({
             />
           )}
 
-          {mobileCaptionMode &&
-            !nativeCaptionFullscreen &&
+          {customCaptionOverlay &&
             selectedCaptionLang &&
-            mobileCaptionText && (
+            captionText &&
+            !showEndPaywall &&
+            !showEndOfSeries &&
+            !showEndCatalogPaywall && (
             <div
-              className="pointer-events-none absolute left-1/2 z-30 w-[86%] max-w-[26rem] -translate-x-1/2 px-3 text-center"
-              style={{
-                bottom: `calc(${showControls ? "5.75rem" : "1.5rem"} + env(safe-area-inset-bottom))`,
-              }}
+              className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 text-center transition-[bottom] duration-300 ease-out ${
+                feedMode ? "w-[min(78%,calc(100%-5.75rem))]" : "w-[min(86%,28rem)]"
+              }`}
+              style={{ bottom: captionBottom }}
               aria-live="polite"
+              data-caption-overlay
             >
               <p
-                className="whitespace-pre-line text-[clamp(15px,3.9vh,21px)] font-bold leading-[1.34] text-white"
+                className="inline-block max-w-full whitespace-pre-line rounded-md bg-black/70 px-2.5 py-1 text-[clamp(15px,3.9vh,21px)] font-bold leading-[1.34] text-white"
                 style={{
                   fontFamily: "var(--font-caption), var(--font-sans), sans-serif",
-                  textShadow:
-                    "0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.95)",
                 }}
               >
-                {mobileCaptionText}
+                {captionText}
               </p>
             </div>
           )}

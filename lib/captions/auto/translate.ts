@@ -246,6 +246,8 @@ export async function reviewCaptionTranslation(params: {
       "If gender or formality depends on a later reveal, keep the wording the characters would use at this point in the story.",
       "Do not change cue IDs or timing.",
       "If a problem cannot be corrected safely, list it in issues and keep the closest faithful text.",
+      "Missing meaning, reversed meaning, dropped negation, a wrong character name, a spoiler, the wrong language, or broken timing are blocking issues.",
+      "Word choice, titles, tone, formality, style, and awkward phrasing are warnings. Correct them once if you can, then list any that remain.",
       "Low confidence speaker or listener notes may be listed as issues, but they are flags.",
       "Return only JSON of the form {\"cues\":{\"<cue id>\":\"<text>\"},\"issues\":[\"...\"]}.",
       `Target language: ${params.target}`,

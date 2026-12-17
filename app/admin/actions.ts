@@ -40,16 +40,31 @@ function parseGlossaryInput(raw: string | undefined) {
       const term = termPart.trim();
       const spellings: Record<string, string> = {};
       let revealedInEpisode: number | undefined;
+      let source: "auto" | "confirmed" | undefined;
       for (const part of rest) {
-        const episode = part.trim().match(/^ep(?:isode)?:?\s*(\d+)$/i);
+        const trimmed = part.trim();
+        const episode = trimmed.match(/^ep(?:isode)?:?\s*(\d+)$/i);
         if (episode) {
           revealedInEpisode = Number(episode[1]);
           continue;
         }
-        const [lang, spelling] = part.split(":");
+        if (/^auto$/i.test(trimmed)) {
+          source = "auto";
+          continue;
+        }
+        if (/^confirmed$/i.test(trimmed)) {
+          source = "confirmed";
+          continue;
+        }
+        const [lang, spelling] = trimmed.split(":");
         if (lang && spelling) spellings[lang.trim()] = spelling.trim();
       }
-      return { term, spellings, ...(revealedInEpisode ? { revealedInEpisode } : {}) };
+      return {
+        term,
+        spellings,
+        ...(revealedInEpisode ? { revealedInEpisode } : {}),
+        ...(source ? { source } : {}),
+      };
     })
     .filter((item) => item.term);
   return { terms };

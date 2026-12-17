@@ -8,6 +8,7 @@ import { PosterUpload } from "@/components/admin/PosterUpload";
 import { DEFAULT_FREE_EPISODE_COUNT } from "@/lib/access";
 import { DEFAULT_SERIES_ORIENTATION } from "@/lib/series-orientation";
 import { slugify } from "@/lib/slug";
+import { formatGlossaryLine, suggestGlossaryTitles } from "@/lib/captions/auto/titles";
 import { SERIES_GENRES, type Series, type SeriesOrientation } from "@/lib/types/database";
 
 interface SeriesFormProps {
@@ -38,14 +39,18 @@ export function SeriesForm({ initial }: SeriesFormProps) {
     initial?.orientation ?? DEFAULT_SERIES_ORIENTATION
   );
   const [captionGlossary, setCaptionGlossary] = useState(
-    (initial?.caption_glossary?.terms ?? [])
-      .map((item) => {
-        const spellings = Object.entries(item.spellings ?? {})
-          .map(([lang, spelling]) => `${lang}:${spelling}`)
-          .join(" | ");
-        const episode = item.revealedInEpisode ? `ep:${item.revealedInEpisode}` : "";
-        return [item.term, episode, spellings].filter(Boolean).join(" | ");
-      })
+    suggestGlossaryTitles(
+      {
+        terms: (initial?.caption_glossary?.terms ?? []).map((item) => ({
+          term: item.term,
+          spellings: item.spellings,
+          revealedInEpisode: item.revealedInEpisode,
+          source: item.source,
+        })),
+      },
+      initial?.title ?? ""
+    )
+      .terms.map((item) => formatGlossaryLine(item))
       .join("\n")
   );
   const [burnedInCaptions, setBurnedInCaptions] = useState(
@@ -230,7 +235,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
             value={captionGlossary}
             onChange={(e) => setCaptionGlossary(e.target.value)}
             rows={4}
-            placeholder={"Abebe\nSelam | ep:1 | am:ሰላም | es:Selam"}
+            placeholder={"Abebe\nYour Grace | auto | es:Su Gracia | am:እመቤቴ | sw:Mtukufu"}
             className="rw-form-textarea"
           />
         </label>

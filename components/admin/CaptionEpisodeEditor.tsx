@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  blockingCaptionIssues,
+  plainEnglishCaptionIssue,
+  warningCaptionIssues,
+} from "@/lib/captions/auto/quality";
 
 const LANGS = ["en", "es", "am", "sw"] as const;
 
@@ -15,6 +20,7 @@ interface Track {
   language: string;
   status: string;
   cues: Cue[];
+  issues?: string[];
   is_source: boolean;
   manually_edited: boolean;
 }
@@ -33,6 +39,7 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
     () => tracks.find((track) => track.language === language) ?? null,
     [tracks, language]
   );
+  const suggestionCount = warningCaptionIssues(active?.issues ?? []).length;
 
   const load = async () => {
     const res = await fetch(`/api/admin/episodes/${episodeId}/captions/auto`);
@@ -150,9 +157,31 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
             </button>
           ))}
         </div>
-        <p className="text-xs text-zinc-500">
-          {active ? `${active.status}${active.manually_edited ? " · edited" : ""}` : "No track yet"}
+        <p className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+          <span>{active ? `${active.status}${active.manually_edited ? " · edited" : ""}` : "No track yet"}</span>
+          {suggestionCount > 0 && (
+            <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-zinc-400">
+              Suggestions {suggestionCount}
+            </span>
+          )}
         </p>
+        {(active?.status === "failed" || active?.status === "needs_review") && (
+          <div className="rounded-md border border-white/10 px-3 py-2 text-xs text-zinc-300">
+            <p>
+              {(() => {
+                const reason = blockingCaptionIssues(active.issues ?? [])[0] ?? active.issues?.[0];
+                return reason ? plainEnglishCaptionIssue(reason) : "This language failed.";
+              })()}
+            </p>
+            <button
+              type="button"
+              onClick={() => void act({ action: "retry", language })}
+              className="mt-2 rounded-md border border-white/10 px-3 py-1.5 text-xs"
+            >
+              Retry this language
+            </button>
+          </div>
+        )}
         <div className="max-h-[32rem] space-y-3 overflow-y-auto">
           {cues.map((cue, index) => (
             <div key={cue.id} className="rounded-md border border-white/[0.08] p-3">

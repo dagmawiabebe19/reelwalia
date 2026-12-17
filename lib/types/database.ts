@@ -50,7 +50,12 @@ export interface Series {
   featured_order: number | null;
   view_count: number;
   caption_glossary?: {
-    terms?: Array<{ term: string; spellings?: Record<string, string>; revealedInEpisode?: number }>;
+    terms?: Array<{
+      term: string;
+      spellings?: Record<string, string>;
+      revealedInEpisode?: number;
+      source?: "auto" | "confirmed";
+    }>;
     cast?: Array<{
       name: string;
       gender: "woman" | "man" | "unknown";

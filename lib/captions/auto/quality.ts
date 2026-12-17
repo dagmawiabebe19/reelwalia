@@ -108,15 +108,23 @@ export function validateCaptionTrack(params: {
     }
   }
 
+  const castNames = new Set((glossary.cast ?? []).map((note) => normalizeName(note.name)));
   for (const term of glossary.terms ?? []) {
     const sourceSpelling = term.spellings?.[sourceLanguage ?? "en"] ?? term.term;
     const targetSpelling = term.spellings?.[language] ?? term.term;
     if (!sourceSpelling || !targetSpelling) continue;
+    const isTitle =
+      term.source === "auto" ||
+      (!castNames.has(normalizeName(term.term)) && /\s/.test(term.term.trim()));
     for (const source of sourceCues) {
       if (!normalizeName(source.text).includes(normalizeName(sourceSpelling))) continue;
       const translated = byId.get(source.id)?.text ?? "";
       if (!normalizeName(translated).includes(normalizeName(targetSpelling))) {
-        issues.push(`Cue ${source.id} must keep the glossary name "${targetSpelling}".`);
+        issues.push(
+          isTitle
+            ? `Cue ${source.id} should use the glossary title "${targetSpelling}".`
+            : `Cue ${source.id} must keep the glossary name "${targetSpelling}".`
+        );
       }
     }
   }
@@ -310,13 +318,42 @@ export function lowConfidenceAddressFlags(cues: CaptionCue[]): string[] {
     .map((cue) => `Cue ${cue.id} speaker or listener is low confidence.`);
 }
 
+const BLOCKING_ISSUE =
+  /missing|is empty|expected \d+ cues|source language|script|ethiopic|left in the source|negation|reversed|lost meaning|missing meaning|added meaning|meaning moved|glossary name|wrong (character )?name|spoiler|timing|timestamp|duration|overlap|changed timestamps|masculine|feminine|appears more than once|unknown cue ids|not a json object|incomplete transcription|does not make sense/i;
+
+const WARNING_ISSUE =
+  /confidence|formal|informal|formality|glossary title|your grace|alteza|gracia|word choice|tone|style|awkward|phrasing|dangling|short word|more than 2 lines|longer than about 32|low confidence/i;
+
+export function captionIssueSeverity(issue: string): "blocking" | "warning" {
+  if (BLOCKING_ISSUE.test(issue)) return "blocking";
+  if (WARNING_ISSUE.test(issue)) return "warning";
+  if (/^c(?:ue)?\s*\d+\s*:/i.test(issue) || /review/i.test(issue)) return "warning";
+  return "blocking";
+}
+
+export function warningCaptionIssues(issues: string[]): string[] {
+  return issues.filter((issue) => captionIssueSeverity(issue) === "warning");
+}
+
 export function blockingCaptionIssues(issues: string[]): string[] {
-  return issues.filter((issue) => {
-    if (/confidence/i.test(issue) && !/^Cue \S+ uses /.test(issue) && !/masculine|feminine|switches formality/i.test(issue)) {
-      return false;
-    }
-    return true;
-  });
+  return issues.filter((issue) => captionIssueSeverity(issue) === "blocking");
+}
+
+export function plainEnglishCaptionIssue(issue: string): string {
+  if (/your grace|alteza|gracia/i.test(issue)) {
+    return "The review suggested a different title for “Your Grace”.";
+  }
+  if (/missing|empty/i.test(issue)) return "One or more caption lines are missing or empty.";
+  if (/negation/i.test(issue)) return "A caption dropped a negation such as “not”.";
+  if (/source language|script|ethiopic|left in the source/i.test(issue)) {
+    return "A caption was left in the wrong language or script.";
+  }
+  if (/timing|timestamp|duration|overlap/i.test(issue)) return "A caption has broken timing.";
+  if (/glossary name|wrong (character )?name/i.test(issue)) return "A character name does not match the cast list.";
+  if (/spoiler/i.test(issue)) return "A caption uses a later spoiler.";
+  if (/formal|informal|formality/i.test(issue)) return "A caption uses the wrong formal or informal wording.";
+  if (/confidence/i.test(issue)) return "The speaker or listener is uncertain.";
+  return issue;
 }
 
 export function parseTranslationPayload(
