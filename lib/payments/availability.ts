@@ -43,8 +43,8 @@ export function viewerCountryCode(): string | null {
 
 /**
  * Paywall defaults. Kenya → M-Pesa GlobalPay (Stripe) first when card works.
- * Ethiopia → Telebirr. Everyone else → card, with an optional Kenya M-Pesa link.
- * GlobalPay link/tabs do not depend on MPESA_ENABLED.
+ * Ethiopia → Telebirr. Everyone else → card. M-Pesa is a visible tab for every country.
+ * GlobalPay tabs do not depend on MPESA_ENABLED.
  */
 export function resolvePaywallPayments(): {
   defaultPaymentProvider: PaymentProvider;
@@ -52,8 +52,6 @@ export function resolvePaywallPayments(): {
   viewerCountry: string | null;
   /** dLocal plan catalog — empty when MPESA_ENABLED is off. */
   mpesaPlans: MpesaPlanDisplay[];
-  /** Non-Kenya, non-Ethiopia: small "In Kenya? Pay with M-Pesa" link. */
-  showMpesaLink: boolean;
 } {
   const country = viewerCountryCode();
   const paymentAvailability = getPaymentAvailability();
@@ -68,6 +66,5 @@ export function resolvePaywallPayments(): {
     paymentAvailability,
     viewerCountry: country,
     mpesaPlans,
-    showMpesaLink: country !== "KE" && country !== "ET",
   };
 }

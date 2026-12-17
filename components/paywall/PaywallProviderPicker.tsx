@@ -4,7 +4,7 @@ import type { ProviderTabState } from "@/lib/paywall/provider-state";
 const PROVIDER_COPY: Record<PaymentProvider, { title: string; caption: string }> = {
   stripe: { title: "Pay with card", caption: "International · USD" },
   chapa: { title: "Telebirr", caption: "Ethiopian payments · ETB" },
-  mpesa: { title: "Pay with M-Pesa", caption: "GlobalPay · auto-renew" },
+  mpesa: { title: "M-Pesa", caption: "GlobalPay · auto-renew" },
 };
 
 export function PaywallProviderPicker({
@@ -18,7 +18,8 @@ export function PaywallProviderPicker({
   selected: PaymentProvider | null;
   onSelect: (provider: PaymentProvider) => void;
 }) {
-  const cols = tabs.length >= 2 ? "grid-cols-2" : "grid-cols-1";
+  const cols =
+    tabs.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : tabs.length === 2 ? "grid-cols-2" : "grid-cols-1";
   return (
     <div className="mt-5">
       <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{heading}</p>
@@ -46,7 +47,7 @@ export function PaywallProviderPicker({
                     : "border-white/[0.12] hover:border-white/25"
               }`}
             >
-              <span className="block text-sm font-extrabold text-white">{copy.title}</span>
+              <span className="block text-sm font-extrabold leading-tight text-white">{copy.title}</span>
               <span className="mt-0.5 block text-[11px] font-medium text-zinc-400">
                 {tab.note ?? copy.caption}
               </span>

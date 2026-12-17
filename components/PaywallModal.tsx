@@ -149,7 +149,6 @@ export function PaywallModal({
     defaultPaymentProvider,
     paymentAvailability,
     viewerCountry,
-    showMpesaLink,
   } = usePaywallOpen();
 
   const [rejected, setRejected] = useState<Partial<Record<PaymentProvider, true>>>({});
@@ -223,20 +222,16 @@ export function PaywallModal({
     reportAnalyticsEvent({ eventType: "paywall_hit", episodeId });
   }, [open, trigger, episodeId, seriesSlug]);
 
-  // Kenya tabs / non-Kenya link: option viewed when M-Pesa is offered.
   useEffect(() => {
     if (!open || mpesaOptionViewedRef.current) return;
-    const offered =
-      viewerCountry === "KE" ||
-      showMpesaLink ||
-      providerState.tabs.some((t) => t.id === "mpesa" && !t.disabled);
+    const offered = providerState.tabs.some((t) => t.id === "mpesa" && !t.disabled);
     if (!offered) return;
     mpesaOptionViewedRef.current = true;
     trackMpesaGlobalPayOptionViewed({
       episode_id: episodeId,
       series_slug: seriesSlug,
     });
-  }, [open, viewerCountry, showMpesaLink, providerState.tabs, episodeId, seriesSlug]);
+  }, [open, providerState.tabs, episodeId, seriesSlug]);
 
   useEffect(() => {
     if (!open) return;
@@ -458,19 +453,6 @@ export function PaywallModal({
               selected={selected}
               onSelect={setSelected}
             />
-
-            {showMpesaLink && providerState.selected !== "mpesa" && availability.stripe && (
-              <button
-                type="button"
-                className="mt-3 w-full text-center text-xs font-semibold text-zinc-400 underline-offset-2 hover:text-white hover:underline"
-                onClick={() => {
-                  selectProvider("mpesa");
-                  setStep("mpesa_guide");
-                }}
-              >
-                In Kenya? Pay with M-Pesa
-              </button>
-            )}
 
             <div className="mt-6 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">

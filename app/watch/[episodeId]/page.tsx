@@ -227,7 +227,6 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
     paymentAvailability,
     viewerCountry,
     mpesaPlans,
-    showMpesaLink,
   } = data;
 
   const seriesOrientation = normalizeSeriesOrientation(series.orientation);
@@ -253,7 +252,6 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
         paymentAvailability={paymentAvailability}
         viewerCountry={viewerCountry}
         mpesaPlans={mpesaPlans}
-        showMpesaLink={showMpesaLink}
       >
         <div
           className={`min-h-screen overflow-x-hidden bg-black ${
@@ -375,7 +373,6 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
         paymentAvailability={paymentAvailability}
         viewerCountry={viewerCountry}
         mpesaPlans={mpesaPlans}
-        showMpesaLink={showMpesaLink}
       >
       <div
         className="min-h-screen overflow-x-hidden bg-black max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:overflow-hidden md:h-auto md:overflow-x-hidden"

@@ -52,7 +52,7 @@ describe("dLocal M-Pesa stays dormant when MPESA_ENABLED is off", () => {
 describe("Kenya GlobalPay paywall (independent of MPESA_ENABLED)", () => {
   it("Kenya: M-Pesa first, card second; mpesa usable when Stripe is on even if dLocal mpesa=false", () => {
     const availability = { stripe: true, chapa: false, mpesa: false };
-    expect(isProviderUsable("mpesa", availability, "KE")).toBe(true);
+    expect(isProviderUsable("mpesa", availability)).toBe(true);
     expect(resolveInitialProvider("mpesa", availability, "KE")).toBe("mpesa");
 
     const state = paywallProviderState({
@@ -67,29 +67,39 @@ describe("Kenya GlobalPay paywall (independent of MPESA_ENABLED)", () => {
     const html = renderToStaticMarkup(
       <PaywallProviderPicker heading="Pay with" tabs={state.tabs} selected={state.selected} onSelect={noop} />
     );
-    expect(html).toContain("Pay with M-Pesa");
+    expect(html).toContain("M-Pesa");
     expect(html).toContain("Pay with card");
-    expect(html.indexOf("Pay with M-Pesa")).toBeLessThan(html.indexOf("Pay with card"));
+    expect(html.indexOf("M-Pesa")).toBeLessThan(html.indexOf("Pay with card"));
   });
 
-  it("Ethiopia unchanged: Telebirr + card, no M-Pesa tab", () => {
+  it("Ethiopia: Telebirr stays first, and M-Pesa is a visible tab", () => {
     const state = paywallProviderState({
       availability: { stripe: true, chapa: true, mpesa: false },
       selected: "chapa",
       country: "ET",
     });
-    expect(state.tabs.map((t) => t.id)).toEqual(["chapa", "stripe"]);
-    expect(state.tabs.some((t) => t.id === "mpesa")).toBe(false);
+    expect(state.tabs.map((t) => t.id)).toEqual(["chapa", "stripe", "mpesa"]);
+    expect(state.selected).toBe("chapa");
+    expect(state.tabs.find((t) => t.id === "mpesa")?.disabled).toBe(false);
   });
 
-  it("non-Kenya default tabs have no M-Pesa (link is separate)", () => {
+  it("everyone else sees M-Pesa as a paywall tab next to card and Telebirr", () => {
     const state = paywallProviderState({
-      availability: { stripe: true, chapa: false, mpesa: false },
+      availability: { stripe: true, chapa: true, mpesa: false },
       selected: "stripe",
       country: "US",
     });
-    expect(state.tabs.map((t) => t.id)).toEqual(["stripe", "chapa"]);
-    expect(state.tabs.some((t) => t.id === "mpesa")).toBe(false);
+    expect(state.tabs.map((t) => t.id)).toEqual(["stripe", "chapa", "mpesa"]);
+    expect(state.selected).toBe("stripe");
+    expect(state.tabs.find((t) => t.id === "mpesa")?.disabled).toBe(false);
+
+    const html = renderToStaticMarkup(
+      <PaywallProviderPicker heading="Pay with" tabs={state.tabs} selected={state.selected} onSelect={noop} />
+    );
+    expect(html).toContain("M-Pesa");
+    expect(html).toContain("Telebirr");
+    expect(html).toContain("Pay with card");
+    expect(html).not.toContain("In Kenya? Pay with M-Pesa");
   });
 
   it("GlobalPay step copy matches product requirements", () => {

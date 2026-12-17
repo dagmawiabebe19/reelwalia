@@ -31,13 +31,10 @@ export interface PaywallProviderState {
  */
 export function isProviderUsable(
   id: PaymentProvider,
-  availability: PaymentAvailability,
-  country?: string | null
+  availability: PaymentAvailability
 ): boolean {
   if (id === "mpesa") {
     // GlobalPay instructional path — independent of MPESA_ENABLED / dLocal.
-    if (country === "KE") return availability.stripe;
-    // Non-Kenya link can still open the guide when Stripe works.
     return availability.stripe;
   }
   return availability[id];
@@ -45,9 +42,9 @@ export function isProviderUsable(
 
 function tabsFor(country: string | null | undefined): PaymentProvider[] {
   if (country === "KE") return ["mpesa", "stripe"];
-  if (country === "ET") return ["chapa", "stripe"];
-  // Default / tests: card + Telebirr. M-Pesa GlobalPay is a text link outside KE/ET.
-  return ["stripe", "chapa"];
+  if (country === "ET") return ["chapa", "stripe", "mpesa"];
+  // Card first, then Telebirr and M-Pesa as equal paywall choices.
+  return ["stripe", "chapa", "mpesa"];
 }
 
 function preferenceOrder(country: string | null | undefined): PaymentProvider[] {
@@ -62,8 +59,8 @@ export function resolveInitialProvider(
   availability: PaymentAvailability,
   country?: string | null
 ): PaymentProvider | null {
-  if (isProviderUsable(preferred, availability, country)) return preferred;
-  return preferenceOrder(country).find((p) => isProviderUsable(p, availability, country)) ?? null;
+  if (isProviderUsable(preferred, availability)) return preferred;
+  return preferenceOrder(country).find((p) => isProviderUsable(p, availability)) ?? null;
 }
 
 /**
@@ -77,7 +74,7 @@ export function paywallProviderState(input: {
 }): PaywallProviderState {
   const { availability, country } = input;
   const selected =
-    input.selected && isProviderUsable(input.selected, availability, country)
+    input.selected && isProviderUsable(input.selected, availability)
       ? input.selected
       : resolveInitialProvider(input.selected ?? "stripe", availability, country);
 
@@ -86,7 +83,7 @@ export function paywallProviderState(input: {
   return {
     selected,
     tabs: visible.map((id) => {
-      const usable = isProviderUsable(id, availability, country);
+      const usable = isProviderUsable(id, availability);
       return {
         id,
         disabled: !usable,
