@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const updates: Array<Record<string, unknown>> = [];
 const extracts: string[] = [];
+const scribes: string[] = [];
 let jobRow: Record<string, unknown> | null = null;
 
 vi.mock("@/lib/captions/auto/media", () => ({
@@ -10,7 +11,10 @@ vi.mock("@/lib/captions/auto/media", () => ({
 vi.mock("@/lib/captions/auto/fal", () => ({
   FAL_SCRIBE_MODEL: "fal-ai/elevenlabs/speech-to-text/scribe-v2",
   FAL_AUDIO_EXTRACT_MODEL: "fal-ai/elevenlabs/audio-isolation",
-  submitScribeTranscription: async () => ({ requestId: "req-new" }),
+  submitScribeTranscription: async (params: { audioUrl: string }) => {
+    scribes.push(params.audioUrl);
+    return { requestId: "req-new" };
+  },
   submitAudioExtract: async (url: string) => {
     extracts.push(url);
     return { requestId: "extract-retry" };
@@ -63,6 +67,7 @@ describe("retrying failed caption jobs", () => {
   beforeEach(() => {
     updates.length = 0;
     extracts.length = 0;
+    scribes.length = 0;
     jobRow = {
       id: "job-1",
       episode_id: "ep-1",
@@ -82,14 +87,15 @@ describe("retrying failed caption jobs", () => {
     const { startCaptionJobForEpisode } = await import("@/lib/captions/auto/pipeline");
     await startCaptionJobForEpisode("ep-1", { retryFailed: true });
     expect(updates.some((row) => row.attempts === 0 && row.error === null && row.status === "queued")).toBe(true);
-    expect(extracts).toEqual(["https://fal.media/staged.mp4"]);
-    expect(updates.some((row) => row.status === "transcribing" && row.fal_request_id === "extract-retry")).toBe(true);
+    expect(scribes).toEqual(["https://fal.media/staged.mp4"]);
+    expect(updates.some((row) => row.status === "transcribing" && row.fal_request_id === "req-new")).toBe(true);
   });
 
   it("does not auto-retry a permanent failure", async () => {
     const { startCaptionJobForEpisode } = await import("@/lib/captions/auto/pipeline");
     await startCaptionJobForEpisode("ep-1");
     expect(extracts).toEqual([]);
+    expect(scribes).toEqual([]);
     expect(updates).toEqual([]);
   });
 });

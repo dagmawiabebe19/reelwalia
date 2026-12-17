@@ -56,7 +56,10 @@ export async function submitFalQueue(params: {
   };
   if (!response.ok || !body.request_id) {
     const serialized = serializeFalCaptionError({
-      error: typeof body.detail === "string" ? body.detail : body.error || `fal submit failed (${response.status})`,
+      error:
+        typeof body.detail === "string"
+          ? body.detail
+          : body.error || `fal submit failed (${response.status})`,
       payload: body,
     });
     const error = new Error(serialized);
@@ -193,7 +196,11 @@ export async function uploadStreamToFalStorage(params: {
 }
 
 export function falErrorMessage(error: unknown): string {
-  if (error instanceof Error) return sanitizeCaptionText(error.message);
+  if (error instanceof Error) {
+    const message = error.message.trim();
+    if (message.startsWith("{")) return message;
+    return sanitizeCaptionText(message);
+  }
   return "Caption submit failed";
 }
 

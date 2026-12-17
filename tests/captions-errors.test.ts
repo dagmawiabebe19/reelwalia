@@ -38,6 +38,14 @@ describe("caption fal errors", () => {
       },
     ]);
     expect(plainEnglishCaptionError(stored)).toBe("Bunny did not allow the file to be downloaded");
+    expect(
+      plainEnglishCaptionError(
+        JSON.stringify({
+          summary: stored,
+          detail: [],
+        })
+      )
+    ).toBe("Bunny did not allow the file to be downloaded");
   });
 
   it("does not retry permanent 422 failures", () => {

@@ -41,6 +41,20 @@ describe("caption cue builder", () => {
     }
   });
 
+  it("merges a cue that would otherwise be shorter than one second", () => {
+    const cues = buildSourceCues([
+      word("I'm", 39.98, 40.2),
+      word("running", 40.22, 40.5),
+      word("late.", 40.52, 40.73),
+      word("Me", 40.74, 40.95),
+      word("too.", 41.0, 41.74),
+    ]);
+    expect(cues.length).toBe(1);
+    expect(cues[0].end - cues[0].start).toBeGreaterThanOrEqual(1);
+    expect(cues[0].text).toContain("late.");
+    expect(cues[0].text).toContain("too.");
+  });
+
   it("wraps vertical lines near 32 characters", () => {
     const wrapped = wrapCueText("This is a long line of spoken drama dialogue");
     expect(wrapped.split("\n").every((line) => line.length <= 32)).toBe(true);

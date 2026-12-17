@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { action?: string };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; episodeId?: string };
   if (body.action === "cancel") {
     await cancelBulkCaptionRun();
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
@@ -45,7 +45,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
   }
   if (body.action === "test-one") {
-    const tested = await startOneCaptionTest();
+    if (!body.episodeId) {
+      return NextResponse.json({ error: "Choose an episode to test" }, { status: 400 });
+    }
+    const tested = await startOneCaptionTest(body.episodeId);
     return NextResponse.json({ ok: true, ...tested, bulk: await getBulkCaptionRun() });
   }
 

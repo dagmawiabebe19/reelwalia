@@ -36,6 +36,9 @@ export function CaptionsAdminClient() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testEpisodeId, setTestEpisodeId] = useState("");
+  const [testStatus, setTestStatus] = useState<string | null>(null);
+  const [episodeOptions, setEpisodeOptions] = useState<CaptionRow[]>([]);
   const runActive = bulk?.status === "running";
 
   const load = useCallback(async (nextFilter: Filter) => {
@@ -50,11 +53,29 @@ export function CaptionsAdminClient() {
     setProgress(data.progress ?? null);
     setBulk(data.bulk ?? null);
     setError(null);
-  }, []);
+    if (nextFilter === "all") {
+      setEpisodeOptions(data.rows ?? []);
+      if (!testEpisodeId && data.rows?.[0]?.id) setTestEpisodeId(data.rows[0].id);
+    }
+  }, [testEpisodeId]);
 
   useEffect(() => {
     void load(filter);
   }, [filter, load]);
+
+  useEffect(() => {
+    if (!testEpisodeId || !testStatus) return;
+    const timer = window.setInterval(async () => {
+      const res = await fetch(`/api/admin/episodes/${testEpisodeId}/caption-status`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const languages = data?.languages ? Object.values(data.languages).join(", ") : "";
+      setTestStatus(
+        [data?.jobStatus ?? "not started", data?.jobError, languages].filter(Boolean).join(" · ")
+      );
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [testEpisodeId, testStatus]);
 
   const runBulk = async (action?: "cancel" | "resume" | "test-one") => {
     setBusy(true);
@@ -62,10 +83,13 @@ export function CaptionsAdminClient() {
       const res = await fetch("/api/admin/captions/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(action ? { action } : {}),
+        body: JSON.stringify(
+          action === "test-one" ? { action, episodeId: testEpisodeId } : action ? { action } : {}
+        ),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Bulk caption failed");
+      if (action === "test-one") setTestStatus("queued");
       await load(filter);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Bulk caption failed");
@@ -98,7 +122,7 @@ export function CaptionsAdminClient() {
         ) : (
           <p className="mt-2">
             {estimate?.episodeCount ?? 0} episodes · {estimate?.totalMinutes ?? 0} minutes · estimated $
-            {estimate?.estimatedUsd ?? 0} transcription
+            {estimate?.estimatedUsd ?? 0} fal isolation and transcription. Translation is billed separately.
           </p>
         )}
         <p className="mt-2 text-xs text-zinc-400">
@@ -121,9 +145,21 @@ export function CaptionsAdminClient() {
           >
             Start
           </button>
+          <select
+            value={testEpisodeId}
+            onChange={(event) => setTestEpisodeId(event.target.value)}
+            className="rounded-md border border-white/10 bg-black px-2 py-1.5 text-xs"
+          >
+            <option value="">Choose episode</option>
+            {episodeOptions.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.seriesTitle} · #{row.episodeNumber} {row.title}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
-            disabled={busy || runActive || estimate?.schemaReady === false}
+            disabled={busy || runActive || !testEpisodeId || estimate?.schemaReady === false}
             onClick={() => void runBulk("test-one")}
             className="rounded-md border border-white/10 px-3 py-1.5 text-xs disabled:opacity-50"
           >
@@ -146,6 +182,7 @@ export function CaptionsAdminClient() {
             Cancel
           </button>
         </div>
+        {testStatus && <p className="mt-2 text-xs text-zinc-400">Test progress: {testStatus}</p>}
       </div>
 
       {error && <p className="text-sm text-red-400">{error}</p>}

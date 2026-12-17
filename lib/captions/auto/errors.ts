@@ -72,18 +72,38 @@ export function parseStoredCaptionError(error: string | null | undefined): {
   detail: FalErrorDetail[];
 } {
   if (!error) return { summary: "", detail: [] };
-  try {
-    const parsed = JSON.parse(error) as { summary?: unknown; detail?: unknown };
-    if (parsed && typeof parsed === "object" && (parsed.summary || parsed.detail)) {
+  let current: unknown = error;
+  for (let i = 0; i < 4; i++) {
+    if (typeof current !== "string") break;
+    const trimmed = current.trim();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) break;
+    try {
+      current = JSON.parse(trimmed);
+    } catch {
+      break;
+    }
+  }
+  if (current && typeof current === "object" && !Array.isArray(current)) {
+    const parsed = current as { summary?: unknown; detail?: unknown };
+    if (parsed.summary || parsed.detail) {
+      const nested =
+        typeof parsed.summary === "string" && parsed.summary.trim().startsWith("{")
+          ? parseStoredCaptionError(parsed.summary)
+          : null;
       return {
-        summary: sanitizeCaptionText(String(parsed.summary ?? "")),
-        detail: extractFalErrorDetails(parsed.detail ?? parsed),
+        summary: nested?.summary || sanitizeCaptionText(String(parsed.summary ?? "")),
+        detail: extractFalErrorDetails(
+          Array.isArray(parsed.detail) && parsed.detail.length
+            ? parsed.detail
+            : nested?.detail ?? parsed.detail ?? parsed
+        ),
       };
     }
-  } catch {
-    // Stored errors from older jobs are plain strings.
   }
-  return { summary: sanitizeCaptionText(error), detail: extractFalErrorDetails(error) };
+  if (typeof current === "string") {
+    return { summary: sanitizeCaptionText(current), detail: extractFalErrorDetails(current) };
+  }
+  return { summary: sanitizeCaptionText(error), detail: extractFalErrorDetails(current) };
 }
 
 export function plainEnglishCaptionError(error: string | null | undefined): string | null {
@@ -103,6 +123,12 @@ export function plainEnglishCaptionError(error: string | null | undefined): stri
   }
   if (haystack.includes("no caption source") || haystack.includes("no downloadable")) {
     return "No downloadable video file was found for captions";
+  }
+  if (haystack.includes("empty transcript") || haystack.includes("malformed transcript") || haystack.includes("unrecognized transcript")) {
+    return "The caption service returned an unreadable transcript";
+  }
+  if (haystack.includes("isolation result was received instead of a transcript")) {
+    return "The caption service returned audio instead of a transcript";
   }
   if (haystack.includes("unexpected status code: 422") || haystack.includes("422")) {
     return "The caption service rejected this video";

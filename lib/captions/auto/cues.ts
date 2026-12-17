@@ -108,7 +108,34 @@ export function buildSourceCues(words: CaptionWord[]): CaptionCue[] {
     }
   }
 
-  return cues.filter((cue) => cue.text.trim() && cue.end > cue.start);
+  let index = 0;
+  while (index < cues.length) {
+    const cue = cues[index];
+    if (cue.end - cue.start >= MIN_CUE_SECONDS - 0.001) {
+      index += 1;
+      continue;
+    }
+    const next = cues[index + 1];
+    const prev = cues[index - 1];
+    if (next && next.end - cue.start <= MAX_CUE_SECONDS) {
+      cue.end = next.end;
+      cue.text = wrapCueText(`${cue.text.replace(/\n/g, " ")} ${next.text.replace(/\n/g, " ")}`);
+      cues.splice(index + 1, 1);
+      continue;
+    }
+    if (prev && cue.end - prev.start <= MAX_CUE_SECONDS) {
+      prev.end = cue.end;
+      prev.text = wrapCueText(`${prev.text.replace(/\n/g, " ")} ${cue.text.replace(/\n/g, " ")}`);
+      cues.splice(index, 1);
+      index = Math.max(0, index - 1);
+      continue;
+    }
+    index += 1;
+  }
+
+  return cues
+    .filter((cue) => cue.text.trim() && cue.end > cue.start)
+    .map((cue, cueIndex) => ({ ...cue, id: `c${cueIndex + 1}` }));
 }
 
 export function hasDialogue(words: CaptionWord[] | undefined, text: string | undefined): boolean {

@@ -15,6 +15,7 @@ export interface EpisodeCaptionStatus {
   videoVersion: string | null;
   jobStatus: string | null;
   jobError: string | null;
+  startedAt: string | null;
   languages: Record<AutoCaptionLanguage, string>;
 }
 
@@ -32,6 +33,7 @@ export async function getCaptionStatusForEpisodes(
       videoVersion: null,
       jobStatus: null,
       jobError: null,
+      startedAt: null,
       languages: emptyLanguages(),
     };
   }
@@ -73,6 +75,10 @@ export async function getCaptionStatusForEpisodes(
       videoVersion: version,
       jobStatus: job?.status ?? null,
       jobError: plainEnglishCaptionError(job?.error) ?? job?.error ?? null,
+      startedAt:
+        job?.status === "queued" || job?.status === "transcribing" || job?.status === "translating"
+          ? job.updated_at ?? job.created_at ?? null
+          : job?.created_at ?? job?.updated_at ?? null,
       languages,
     };
   }
@@ -116,7 +122,8 @@ export async function countCaptionProgress(): Promise<{
       counts.needsReview += 1;
       continue;
     }
-    if (values.length && values.every((value) => value === "published" || value === "none")) {
+    if (status.jobError === "No dialogue") continue;
+    if (values.length && values.every((value) => value === "published")) {
       counts.published += 1;
     }
   }

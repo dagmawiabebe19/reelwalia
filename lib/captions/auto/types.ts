@@ -49,6 +49,8 @@ export interface CaptionTranscript {
   extract_request_id?: string | null;
   media_url?: string | null;
   used_audio_extract?: boolean;
+  scribe_completed?: boolean;
+  isolation_attempted?: boolean;
 }
 
 export interface GlossaryTerm {
