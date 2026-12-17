@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { requireAdminApi } from "@/lib/admin";
 import { getCaptionStatusForEpisodes } from "@/lib/captions/auto/admin-data";
 import {
+  rebuildCaptionsFromSavedTranscript,
   regenerateCaptions,
   retryCaptionLanguage,
   saveManualCues,
@@ -132,6 +133,16 @@ export async function POST(
       });
     } else if (body.action === "regenerate") {
       await regenerateCaptions(params.id);
+    } else if (body.action === "rebuild") {
+      const loaded = await loadEpisodeTracks(params.id);
+      const manual = loaded?.tracks.some((track) => track.manually_edited);
+      if (manual && !body.overwriteManual) {
+        return NextResponse.json(
+          { error: "Manual captions exist", needsConfirmation: true },
+          { status: 409 }
+        );
+      }
+      await rebuildCaptionsFromSavedTranscript(params.id, Boolean(body.overwriteManual));
     } else if (body.action === "unpublish" && body.language && isAutoCaptionLanguage(body.language)) {
       await unpublishCaptionTrack(params.id, body.language);
     } else if (body.action === "save" && body.language && isAutoCaptionLanguage(body.language)) {

@@ -28,7 +28,10 @@ describe("caption cue builder", () => {
       word("there.", 0.45, 0.9),
       word("Who", 1.2, 1.5, "speaker_1"),
       word("are", 1.55, 1.8, "speaker_1"),
-      word("you?", 1.85, 2.3, "speaker_1"),
+      word("you", 1.85, 2.1, "speaker_1"),
+      word("doing", 2.15, 2.4, "speaker_1"),
+      word("here", 2.45, 2.7, "speaker_1"),
+      word("tonight?", 2.75, 3.2, "speaker_1"),
     ]);
     expect(cues.length).toBeGreaterThanOrEqual(2);
     expect(cues[0].speaker).toBe("speaker_0");

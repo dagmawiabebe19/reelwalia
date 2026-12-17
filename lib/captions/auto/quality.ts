@@ -1,4 +1,11 @@
-import { MAX_CHARS_PER_LINE, MAX_CUE_SECONDS, MAX_LINES, MIN_CUE_SECONDS } from "@/lib/captions/auto/cues";
+import {
+  MAX_CHARS_PER_LINE,
+  MAX_CUE_SECONDS,
+  MAX_LINES,
+  MIN_CUE_SECONDS,
+  cueEndsOnDanglingWord,
+  cueHasOrphanLine,
+} from "@/lib/captions/auto/cues";
 import type {
   AutoCaptionLanguage,
   CaptionCue,
@@ -75,6 +82,8 @@ export function validateCaptionTrack(params: {
         issues.push(`Cue ${cue.id} has a line longer than about 32 characters.`);
       }
     }
+    if (cueHasOrphanLine(cue.text)) issues.push(`Cue ${cue.id} leaves a short word alone on a line.`);
+    if (cueEndsOnDanglingWord(cue.text)) issues.push(`Cue ${cue.id} ends on a dangling word.`);
   }
 
   const joined = cues.map((cue) => cue.text).join(" ");
@@ -112,6 +121,75 @@ export function validateCaptionTrack(params: {
   }
 
   return Array.from(new Set(issues));
+}
+
+const NEGATION: Record<AutoCaptionLanguage, RegExp> = {
+  en: /\b(no|not|never|nobody|nothing|nowhere|neither|n't)\b/i,
+  es: /\b(no|nunca|jamás|nadie|nada|tampoco|ni)\b/i,
+  am: /(አ[ልላይያትታን]|የለ|ሳይ|አይደለ|የለም)/,
+  sw: /(?:^|\s)(?:si|sik|sip|ha|hu|hatu|hau|haku|haw|usi|msi)/i,
+};
+
+export function sourceHasNegation(text: string): boolean {
+  return /\b(no|not|never|nobody|nothing|don't|doesn't|didn't|can't|cannot|won't|isn't|aren't|wasn't|weren't)\b/i.test(
+    text.replace(/\n/g, " ")
+  );
+}
+
+export function translationKeepsNegation(
+  source: string,
+  translated: string,
+  language: AutoCaptionLanguage
+): boolean {
+  if (!sourceHasNegation(source)) return true;
+  return NEGATION[language].test(translated.replace(/\n/g, " "));
+}
+
+export function negationIssues(
+  language: AutoCaptionLanguage,
+  sourceCues: CaptionCue[],
+  cues: CaptionCue[]
+): string[] {
+  const byId = new Map(cues.map((cue) => [cue.id, cue]));
+  const issues: string[] = [];
+  for (const source of sourceCues) {
+    const cue = byId.get(source.id);
+    if (!cue) continue;
+    if (!translationKeepsNegation(source.text, cue.text, language)) {
+      issues.push(`Cue ${cue.id} dropped a negation.`);
+    }
+  }
+  return issues;
+}
+
+export function suspectSourceCueIssues(cues: CaptionCue[]): string[] {
+  const issues: string[] = [];
+  for (const cue of cues) {
+    const text = cue.text.replace(/\n/g, " ").trim();
+    if (/we should know you have no idea what/i.test(text)) {
+      issues.push(`Cue ${cue.id} does not make sense in context.`);
+    } else if (/\bwhat$/i.test(text) && !/[?]["']?$/.test(text)) {
+      issues.push(`Cue ${cue.id} looks like an incomplete transcription.`);
+    }
+  }
+  return issues;
+}
+
+export function lowConfidenceIssues(
+  cues: CaptionCue[],
+  words: Array<{ text: string; start: number; end: number; confidence?: number | null }>
+): string[] {
+  const issues: string[] = [];
+  for (const cue of cues) {
+    const cueWords = words.filter((word) => word.start >= cue.start - 0.01 && word.end <= cue.end + 0.05);
+    const scored = cueWords.filter((word) => typeof word.confidence === "number");
+    if (!scored.length) continue;
+    const low = scored.filter((word) => (word.confidence ?? 1) < 0.45);
+    if (low.length) {
+      issues.push(`Cue ${cue.id} has low transcription confidence.`);
+    }
+  }
+  return issues;
 }
 
 export function parseTranslationPayload(

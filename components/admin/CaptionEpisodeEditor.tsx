@@ -68,7 +68,9 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
     const data = await res.json();
     if (res.status === 409 && data.needsConfirmation) {
       const confirmed = window.confirm(
-        "Some translations were edited by hand. Overwrite those tracks?"
+        body.action === "rebuild"
+          ? "Some captions were edited by hand. Rebuild and overwrite those tracks?"
+          : "Some translations were edited by hand. Overwrite those tracks?"
       );
       if (confirmed) await act({ ...body, overwriteManual: true });
       return;
@@ -101,6 +103,9 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
           </button>
           <button type="button" onClick={() => void act({ action: "regenerate" })} className="rounded-md border border-white/10 px-3 py-1.5 text-xs">
             Regenerate
+          </button>
+          <button type="button" onClick={() => void act({ action: "rebuild" })} className="rounded-md border border-white/10 px-3 py-1.5 text-xs">
+            Rebuild captions from saved transcript
           </button>
           <button
             type="button"

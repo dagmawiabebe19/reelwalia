@@ -37,6 +37,12 @@ export interface CaptionWord {
   end: number;
   type: string;
   speaker_id?: string | null;
+  confidence?: number | null;
+}
+
+export interface CaptionCharacter {
+  name: string;
+  gender: "male" | "female" | "unknown";
 }
 
 export interface CaptionTranscript {

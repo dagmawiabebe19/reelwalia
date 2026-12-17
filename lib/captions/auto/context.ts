@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
-import type { CaptionGlossary } from "@/lib/captions/auto/types";
+import type { CaptionCharacter, CaptionGlossary } from "@/lib/captions/auto/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export function parseGlossary(value: unknown): CaptionGlossary {
@@ -25,6 +25,7 @@ export async function loadSeriesCaptionContext(seriesId: string): Promise<{
   synopsis: string;
   glossary: CaptionGlossary;
   characterNames: string[];
+  characters: CaptionCharacter[];
   burnedIn: boolean;
   orientation: string | null;
 }> {
@@ -44,7 +45,7 @@ export async function loadSeriesCaptionContext(seriesId: string): Promise<{
     return {
       synopsis: fallback.data?.description ?? "",
       glossary: { terms: [] },
-      characterNames: await loadCharacterNames(seriesId),
+      ...(await loadCharacters(seriesId)),
       burnedIn: false,
       orientation: fallback.data?.orientation ?? null,
     };
@@ -53,21 +54,52 @@ export async function loadSeriesCaptionContext(seriesId: string): Promise<{
   return {
     synopsis: series?.description ?? "",
     glossary: parseGlossary(series?.caption_glossary),
-    characterNames: await loadCharacterNames(seriesId),
+    ...(await loadCharacters(seriesId)),
     burnedIn: Boolean(series?.has_burned_in_captions),
     orientation: series?.orientation ?? null,
   };
 }
 
-async function loadCharacterNames(seriesId: string): Promise<string[]> {
+function knownGender(value: unknown): CaptionCharacter["gender"] {
+  const text = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  if (text === "male" || text === "female") return text;
+  return "unknown";
+}
+
+async function loadCharacters(seriesId: string): Promise<{
+  characterNames: string[];
+  characters: CaptionCharacter[];
+}> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("characters")
-    .select("name")
+    .select("id, name")
     .eq("series_id", seriesId)
     .eq("is_active", true);
-  if (error || !data) return [];
-  return data.map((row) => String(row.name ?? "").trim()).filter(Boolean);
+  if (error || !data) return { characterNames: [], characters: [] };
+
+  const ids = data.map((row) => String(row.id));
+  const { data: bios } = ids.length
+    ? await admin.from("character_bible").select("character_id, biography").in("character_id", ids)
+    : { data: [] };
+  const genderById = new Map<string, CaptionCharacter["gender"]>();
+  for (const row of bios ?? []) {
+    const biography = row.biography && typeof row.biography === "object" ? (row.biography as Record<string, unknown>) : {};
+    genderById.set(String(row.character_id), knownGender(biography.gender));
+  }
+
+  const characters = data
+    .map((row) => ({
+      name: String(row.name ?? "").trim(),
+      gender: genderById.get(String(row.id)) ?? "unknown",
+    }))
+    .filter((row) => row.name);
+  return {
+    characterNames: characters.map((row) => row.name),
+    characters,
+  };
 }
 
 export function glossaryKeyterms(glossary: CaptionGlossary, characterNames: string[]): string[] {

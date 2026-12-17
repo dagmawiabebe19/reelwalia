@@ -22,6 +22,9 @@ vi.mock("@/lib/captions/auto/translate", () => ({
   translateCaptionCues: async () => {
     throw new Error("Model output was not JSON");
   },
+  reviewCaptionTranslation: async () => ({ cues: {}, issues: [] }),
+  reviewSourceTranscript: async () => [],
+  formatTranslatedCues: (cues: unknown) => cues,
 }));
 vi.mock("@/lib/captions/auto/context", () => ({
   loadSeriesCaptionContext: async () => ({
