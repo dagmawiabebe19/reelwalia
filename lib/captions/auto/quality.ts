@@ -10,6 +10,7 @@ import type {
   AutoCaptionLanguage,
   CaptionCue,
   CaptionGlossary,
+  CastNote,
 } from "@/lib/captions/auto/types";
 
 const ETHIOPIC = /[\u1200-\u137F]/;
@@ -190,6 +191,132 @@ export function lowConfidenceIssues(
     }
   }
   return issues;
+}
+
+const INFORMAL_RELATION = /\b(ex|lover|lovers|friend|friends|sibling|siblings|brother|sister|peer|peers|partner|girlfriend|boyfriend|wife|husband|crewmate)\b/i;
+const FORMAL_RELATION = /\b(elder|elders|royalty|royal|official|officials|stranger|strangers)\b/i;
+const FORMAL_SETTING = /\b(boss|captain)\b/i;
+const TITLE_ADDRESS = /\b(captain|sir|madam)\b|ካፒቴን/i;
+
+export function relationshipFormality(
+  cast: CastNote[],
+  speaker: string | null | undefined,
+  listener: string | null | undefined
+): "formal" | "informal" {
+  const speakerName = (speaker ?? "").trim().toLowerCase();
+  const listenerName = (listener ?? "").trim().toLowerCase();
+  const speakerNote = cast.find((note) => note.name.trim().toLowerCase() === speakerName);
+  const listenerNote = cast.find((note) => note.name.trim().toLowerCase() === listenerName);
+  const pairBlob = [speakerNote, listenerNote]
+    .filter((note): note is CastNote => Boolean(note))
+    .filter((note) => {
+      const other = note.name.trim().toLowerCase() === speakerName ? listenerName : speakerName;
+      return Boolean(other) && note.relationships.toLowerCase().includes(other);
+    })
+    .map((note) => note.relationships)
+    .join(" ");
+  if (pairBlob) {
+    if (FORMAL_RELATION.test(pairBlob) && !INFORMAL_RELATION.test(pairBlob)) return "formal";
+    if (FORMAL_SETTING.test(pairBlob) && /\bformal\b/i.test(pairBlob) && !INFORMAL_RELATION.test(pairBlob)) {
+      return "formal";
+    }
+    return "informal";
+  }
+  const listenerBlob = `${listenerNote?.name ?? ""} ${listenerNote?.relationships ?? ""}`;
+  if (FORMAL_RELATION.test(listenerBlob) && !INFORMAL_RELATION.test(listenerBlob)) return "formal";
+  if (FORMAL_SETTING.test(listenerBlob) && /\bformal\b/i.test(listenerBlob) && !INFORMAL_RELATION.test(listenerBlob)) {
+    return "formal";
+  }
+  return "informal";
+}
+
+const AMHARIC_TOKEN = /[^\s።፣፤!?]+/g;
+const NOT_MASCULINE_ADDRESS = /(?:ዚህ|ይህ)$/;
+
+function amharicTokens(text: string): string[] {
+  return text.replace(/\n/g, " ").match(AMHARIC_TOKEN) ?? [];
+}
+
+export function amharicHasMasculineAddress(text: string): boolean {
+  return amharicTokens(text).some((token) => {
+    if (token.includes("አንተ")) return true;
+    return token.endsWith("ህ") && !NOT_MASCULINE_ADDRESS.test(token);
+  });
+}
+
+export function amharicHasFeminineAddress(text: string): boolean {
+  return amharicTokens(text).some((token) => token.includes("አንቺ") || token.endsWith("ሽ"));
+}
+
+export function amharicRegister(text: string): "formal" | "informal" | "neutral" {
+  const value = text.replace(/\n/g, " ");
+  if (/እርስዎ/.test(value)) return "formal";
+  if (amharicHasMasculineAddress(value) || amharicHasFeminineAddress(value)) return "informal";
+  return "neutral";
+}
+
+export function spanishRegister(text: string): "formal" | "informal" | "neutral" {
+  const value = text.replace(/\n/g, " ");
+  if (/\busted(?:es)?\b/i.test(value)) return "formal";
+  if (/\b(tú|tu|te|ti)\b/i.test(value)) return "informal";
+  return "neutral";
+}
+
+export function formalityIssues(params: {
+  language: AutoCaptionLanguage;
+  cues: CaptionCue[];
+  cast: CastNote[];
+}): string[] {
+  if (params.language !== "am" && params.language !== "es") return [];
+  const issues: string[] = [];
+  const pairRegister = new Map<string, "formal" | "informal">();
+
+  for (const cue of params.cues) {
+    const expected = relationshipFormality(params.cast, cue.speakerName, cue.listener);
+    const actual = params.language === "am" ? amharicRegister(cue.text) : spanishRegister(cue.text);
+    const titled = TITLE_ADDRESS.test(cue.text);
+    if (actual !== "neutral" && actual !== expected && !(actual === "formal" && titled)) {
+      issues.push(
+        `Cue ${cue.id} uses ${actual} address, but ${cue.speakerName || "the speaker"} and ${cue.listener || "the listener"} should be ${expected}.`
+      );
+    }
+    if (params.language === "am" && cue.listener) {
+      const listener = params.cast.find(
+        (note) => note.name.trim().toLowerCase() === cue.listener?.trim().toLowerCase()
+      );
+      if (listener?.gender === "woman" && amharicHasMasculineAddress(cue.text)) {
+        issues.push(`Cue ${cue.id} uses a masculine ending for a woman listener.`);
+      }
+      if (listener?.gender === "man" && amharicHasFeminineAddress(cue.text)) {
+        issues.push(`Cue ${cue.id} uses a feminine ending for a man listener.`);
+      }
+    }
+    if (actual !== "neutral" && cue.speakerName && cue.listener) {
+      const key = `${cue.speakerName.trim().toLowerCase()}→${cue.listener.trim().toLowerCase()}`;
+      const previous = pairRegister.get(key);
+      if (previous && previous !== actual && !titled) {
+        issues.push(`Cue ${cue.id} switches formality for the same pair.`);
+      } else if (!previous || previous === actual || titled) {
+        pairRegister.set(key, titled ? previous ?? actual : actual);
+      }
+    }
+  }
+  return issues;
+}
+
+export function lowConfidenceAddressFlags(cues: CaptionCue[]): string[] {
+  return cues
+    .filter((cue) => (cue.addressConfidence ?? 1) < 0.6)
+    .map((cue) => `Cue ${cue.id} speaker or listener is low confidence.`);
+}
+
+export function blockingCaptionIssues(issues: string[]): string[] {
+  return issues.filter((issue) => {
+    if (/confidence/i.test(issue) && !/^Cue \S+ uses /.test(issue) && !/masculine|feminine|switches formality/i.test(issue)) {
+      return false;
+    }
+    return true;
+  });
 }
 
 export function parseTranslationPayload(

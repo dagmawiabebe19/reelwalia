@@ -6,6 +6,10 @@ import { requireAdmin } from "@/lib/admin";
 import { slugify } from "@/lib/slug";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncEpisodeFreeFlags } from "@/lib/sync-episode-free-flags";
+import { confirmCastNotes, parseCastNotes } from "@/lib/captions/auto/cast";
+import { factsFromCastNote, splitRelationshipFacts } from "@/lib/captions/auto/spoiler";
+
+import type { CastNote } from "@/lib/captions/auto/types";
 import type { SeriesGenre, SeriesOrientation } from "@/lib/types/database";
 
 export interface SeriesFormData {
@@ -22,6 +26,7 @@ export interface SeriesFormData {
   is_published: boolean;
   orientation: SeriesOrientation;
   caption_glossary?: string;
+  caption_cast?: string;
   has_burned_in_captions?: boolean;
 }
 
@@ -34,14 +39,50 @@ function parseGlossaryInput(raw: string | undefined) {
       const [termPart, ...rest] = line.split("|");
       const term = termPart.trim();
       const spellings: Record<string, string> = {};
+      let revealedInEpisode: number | undefined;
       for (const part of rest) {
+        const episode = part.trim().match(/^ep(?:isode)?:?\s*(\d+)$/i);
+        if (episode) {
+          revealedInEpisode = Number(episode[1]);
+          continue;
+        }
         const [lang, spelling] = part.split(":");
         if (lang && spelling) spellings[lang.trim()] = spelling.trim();
       }
-      return { term, spellings };
+      return { term, spellings, ...(revealedInEpisode ? { revealedInEpisode } : {}) };
     })
     .filter((item) => item.term);
   return { terms };
+}
+
+function parseCastInput(raw: string | undefined) {
+  const notes = (raw ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name, gender, relationships, , episodePart] = line.split("|").map((part) => part.trim());
+      const episodeMatch = (episodePart ?? "").match(/(\d+)/);
+      const revealedInEpisode = episodeMatch ? Number(episodeMatch[1]) : undefined;
+      const facts = splitRelationshipFacts(relationships ?? "", revealedInEpisode ?? 1);
+      return {
+        name,
+        gender,
+        relationships: facts.map((fact) => fact.text).join("; "),
+        source: "confirmed",
+        revealedInEpisode,
+        facts: [
+          ...(gender && gender !== "unknown"
+            ? [{ kind: "gender" as const, text: gender, revealedInEpisode: revealedInEpisode ?? 1 }]
+            : []),
+          ...facts,
+        ],
+      };
+    });
+  return confirmCastNotes(parseCastNotes(notes)).map((note) => ({
+    ...note,
+    facts: note.facts?.length ? note.facts : factsFromCastNote(note),
+  }));
 }
 
 async function nextFeaturedOrder(
@@ -109,6 +150,18 @@ export async function saveSeries(data: SeriesFormData) {
     }
   }
 
+  let cast: CastNote[] | undefined = data.caption_cast !== undefined ? parseCastInput(data.caption_cast) : undefined;
+  if (cast === undefined && data.id) {
+    const { data: existingSeries } = await admin
+      .from("series")
+      .select("caption_glossary")
+      .eq("id", data.id)
+      .maybeSingle();
+    cast = parseCastNotes(
+      (existingSeries?.caption_glossary as { cast?: unknown } | null)?.cast
+    );
+  }
+
   const payload = {
     title: data.title.trim(),
     slug: data.slug.trim() || slugify(data.title),
@@ -123,7 +176,10 @@ export async function saveSeries(data: SeriesFormData) {
     featured_order: featuredOrder,
     orientation: data.orientation,
     status: data.is_published ? "published" : "draft",
-    caption_glossary: parseGlossaryInput(data.caption_glossary),
+    caption_glossary: {
+      ...parseGlossaryInput(data.caption_glossary),
+      cast: cast ?? [],
+    },
     has_burned_in_captions: Boolean(data.has_burned_in_captions),
   };
 

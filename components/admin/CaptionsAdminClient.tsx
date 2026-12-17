@@ -39,6 +39,8 @@ export function CaptionsAdminClient() {
   const [testEpisodeId, setTestEpisodeId] = useState("");
   const [testStatus, setTestStatus] = useState<string | null>(null);
   const [episodeOptions, setEpisodeOptions] = useState<CaptionRow[]>([]);
+  const [rebuildSeriesId, setRebuildSeriesId] = useState("");
+  const [rebuildLanguage, setRebuildLanguage] = useState("am");
   const runActive = bulk?.status === "running";
 
   const load = useCallback(async (nextFilter: Filter) => {
@@ -183,6 +185,80 @@ export function CaptionsAdminClient() {
           </button>
         </div>
         {testStatus && <p className="mt-2 text-xs text-zinc-400">Test progress: {testStatus}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <select
+            value={rebuildSeriesId}
+            onChange={(event) => setRebuildSeriesId(event.target.value)}
+            className="rounded-md border border-white/10 bg-black px-2 py-1.5 text-xs"
+          >
+            <option value="">Choose series</option>
+            {Array.from(new Map(episodeOptions.map((row) => [row.seriesId, row.seriesTitle])).entries()).map(
+              ([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              )
+            )}
+          </select>
+          <select
+            value={rebuildLanguage}
+            onChange={(event) => setRebuildLanguage(event.target.value)}
+            className="rounded-md border border-white/10 bg-black px-2 py-1.5 text-xs"
+          >
+            <option value="es">ES</option>
+            <option value="am">AM</option>
+            <option value="sw">SW</option>
+            <option value="">All translations</option>
+          </select>
+          <button
+            type="button"
+            disabled={busy || !rebuildSeriesId || estimate?.schemaReady === false}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                const res = await fetch("/api/admin/captions/bulk", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "rebuild-translations",
+                    seriesId: rebuildSeriesId,
+                    language: rebuildLanguage || undefined,
+                  }),
+                });
+                const data = await res.json();
+                if (res.status === 409 && data.needsConfirmation) {
+                  const confirmed = window.confirm(
+                    "Some translations were edited by hand. Rebuild and overwrite those tracks?"
+                  );
+                  if (!confirmed) return;
+                  const retry = await fetch("/api/admin/captions/bulk", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "rebuild-translations",
+                      seriesId: rebuildSeriesId,
+                      language: rebuildLanguage || undefined,
+                      overwriteManual: true,
+                    }),
+                  });
+                  const retryData = await retry.json();
+                  if (!retry.ok) throw new Error(retryData.error ?? "Rebuild failed");
+                } else if (!res.ok) {
+                  throw new Error(data.error ?? "Rebuild failed");
+                }
+                await load(filter);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Rebuild failed");
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs disabled:opacity-50"
+          >
+            Rebuild translations
+          </button>
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-400">{error}</p>}

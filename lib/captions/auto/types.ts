@@ -29,6 +29,9 @@ export interface CaptionCue {
   end: number;
   text: string;
   speaker?: string | null;
+  speakerName?: string | null;
+  listener?: string | null;
+  addressConfidence?: number | null;
 }
 
 export interface CaptionWord {
@@ -40,9 +43,28 @@ export interface CaptionWord {
   confidence?: number | null;
 }
 
+export type CastGender = "woman" | "man" | "unknown";
+
 export interface CaptionCharacter {
   name: string;
-  gender: "male" | "female" | "unknown";
+  gender: CastGender;
+}
+
+export type CastFactKind = "gender" | "relationship" | "identity";
+
+export interface CastFact {
+  kind: CastFactKind;
+  text: string;
+  revealedInEpisode: number;
+}
+
+export interface CastNote {
+  name: string;
+  gender: CastGender;
+  relationships: string;
+  source: "auto" | "confirmed";
+  revealedInEpisode?: number;
+  facts?: CastFact[];
 }
 
 export interface CaptionTranscript {
@@ -57,15 +79,27 @@ export interface CaptionTranscript {
   used_audio_extract?: boolean;
   scribe_completed?: boolean;
   isolation_attempted?: boolean;
+  cue_address?: Record<
+    string,
+    {
+      speaker: string;
+      listener: string;
+      confidence: number;
+      speakerGender: CastGender;
+      listenerGender: CastGender;
+    }
+  >;
 }
 
 export interface GlossaryTerm {
   term: string;
   spellings?: Partial<Record<AutoCaptionLanguage, string>>;
+  revealedInEpisode?: number;
 }
 
 export interface CaptionGlossary {
   terms: GlossaryTerm[];
+  cast?: CastNote[];
 }
 
 export interface CaptionJobRow {

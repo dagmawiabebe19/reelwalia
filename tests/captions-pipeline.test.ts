@@ -25,6 +25,12 @@ vi.mock("@/lib/captions/auto/translate", () => ({
   reviewCaptionTranslation: async () => ({ cues: {}, issues: [] }),
   reviewSourceTranscript: async () => [],
   formatTranslatedCues: (cues: unknown) => cues,
+  assignCueAddress: async () => ({}),
+  applyCueAddress: (cues: unknown) => cues,
+}));
+vi.mock("@/lib/captions/auto/cast", () => ({
+  ensureSeriesCastNotes: async () => [],
+  loadSeriesEpisodeTranscripts: async () => [],
 }));
 vi.mock("@/lib/captions/auto/context", () => ({
   loadSeriesCaptionContext: async () => ({

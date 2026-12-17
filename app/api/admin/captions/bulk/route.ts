@@ -8,6 +8,9 @@ import {
   startOneCaptionTest,
   sweepCaptionJobs,
 } from "@/lib/captions/auto/sweeper";
+import { rebuildSeriesTranslations } from "@/lib/captions/auto/pipeline";
+import { scheduleCaptionWork } from "@/lib/captions/auto/background";
+import { isAutoCaptionLanguage } from "@/lib/captions/auto/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -29,7 +32,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { action?: string; episodeId?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    action?: string;
+    episodeId?: string;
+    seriesId?: string;
+    language?: string;
+    overwriteManual?: boolean;
+  };
   if (body.action === "cancel") {
     await cancelBulkCaptionRun();
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
@@ -43,6 +52,44 @@ export async function POST(request: Request) {
       .eq("status", "paused");
     await sweepCaptionJobs();
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
+  }
+  if (body.action === "rebuild-translations") {
+    if (!body.seriesId) {
+      return NextResponse.json({ error: "Choose a series" }, { status: 400 });
+    }
+    if (body.language && !isAutoCaptionLanguage(body.language)) {
+      return NextResponse.json({ error: "Choose a caption language" }, { status: 400 });
+    }
+    const language = body.language && isAutoCaptionLanguage(body.language) ? body.language : undefined;
+    if (!body.overwriteManual) {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminClient();
+      const { data: episodes } = await admin.from("episodes").select("id").eq("series_id", body.seriesId);
+      const ids = (episodes ?? []).map((episode) => episode.id);
+      const { data: tracks } = ids.length
+        ? await admin.from("caption_tracks").select("manually_edited, language, is_source").in("episode_id", ids)
+        : { data: [] };
+      const manual = (tracks ?? []).some(
+        (track) =>
+          track.manually_edited &&
+          !track.is_source &&
+          (!language || track.language === language)
+      );
+      if (manual) {
+        return NextResponse.json(
+          { error: "Manual translations exist", needsConfirmation: true },
+          { status: 409 }
+        );
+      }
+    }
+    scheduleCaptionWork(
+      rebuildSeriesTranslations({
+        seriesId: body.seriesId,
+        language,
+        overwriteManual: Boolean(body.overwriteManual),
+      })
+    );
+    return NextResponse.json({ ok: true });
   }
   if (body.action === "test-one") {
     if (!body.episodeId) {

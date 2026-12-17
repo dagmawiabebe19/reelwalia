@@ -43,13 +43,27 @@ export function SeriesForm({ initial }: SeriesFormProps) {
         const spellings = Object.entries(item.spellings ?? {})
           .map(([lang, spelling]) => `${lang}:${spelling}`)
           .join(" | ");
-        return spellings ? `${item.term} | ${spellings}` : item.term;
+        const episode = item.revealedInEpisode ? `ep:${item.revealedInEpisode}` : "";
+        return [item.term, episode, spellings].filter(Boolean).join(" | ");
       })
       .join("\n")
   );
   const [burnedInCaptions, setBurnedInCaptions] = useState(
     Boolean(initial?.has_burned_in_captions)
   );
+  const [captionCast, setCaptionCast] = useState(
+    (initial?.caption_glossary?.cast ?? [])
+      .map((note) => {
+        const facts = (note.facts ?? [])
+          .filter((fact) => fact.kind !== "gender")
+          .map((fact) => `${fact.text} [ep ${fact.revealedInEpisode}]`)
+          .join("; ");
+        const episode = note.revealedInEpisode ?? note.facts?.[0]?.revealedInEpisode ?? 1;
+        return `${note.name} | ${note.gender} | ${facts || note.relationships} | ${note.source} | ep:${episode}`;
+      })
+      .join("\n")
+  );
+  const [castMessage, setCastMessage] = useState<string | null>(null);
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -72,6 +86,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
       is_published: isPublished,
       orientation,
       caption_glossary: captionGlossary,
+      caption_cast: captionCast,
       has_burned_in_captions: burnedInCaptions,
     };
 
@@ -215,10 +230,62 @@ export function SeriesForm({ initial }: SeriesFormProps) {
             value={captionGlossary}
             onChange={(e) => setCaptionGlossary(e.target.value)}
             rows={4}
-            placeholder={"Abebe\nSelam | am:ሰላም | es:Selam"}
+            placeholder={"Abebe\nSelam | ep:1 | am:ሰላም | es:Selam"}
             className="rw-form-textarea"
           />
         </label>
+        <label className="mt-4 block space-y-1.5">
+          <span className="rw-form-label">Cast notes</span>
+          <textarea
+            value={captionCast}
+            onChange={(e) => setCaptionCast(e.target.value)}
+            rows={4}
+            placeholder={"Kabir | man | Aanya's ex [ep 1] | confirmed | ep:1\nAanya | woman | Kabir's ex [ep 1] | auto | ep:1"}
+            className="rw-form-textarea"
+          />
+        </label>
+        {initial?.id && (
+          <button
+            type="button"
+            className="mt-3 rounded-md border border-white/10 px-3 py-1.5 text-xs"
+            onClick={() => {
+              setCastMessage(null);
+              startTransition(async () => {
+                const res = await fetch(`/api/admin/series/${initial.id}/cast`, { method: "POST" });
+                const data = await res.json();
+                if (!res.ok) {
+                  setCastMessage(data.error ?? "Could not fill cast notes");
+                  return;
+                }
+                setCaptionCast(
+                  (data.cast ?? [])
+                    .map(
+                      (note: {
+                        name: string;
+                        gender: string;
+                        relationships: string;
+                        source: string;
+                        revealedInEpisode?: number;
+                        facts?: Array<{ kind: string; text: string; revealedInEpisode: number }>;
+                      }) => {
+                        const facts = (note.facts ?? [])
+                          .filter((fact) => fact.kind !== "gender")
+                          .map((fact) => `${fact.text} [ep ${fact.revealedInEpisode}]`)
+                          .join("; ");
+                        const episode = note.revealedInEpisode ?? note.facts?.[0]?.revealedInEpisode ?? 1;
+                        return `${note.name} | ${note.gender} | ${facts || note.relationships} | ${note.source} | ep:${episode}`;
+                      }
+                    )
+                    .join("\n")
+                );
+                setCastMessage("Cast notes updated. Confirmed lines were kept.");
+              });
+            }}
+          >
+            Fill cast notes
+          </button>
+        )}
+        {castMessage && <p className="mt-2 text-xs text-zinc-400">{castMessage}</p>}
         <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
           <input
             type="checkbox"

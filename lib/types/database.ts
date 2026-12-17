@@ -49,7 +49,21 @@ export interface Series {
   is_featured: boolean;
   featured_order: number | null;
   view_count: number;
-  caption_glossary?: { terms?: Array<{ term: string; spellings?: Record<string, string> }> } | null;
+  caption_glossary?: {
+    terms?: Array<{ term: string; spellings?: Record<string, string>; revealedInEpisode?: number }>;
+    cast?: Array<{
+      name: string;
+      gender: "woman" | "man" | "unknown";
+      relationships: string;
+      source: "auto" | "confirmed";
+      revealedInEpisode?: number;
+      facts?: Array<{
+        kind: "gender" | "relationship" | "identity";
+        text: string;
+        revealedInEpisode: number;
+      }>;
+    }>;
+  } | null;
   has_burned_in_captions?: boolean;
   created_at: string;
   updated_at: string;
