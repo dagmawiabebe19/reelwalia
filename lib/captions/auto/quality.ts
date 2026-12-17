@@ -342,7 +342,7 @@ export function parseTranslationPayload(
   const cues: CaptionCue[] = [];
   for (const source of sourceCues) {
     const value = record[source.id];
-    if (typeof value !== "string") {
+    if (typeof value !== "string" || !value.trim()) {
       issues.push(`Cue ${source.id} is missing from the model output.`);
       continue;
     }
