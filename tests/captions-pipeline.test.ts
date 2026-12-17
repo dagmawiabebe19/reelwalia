@@ -6,6 +6,7 @@ let bunnyId = "video-v2";
 
 vi.mock("@/lib/captions/auto/media", () => ({
   resolveCaptionMediaUrl: async () => "https://cdn.example/video-v2/original?token=1",
+  stageCaptionMediaForFal: async () => "https://fal.media/staged.mp4",
 }));
 vi.mock("@/lib/captions/auto/fal", () => ({
   FAL_SCRIBE_MODEL: "fal-ai/elevenlabs/speech-to-text/scribe-v2",
@@ -15,6 +16,7 @@ vi.mock("@/lib/captions/auto/fal", () => ({
   fetchFalQueueStatus: async () => "COMPLETED",
   fetchFalQueueResult: async () => ({ audio: { url: "https://fal.media/a.mp3" } }),
   looksLikeUnsupportedMedia: () => false,
+  falErrorMessage: (error: unknown) => (error instanceof Error ? error.message : "Caption submit failed"),
 }));
 vi.mock("@/lib/captions/auto/translate", () => ({
   translateCaptionCues: async () => {

@@ -23,9 +23,20 @@ export function CaptionsAdminClient() {
     estimatedUsd: number;
     schemaReady: boolean;
   } | null>(null);
-  const [bulk, setBulk] = useState<{ status: string | null; remaining: number } | null>(null);
+  const [progress, setProgress] = useState<{
+    published: number;
+    working: number;
+    needsReview: number;
+    failed: number;
+  } | null>(null);
+  const [bulk, setBulk] = useState<{
+    status: string | null;
+    remaining: number;
+    pauseReason?: string | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const runActive = bulk?.status === "running";
 
   const load = useCallback(async (nextFilter: Filter) => {
     const res = await fetch(`/api/admin/captions?filter=${nextFilter}`);
@@ -36,6 +47,7 @@ export function CaptionsAdminClient() {
     }
     setRows(data.rows ?? []);
     setEstimate(data.estimate ?? null);
+    setProgress(data.progress ?? null);
     setBulk(data.bulk ?? null);
     setError(null);
   }, []);
@@ -44,7 +56,7 @@ export function CaptionsAdminClient() {
     void load(filter);
   }, [filter, load]);
 
-  const runBulk = async (action?: "cancel" | "resume") => {
+  const runBulk = async (action?: "cancel" | "resume" | "test-one") => {
     setBusy(true);
     try {
       const res = await fetch("/api/admin/captions/bulk", {
@@ -89,20 +101,33 @@ export function CaptionsAdminClient() {
             {estimate?.estimatedUsd ?? 0} transcription
           </p>
         )}
+        <p className="mt-2 text-xs text-zinc-400">
+          Published {progress?.published ?? 0}, Working {progress?.working ?? 0}, Needs review{" "}
+          {progress?.needsReview ?? 0}, Failed {progress?.failed ?? 0}
+        </p>
         {bulk?.status && (
           <p className="mt-1 text-xs text-zinc-500">
             Bulk run: {bulk.status}
             {bulk.remaining ? ` · ${bulk.remaining} remaining` : ""}
+            {bulk.pauseReason ? ` · ${bulk.pauseReason}` : ""}
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={busy || estimate?.schemaReady === false}
+            disabled={busy || runActive || estimate?.schemaReady === false}
             onClick={() => void runBulk()}
             className="rounded-md bg-obsidian-red px-3 py-1.5 text-xs text-white disabled:opacity-50"
           >
             Start
+          </button>
+          <button
+            type="button"
+            disabled={busy || runActive || estimate?.schemaReady === false}
+            onClick={() => void runBulk("test-one")}
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs disabled:opacity-50"
+          >
+            Test one episode
           </button>
           <button
             type="button"

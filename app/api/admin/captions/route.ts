@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin";
-import { countCaptionAttention, getCaptionStatusForEpisodes } from "@/lib/captions/auto/admin-data";
+import { countCaptionAttention, countCaptionProgress, getCaptionStatusForEpisodes } from "@/lib/captions/auto/admin-data";
 import { sweepCaptionJobs, estimateBulkCaptionCost, getBulkCaptionRun } from "@/lib/captions/auto/sweeper";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -57,6 +57,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     rows,
     attentionCount: await countCaptionAttention(),
+    progress: await countCaptionProgress(),
     estimate: await estimateBulkCaptionCost(),
     bulk: await getBulkCaptionRun(),
   });

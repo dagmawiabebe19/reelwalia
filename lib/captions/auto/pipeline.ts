@@ -5,6 +5,7 @@ import { glossaryKeyterms, loadSeriesCaptionContext } from "@/lib/captions/auto/
 import {
   FAL_AUDIO_EXTRACT_MODEL,
   FAL_SCRIBE_MODEL,
+  falErrorMessage,
   fetchFalQueueResult,
   fetchFalQueueStatus,
   looksLikeUnsupportedMedia,
@@ -12,7 +13,11 @@ import {
   submitScribeTranscription,
 } from "@/lib/captions/auto/fal";
 import { isLowConfidenceLanguage, mapFalLanguage } from "@/lib/captions/auto/language";
-import { resolveCaptionMediaUrl } from "@/lib/captions/auto/media";
+import {
+  isPermanentCaptionError,
+  serializeFalCaptionError,
+} from "@/lib/captions/auto/errors";
+import { stageCaptionMediaForFal } from "@/lib/captions/auto/media";
 import { parseTranslationPayload, validateCaptionTrack } from "@/lib/captions/auto/quality";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import { translateCaptionCues } from "@/lib/captions/auto/translate";
@@ -52,7 +57,10 @@ export async function captionSchemaReady(): Promise<boolean> {
   return !error;
 }
 
-export async function startCaptionJobForEpisode(episodeId: string): Promise<void> {
+export async function startCaptionJobForEpisode(
+  episodeId: string,
+  options?: { retryFailed?: boolean }
+): Promise<void> {
   try {
     const admin = createAdminClient();
     const { data: episode, error } = await admin
@@ -72,8 +80,26 @@ export async function startCaptionJobForEpisode(episodeId: string): Promise<void
     if (existing.error && isMissingCaptionSchema(existing.error)) return;
     if (existing.data) {
       const job = asJob(existing.data);
-      if (job.status === "queued" || job.status === "failed") {
-        await submitJob(job, episode.series_id);
+      if (job.status === "queued") {
+        await submitJob(job);
+        return;
+      }
+      if (job.status === "failed") {
+        if (!options?.retryFailed && isPermanentCaptionError(job.error)) return;
+        const reset = await admin
+          .from("caption_jobs")
+          .update({
+            status: "queued",
+            attempts: 0,
+            error: null,
+            fal_request_id: null,
+            transcript: null,
+            updated_at: nowIso(),
+          })
+          .eq("id", job.id)
+          .select("*")
+          .maybeSingle();
+        await submitJob(asJob(reset.data ?? { ...job, status: "queued", attempts: 0, error: null, fal_request_id: null }));
       }
       return;
     }
@@ -93,62 +119,39 @@ export async function startCaptionJobForEpisode(episodeId: string): Promise<void
       if (inserted.error.code === "23505") return;
       throw new Error(inserted.error.message);
     }
-    if (inserted.data) await submitJob(asJob(inserted.data), episode.series_id);
+    if (inserted.data) await submitJob(asJob(inserted.data));
   } catch (error) {
     console.error("startCaptionJobForEpisode:", error);
   }
 }
 
-async function submitJob(job: CaptionJobRow, seriesId: string): Promise<void> {
+async function submitJob(job: CaptionJobRow): Promise<void> {
   const admin = createAdminClient();
   try {
-    const mediaUrl = await resolveCaptionMediaUrl(job.video_version);
-    const context = await loadSeriesCaptionContext(seriesId);
-    const keyterms = glossaryKeyterms(context.glossary, context.characterNames);
-    let requestId: string;
-    let transcript: CaptionTranscript | null = job.transcript;
-    try {
-      const submitted = await submitScribeTranscription({ audioUrl: mediaUrl, keyterms });
-      requestId = submitted.requestId;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (!looksLikeUnsupportedMedia(message)) throw error;
-      const extracted = await submitAudioExtract(mediaUrl);
-      transcript = {
-        text: "",
-        language_code: "",
-        language_probability: 0,
-        words: [],
-        extract_request_id: extracted.requestId,
-        media_url: mediaUrl,
-        used_audio_extract: true,
-      };
-      await admin
-        .from("caption_jobs")
-        .update({
-          status: "transcribing",
-          transcript,
-          attempts: job.attempts + 1,
-          error: null,
-          updated_at: nowIso(),
-        })
-        .eq("id", job.id);
-      return;
-    }
-
+    const mediaUrl = await stageCaptionMediaForFal(job.video_version);
+    const extracted = await submitAudioExtract(mediaUrl);
+    const transcript: CaptionTranscript = {
+      text: "",
+      language_code: "",
+      language_probability: 0,
+      words: [],
+      extract_request_id: extracted.requestId,
+      media_url: mediaUrl,
+      used_audio_extract: true,
+    };
     await admin
       .from("caption_jobs")
       .update({
         status: "transcribing",
-        fal_request_id: requestId,
+        fal_request_id: extracted.requestId,
         transcript,
         attempts: job.attempts + 1,
         error: null,
         updated_at: nowIso(),
       })
-      .eq("id", job.id);
+        .eq("id", job.id);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Caption submit failed";
+    const message = falErrorMessage(error);
     await admin
       .from("caption_jobs")
       .update({
@@ -168,18 +171,49 @@ export async function handleFalCaptionResult(params: {
   error?: string | null;
 }): Promise<"processed" | "duplicate" | "ignored"> {
   const admin = createAdminClient();
-  const found = await admin
+  let found = await admin
     .from("caption_jobs")
     .select("*")
     .eq("fal_request_id", params.requestId)
     .maybeSingle();
   if (found.error && isMissingCaptionSchema(found.error)) return "ignored";
+  if (!found.data) {
+    found = await admin
+      .from("caption_jobs")
+      .select("*")
+      .eq("transcript->>extract_request_id", params.requestId)
+      .maybeSingle();
+  }
   if (!found.data) return "ignored";
 
   const job = asJob(found.data);
   if (job.status === "translating" || job.status === "ready" || job.status === "needs_review") {
     return "duplicate";
   }
+
+  const waitingOnExtract =
+    Boolean(job.transcript?.used_audio_extract) &&
+    job.transcript?.extract_request_id === params.requestId &&
+    (!job.fal_request_id || job.fal_request_id === params.requestId) &&
+    !job.transcript?.words?.length &&
+    !job.transcript?.text;
+
+  if (waitingOnExtract) {
+    if (params.status !== "OK") {
+      await admin
+        .from("caption_jobs")
+        .update({
+          status: "failed",
+          error: serializeFalCaptionError({ error: params.error, payload: params.payload }),
+          updated_at: nowIso(),
+        })
+        .eq("id", job.id);
+      return "processed";
+    }
+    await finishAudioExtract(job, await seriesIdForJob(job));
+    return "processed";
+  }
+
   if (
     job.transcript &&
     (job.transcript.words?.length ||
@@ -191,14 +225,15 @@ export async function handleFalCaptionResult(params: {
   }
 
   if (params.status !== "OK") {
-    const message = params.error || "fal transcription failed";
+    const message = serializeFalCaptionError({ error: params.error, payload: params.payload });
     if (looksLikeUnsupportedMedia(message) && !job.transcript?.used_audio_extract) {
-      const mediaUrl = job.transcript?.media_url || (await resolveCaptionMediaUrl(job.video_version));
+      const mediaUrl = job.transcript?.media_url || (await stageCaptionMediaForFal(job.video_version));
       const extracted = await submitAudioExtract(mediaUrl);
       await admin
         .from("caption_jobs")
         .update({
           status: "transcribing",
+          fal_request_id: extracted.requestId,
           transcript: {
             text: "",
             language_code: "",
@@ -256,7 +291,12 @@ export async function advanceCaptionJob(jobId: string): Promise<void> {
     .maybeSingle();
   if (!episode || episode.bunny_video_id !== job.video_version) return;
 
-  if (job.status === "transcribing" && job.transcript?.extract_request_id && !job.fal_request_id) {
+  if (
+    job.status === "transcribing" &&
+    job.transcript?.extract_request_id &&
+    (!job.fal_request_id || job.fal_request_id === job.transcript.extract_request_id) &&
+    !job.transcript.words?.length
+  ) {
     await finishAudioExtract(job, episode.series_id);
     return;
   }
@@ -274,8 +314,19 @@ export async function advanceCaptionJob(jobId: string): Promise<void> {
 async function finishAudioExtract(job: CaptionJobRow, seriesId: string): Promise<void> {
   const extractId = job.transcript?.extract_request_id;
   if (!extractId) return;
+  if (job.fal_request_id && job.fal_request_id !== extractId) return;
   const status = await fetchFalQueueStatus(FAL_AUDIO_EXTRACT_MODEL, extractId);
-  if (status !== "COMPLETED") return;
+  if (status === "IN_PROGRESS" || status === "IN_QUEUE") return;
+  if (status !== "COMPLETED") {
+    try {
+      await fetchFalQueueResult(FAL_AUDIO_EXTRACT_MODEL, extractId);
+    } catch (error) {
+      await markJobFailed(job.id, falErrorMessage(error));
+      return;
+    }
+    await markJobFailed(job.id, "Audio extract failed");
+    return;
+  }
   const result = await fetchFalQueueResult<{ audio?: { url?: string } }>(
     FAL_AUDIO_EXTRACT_MODEL,
     extractId
@@ -572,9 +623,22 @@ export async function retryCaptionLanguage(params: {
 
   await admin
     .from("caption_jobs")
-    .update({ status: "queued", fal_request_id: null, error: null, updated_at: nowIso() })
+    .update({
+      status: "queued",
+      fal_request_id: null,
+      error: null,
+      attempts: 0,
+      transcript: null,
+      updated_at: nowIso(),
+    })
     .eq("id", job.id);
-  await startCaptionJobForEpisode(params.episodeId);
+  await startCaptionJobForEpisode(params.episodeId, { retryFailed: true });
+}
+
+async function seriesIdForJob(job: CaptionJobRow): Promise<string> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("episodes").select("series_id").eq("id", job.episode_id).maybeSingle();
+  return data?.series_id ?? "";
 }
 
 export async function regenerateCaptions(episodeId: string): Promise<void> {

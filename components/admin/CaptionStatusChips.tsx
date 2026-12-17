@@ -9,17 +9,26 @@ const LANGS = [
   { code: "sw", label: "SW" },
 ] as const;
 
-function chipClass(status: string): string {
-  if (status === "published") return "border-emerald-500/40 text-emerald-300";
-  if (status === "needs_review") return "border-amber-400/40 text-amber-300";
-  if (status === "failed") return "border-red-400/40 text-red-300";
-  if (status === "none") return "border-white/10 text-zinc-500";
-  return "border-white/10 text-zinc-400";
+function chipClass(status: string, jobStatus?: string | null): string {
+  if (status === "published") return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+  if (status === "failed" || jobStatus === "failed") return "border-red-400/40 bg-red-500/10 text-red-300";
+  if (
+    status === "needs_review" ||
+    status === "pending" ||
+    status === "processing" ||
+    jobStatus === "queued" ||
+    jobStatus === "transcribing" ||
+    jobStatus === "translating"
+  ) {
+    return "border-amber-400/40 bg-amber-400/10 text-amber-200";
+  }
+  return "border-white/10 bg-white/[0.03] text-zinc-500";
 }
 
 export function CaptionStatusChips({ episodeId }: { episodeId: string }) {
   const [languages, setLanguages] = useState<Record<string, string> | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,10 +39,12 @@ export function CaptionStatusChips({ episodeId }: { episodeId: string }) {
         const data = (await res.json()) as {
           languages?: Record<string, string>;
           jobError?: string | null;
+          jobStatus?: string | null;
         } | null;
         if (!cancelled && data?.languages) {
           setLanguages(data.languages);
           setJobError(data.jobError ?? null);
+          setJobStatus(data.jobStatus ?? null);
         }
       } catch {
         // Captions stay silent until the schema and jobs are available.
@@ -55,7 +66,8 @@ export function CaptionStatusChips({ episodeId }: { episodeId: string }) {
         <span
           key={lang.code}
           className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${chipClass(
-            languages[lang.code] ?? "missing"
+            languages[lang.code] ?? "missing",
+            jobStatus
           )}`}
           title={languages[lang.code] ?? "missing"}
         >
@@ -64,6 +76,9 @@ export function CaptionStatusChips({ episodeId }: { episodeId: string }) {
       ))}
       {jobError === "No dialogue" && (
         <span className="text-[10px] text-zinc-500">No dialogue</span>
+      )}
+      {jobError && jobError !== "No dialogue" && (
+        <span className="text-[10px] text-red-300">{jobError}</span>
       )}
     </div>
   );

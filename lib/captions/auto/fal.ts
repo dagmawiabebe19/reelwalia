@@ -1,9 +1,11 @@
 import "server-only";
 
+import { extractFalErrorDetails, sanitizeCaptionText, serializeFalCaptionError } from "@/lib/captions/auto/errors";
 import { getSiteUrlFromEnv } from "@/lib/site-url";
 
 export const FAL_SCRIBE_MODEL = "fal-ai/elevenlabs/speech-to-text/scribe-v2";
 export const FAL_AUDIO_EXTRACT_MODEL = "fal-ai/elevenlabs/audio-isolation";
+const FAL_STORAGE_EXPIRY_SECONDS = 60 * 60;
 
 function falKey(): string {
   const key = process.env.FAL_KEY?.trim() || process.env.FAL_API_KEY?.trim();
@@ -18,7 +20,11 @@ export function captionWebhookUrl(): string {
 export function buildKeyterms(terms: string[]): string[] {
   const unique: string[] = [];
   for (const term of terms) {
-    const cleaned = term.trim().slice(0, 50);
+    const cleaned = term
+      .replace(/[^A-Za-z0-9 .'\-\u00C0-\u024F\u0400-\u04FF\u1200-\u137F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 50);
     if (!cleaned) continue;
     if (unique.includes(cleaned)) continue;
     unique.push(cleaned);
@@ -49,13 +55,13 @@ export async function submitFalQueue(params: {
     error?: string;
   };
   if (!response.ok || !body.request_id) {
-    const detail =
-      typeof body.detail === "string"
-        ? body.detail
-        : body.error || JSON.stringify(body.detail ?? body);
-    const error = new Error(`fal submit failed (${response.status}): ${detail}`);
+    const serialized = serializeFalCaptionError({
+      error: typeof body.detail === "string" ? body.detail : body.error || `fal submit failed (${response.status})`,
+      payload: body,
+    });
+    const error = new Error(serialized);
     (error as Error & { status?: number; detail?: string }).status = response.status;
-    (error as Error & { detail?: string }).detail = detail;
+    (error as Error & { detail?: string }).detail = serialized;
     throw error;
   }
   return { requestId: body.request_id };
@@ -80,49 +86,115 @@ export async function submitScribeTranscription(params: {
   });
 }
 
-export async function fetchFalQueueStatus(model: string, requestId: string): Promise<string> {
-  const response = await fetch(
-    `https://queue.fal.run/${model}/requests/${requestId}/status`,
-    {
-      headers: { Authorization: `Key ${falKey()}` },
-      cache: "no-store",
-    }
-  );
-  const body = (await response.json().catch(() => ({}))) as { status?: string };
-  if (!response.ok) {
-    throw new Error(`fal status failed (${response.status})`);
-  }
-  return body.status ?? "UNKNOWN";
+interface FalRequestRecord {
+  ended_at?: string | null;
+  status_code?: number | null;
+  json_output?: unknown;
 }
 
-export async function fetchFalQueueResult<T>(model: string, requestId: string): Promise<T> {
-  const response = await fetch(`https://queue.fal.run/${model}/requests/${requestId}`, {
+async function fetchFalRequestRecord(requestId: string): Promise<FalRequestRecord> {
+  const response = await fetch(`https://rest.alpha.fal.ai/requests/${requestId}`, {
     headers: { Authorization: `Key ${falKey()}` },
     cache: "no-store",
   });
-  const body = (await response.json().catch(() => ({}))) as T & { detail?: unknown };
+  const body = (await response.json().catch(() => ({}))) as FalRequestRecord;
   if (!response.ok) {
-    throw new Error(`fal result failed (${response.status})`);
+    throw new Error(`fal status failed (${response.status})`);
   }
   return body;
+}
+
+export async function fetchFalQueueStatus(model: string, requestId: string): Promise<string> {
+  void model;
+  const record = await fetchFalRequestRecord(requestId);
+  if (!record.ended_at && !record.status_code) return "IN_PROGRESS";
+  if (record.status_code === 200) return "COMPLETED";
+  return "ERROR";
+}
+
+export async function fetchFalQueueResult<T>(model: string, requestId: string): Promise<T> {
+  void model;
+  const record = await fetchFalRequestRecord(requestId);
+  if (record.status_code && record.status_code !== 200) {
+    throw new Error(
+      serializeFalCaptionError({
+        error: `Unexpected status code: ${record.status_code}`,
+        payload: record.json_output ?? record,
+      })
+    );
+  }
+  return (record.json_output ?? {}) as T;
 }
 
 export function looksLikeUnsupportedMedia(message: string): boolean {
   const text = message.toLowerCase();
   return (
-    text.includes("unsupported") ||
-    text.includes("invalid file") ||
+    text.includes("unsupported_audio_format") ||
+    text.includes("unsupported audio format") ||
     text.includes("could not decode") ||
-    text.includes("video") ||
-    text.includes("mp4") ||
-    text.includes("format") ||
-    text.includes("audio_url")
+    text.includes("invalid file")
   );
 }
 
 export async function submitAudioExtract(videoUrl: string): Promise<{ requestId: string }> {
+  if (videoUrl.includes("playlist.m3u8") || videoUrl.includes(".m3u8")) {
+    throw new Error("HLS playlists cannot be sent for captioning");
+  }
   return submitFalQueue({
     model: FAL_AUDIO_EXTRACT_MODEL,
+    webhookUrl: captionWebhookUrl(),
     input: { video_url: videoUrl },
   });
 }
+
+export async function uploadStreamToFalStorage(params: {
+  body: ReadableStream<Uint8Array> | null;
+  contentType: string;
+  contentLength?: string | null;
+  fileName: string;
+}): Promise<string> {
+  if (!params.body) throw new Error("Caption source stream was empty");
+
+  const initiate = await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${falKey()}`,
+      "Content-Type": "application/json",
+      "X-Fal-Object-Lifecycle-Preference": JSON.stringify({
+        expiration_duration_seconds: FAL_STORAGE_EXPIRY_SECONDS,
+      }),
+    },
+    body: JSON.stringify({
+      file_name: params.fileName,
+      content_type: params.contentType,
+    }),
+  });
+  const uploaded = (await initiate.json().catch(() => ({}))) as {
+    upload_url?: string;
+    file_url?: string;
+  };
+  if (!initiate.ok || !uploaded.upload_url || !uploaded.file_url) {
+    throw new Error("Could not prepare caption storage");
+  }
+
+  const headers: Record<string, string> = { "Content-Type": params.contentType };
+  if (params.contentLength) headers["Content-Length"] = params.contentLength;
+
+  const put = await fetch(uploaded.upload_url, {
+    method: "PUT",
+    headers,
+    body: params.body,
+    duplex: "half",
+  } as RequestInit);
+  if (!put.ok) {
+    throw new Error(`Caption storage upload failed (${put.status})`);
+  }
+  return uploaded.file_url;
+}
+
+export function falErrorMessage(error: unknown): string {
+  if (error instanceof Error) return sanitizeCaptionText(error.message);
+  return "Caption submit failed";
+}
+
+export { extractFalErrorDetails };

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { plainEnglishCaptionError } from "@/lib/captions/auto/errors";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import {
   AUTO_CAPTION_LANGUAGES,
@@ -71,11 +72,55 @@ export async function getCaptionStatusForEpisodes(
       episodeId: id,
       videoVersion: version,
       jobStatus: job?.status ?? null,
-      jobError: job?.error ?? null,
+      jobError: plainEnglishCaptionError(job?.error) ?? job?.error ?? null,
       languages,
     };
   }
   return result;
+}
+
+export async function countCaptionProgress(): Promise<{
+  published: number;
+  working: number;
+  needsReview: number;
+  failed: number;
+}> {
+  const counts = { published: 0, working: 0, needsReview: 0, failed: 0 };
+  const admin = createAdminClient();
+  const { data: episodes, error } = await admin
+    .from("episodes")
+    .select("id, bunny_video_id")
+    .not("bunny_video_id", "is", null);
+  if (error) return counts;
+  const statuses = await getCaptionStatusForEpisodes((episodes ?? []).map((episode) => episode.id));
+  for (const episode of episodes ?? []) {
+    if (!episode.bunny_video_id || String(episode.bunny_video_id).startsWith("demo-")) continue;
+    const status = statuses[episode.id];
+    if (!status) continue;
+    const values = Object.values(status.languages);
+    if (status.jobStatus === "failed" || values.includes("failed")) {
+      counts.failed += 1;
+      continue;
+    }
+    if (
+      status.jobStatus === "queued" ||
+      status.jobStatus === "transcribing" ||
+      status.jobStatus === "translating" ||
+      values.includes("pending") ||
+      values.includes("processing")
+    ) {
+      counts.working += 1;
+      continue;
+    }
+    if (status.jobStatus === "needs_review" || values.includes("needs_review")) {
+      counts.needsReview += 1;
+      continue;
+    }
+    if (values.length && values.every((value) => value === "published" || value === "none")) {
+      counts.published += 1;
+    }
+  }
+  return counts;
 }
 
 export async function countCaptionAttention(): Promise<number> {

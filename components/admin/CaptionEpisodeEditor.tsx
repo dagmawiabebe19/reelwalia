@@ -26,6 +26,8 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
   const [cues, setCues] = useState<Cue[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
 
   const active = useMemo(
     () => tracks.find((track) => track.language === language) ?? null,
@@ -41,6 +43,8 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
     }
     setPreviewUrl(data.episode?.previewUrl ?? null);
     setTracks(data.tracks ?? []);
+    setJobError(data.status?.jobError ?? null);
+    setJobStatus(data.status?.jobStatus ?? null);
   };
 
   useEffect(() => {
@@ -84,6 +88,12 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
           <video src={previewUrl} controls className="w-full rounded-lg bg-black" />
         ) : (
           <p className="text-sm text-zinc-500">Preview unavailable</p>
+        )}
+        {(jobStatus || jobError) && (
+          <p className="text-xs text-zinc-400">
+            Status: {jobStatus ?? "not started"}
+            {jobError ? ` · ${jobError}` : ""}
+          </p>
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void act({ action: "retry" })} className="rounded-md border border-white/10 px-3 py-1.5 text-xs">

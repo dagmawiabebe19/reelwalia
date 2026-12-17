@@ -44,11 +44,18 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const existing = await admin
+  let existing = await admin
     .from("caption_jobs")
     .select("id, status")
     .eq("fal_request_id", falRequestId)
     .maybeSingle();
+  if (!existing.data) {
+    existing = await admin
+      .from("caption_jobs")
+      .select("id, status")
+      .eq("transcript->>extract_request_id", falRequestId)
+      .maybeSingle();
+  }
   if (existing.error && isMissingCaptionSchema(existing.error)) {
     return new NextResponse("ok", { status: 200 });
   }

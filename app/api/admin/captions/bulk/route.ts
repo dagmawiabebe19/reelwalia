@@ -5,6 +5,7 @@ import {
   estimateBulkCaptionCost,
   getBulkCaptionRun,
   startBulkCaptionRun,
+  startOneCaptionTest,
   sweepCaptionJobs,
 } from "@/lib/captions/auto/sweeper";
 
@@ -34,8 +35,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
   }
   if (body.action === "resume") {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const admin = createAdminClient();
+    await admin
+      .from("caption_bulk_runs")
+      .update({ status: "running", updated_at: new Date().toISOString() })
+      .eq("status", "paused");
     await sweepCaptionJobs();
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
+  }
+  if (body.action === "test-one") {
+    const tested = await startOneCaptionTest();
+    return NextResponse.json({ ok: true, ...tested, bulk: await getBulkCaptionRun() });
   }
 
   const started = await startBulkCaptionRun();

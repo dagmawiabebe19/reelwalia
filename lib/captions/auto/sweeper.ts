@@ -7,6 +7,7 @@ import {
   fetchFalQueueStatus,
 } from "@/lib/captions/auto/fal";
 import { advanceCaptionJob, handleFalCaptionResult, startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
+import { bulkRunShouldPause, isPermanentCaptionError, plainEnglishCaptionError } from "@/lib/captions/auto/errors";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import type { CaptionJobRow, CaptionTranscript } from "@/lib/captions/auto/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -47,7 +48,12 @@ export async function sweepCaptionJobs(): Promise<{
       continue;
     }
 
-    if (job.status === "failed" && job.attempts < MAX_JOB_ATTEMPTS && age >= backoffMs(job.attempts)) {
+    if (
+      job.status === "failed" &&
+      job.attempts < MAX_JOB_ATTEMPTS &&
+      age >= backoffMs(job.attempts) &&
+      !isPermanentCaptionError(job.error)
+    ) {
       await startCaptionJobForEpisode(job.episode_id);
       recovered += 1;
       continue;
@@ -55,7 +61,10 @@ export async function sweepCaptionJobs(): Promise<{
 
     if (job.status === "transcribing") {
       const transcript = job.transcript as CaptionTranscript | null;
-      if (transcript?.extract_request_id && !job.fal_request_id) {
+      if (
+        transcript?.extract_request_id &&
+        (!job.fal_request_id || job.fal_request_id === transcript.extract_request_id)
+      ) {
         await advanceCaptionJob(job.id);
         recovered += 1;
         continue;
@@ -78,6 +87,18 @@ export async function sweepCaptionJobs(): Promise<{
               status: "OK",
               payload,
             });
+            recovered += 1;
+          } else if (status === "ERROR") {
+            try {
+              await fetchFalQueueResult(FAL_SCRIBE_MODEL, job.fal_request_id);
+            } catch (pollError) {
+              await handleFalCaptionResult({
+                requestId: job.fal_request_id,
+                status: "ERROR",
+                payload: null,
+                error: pollError instanceof Error ? pollError.message : "fal transcription failed",
+              });
+            }
             recovered += 1;
           }
         } catch (pollError) {
@@ -162,10 +183,25 @@ export async function startBulkCaptionRun(): Promise<{ id: string; episodeCount:
     episodeIds.push(episode.id);
   }
 
+  if (episodeIds.length) {
+    await admin
+      .from("caption_jobs")
+      .update({
+        status: "queued",
+        attempts: 0,
+        error: null,
+        fal_request_id: null,
+        transcript: null,
+        updated_at: new Date().toISOString(),
+      })
+      .in("episode_id", episodeIds)
+      .eq("status", "failed");
+  }
+
   await admin
     .from("caption_bulk_runs")
     .update({ status: "cancelled", updated_at: new Date().toISOString() })
-    .eq("status", "running");
+    .in("status", ["running", "paused"]);
 
   const { data, error } = await admin
     .from("caption_bulk_runs")
@@ -182,23 +218,38 @@ export async function cancelBulkCaptionRun(): Promise<void> {
   await admin
     .from("caption_bulk_runs")
     .update({ status: "cancelled", updated_at: new Date().toISOString() })
-    .eq("status", "running");
+    .in("status", ["running", "paused"]);
 }
 
 export async function getBulkCaptionRun(): Promise<{
   status: string | null;
   remaining: number;
+  pauseReason?: string | null;
 } | null> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("caption_bulk_runs")
-    .select("status, episode_ids")
+    .select("status, episode_ids, pause_reason")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error && isMissingCaptionSchema(error)) return null;
+  if (error) {
+    const fallback = await admin
+      .from("caption_bulk_runs")
+      .select("status, episode_ids")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!fallback.data) return null;
+    return { status: fallback.data.status, remaining: (fallback.data.episode_ids ?? []).length };
+  }
   if (!data) return null;
-  return { status: data.status, remaining: (data.episode_ids ?? []).length };
+  return {
+    status: data.status,
+    remaining: (data.episode_ids ?? []).length,
+    pauseReason: (data as { pause_reason?: string | null }).pause_reason ?? null,
+  };
 }
 
 async function advanceBulkRun(): Promise<void> {
@@ -212,6 +263,9 @@ async function advanceBulkRun(): Promise<void> {
     .maybeSingle();
   if (error || !run) return;
 
+  const pause = await maybePauseBulkRun(run.id, run.created_at as string);
+  if (pause) return;
+
   const { count } = await admin
     .from("caption_jobs")
     .select("id", { count: "exact", head: true })
@@ -223,7 +277,7 @@ async function advanceBulkRun(): Promise<void> {
   const starting = remaining.splice(0, slots);
 
   for (const episodeId of starting) {
-    await startCaptionJobForEpisode(episodeId);
+    await startCaptionJobForEpisode(episodeId, { retryFailed: true });
   }
 
   await admin
@@ -234,6 +288,66 @@ async function advanceBulkRun(): Promise<void> {
       updated_at: new Date().toISOString(),
     })
     .eq("id", run.id);
+}
+
+async function maybePauseBulkRun(runId: string, createdAt: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("caption_jobs")
+    .select("error, status, updated_at")
+    .eq("status", "failed")
+    .gte("updated_at", createdAt)
+    .order("updated_at", { ascending: true })
+    .limit(3);
+  const errors = (data ?? []).map((row) => row.error as string | null);
+  if (!bulkRunShouldPause(errors)) return false;
+
+  const pauseReason =
+    plainEnglishCaptionError(errors[0]) ?? "The first caption jobs failed with the same error";
+  const paused = await admin
+    .from("caption_bulk_runs")
+    .update({
+      status: "paused",
+      pause_reason: pauseReason,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", runId);
+  if (paused.error) {
+    await admin
+      .from("caption_bulk_runs")
+      .update({ status: "cancelled", updated_at: new Date().toISOString() })
+      .eq("id", runId);
+  }
+  return true;
+}
+
+export async function startOneCaptionTest(): Promise<{ episodeId: string | null }> {
+  const admin = createAdminClient();
+  const { data: episodes } = await admin
+    .from("episodes")
+    .select("id, bunny_video_id")
+    .not("bunny_video_id", "is", null);
+
+  let chosen: string | null = null;
+  let fallback: string | null = null;
+  for (const episode of episodes ?? []) {
+    if (!episode.bunny_video_id || String(episode.bunny_video_id).startsWith("demo-")) continue;
+    const { data: job } = await admin
+      .from("caption_jobs")
+      .select("status")
+      .eq("episode_id", episode.id)
+      .eq("video_version", episode.bunny_video_id)
+      .maybeSingle();
+    if (job?.status === "failed") {
+      chosen = episode.id;
+      break;
+    }
+    if (!job && !fallback) fallback = episode.id;
+  }
+  chosen = chosen ?? fallback;
+  if (!chosen) return { episodeId: null };
+  await startCaptionJobForEpisode(chosen, { retryFailed: true });
+  return { episodeId: chosen };
 }
 
 export { FAL_AUDIO_EXTRACT_MODEL };
