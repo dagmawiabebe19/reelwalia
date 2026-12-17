@@ -10,6 +10,7 @@ import {
 } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PAYWALL_FREE_EPISODE_COUNT } from "@/lib/access";
+import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
 
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
@@ -82,6 +83,11 @@ export async function POST(request: Request) {
 
     if (episode) {
       await syncEpisodeBunnyMetadata(admin, [episode]);
+      try {
+        await startCaptionJobForEpisode(episode.id);
+      } catch (captionError) {
+        console.error("caption start after finalize failed:", captionError);
+      }
     }
 
     if (series?.slug) {

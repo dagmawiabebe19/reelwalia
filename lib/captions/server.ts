@@ -64,6 +64,21 @@ export async function getSignedCaptionTracksForEpisode(
   episodeId: string
 ): Promise<CaptionTrackForPlayer[]> {
   const admin = createAdminClient();
+  const { data: episode } = await admin
+    .from("episodes")
+    .select("bunny_video_id")
+    .eq("id", episodeId)
+    .maybeSingle();
+
+  const { getPublishedAutoCaptionTracks, episodeHasCaptionJob } = await import(
+    "@/lib/captions/auto/player"
+  );
+  const autoTracks = await getPublishedAutoCaptionTracks(episodeId, episode?.bunny_video_id);
+  if (autoTracks) {
+    if (autoTracks.length) return autoTracks;
+    if (await episodeHasCaptionJob(episodeId, episode?.bunny_video_id)) return [];
+  }
+
   const { data, error } = await admin
     .from("episode_captions")
     .select("language_code, language_label, storage_path")

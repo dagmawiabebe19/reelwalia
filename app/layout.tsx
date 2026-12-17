@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Inter } from "next/font/google";
+import { Anton, Inter, Noto_Sans_Ethiopic } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { getSiteUrlFromEnv } from "@/lib/site-url";
 import { BRAND_TAGLINE } from "@/lib/brand";
@@ -15,6 +15,12 @@ const anton = Anton({
   subsets: ["latin"],
   variable: "--font-display",
   weight: "400",
+});
+
+const ethiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  variable: "--font-caption",
+  weight: ["500", "700"],
 });
 
 const siteUrl = getSiteUrlFromEnv();
@@ -72,7 +78,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="bg-black">
       <body
-        className={`${inter.variable} ${anton.variable} min-h-screen overflow-x-hidden bg-black text-base text-white`}
+        className={`${inter.variable} ${anton.variable} ${ethiopic.variable} min-h-screen overflow-x-hidden bg-black text-base text-white`}
       >
         {children}
         <Analytics />

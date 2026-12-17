@@ -118,8 +118,9 @@ export async function finalizeNewEpisode(params: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params),
   });
-  const data = (await res.json()) as { error?: string };
+  const data = (await res.json()) as { error?: string; episode?: { id: string } };
   if (!res.ok) throw new Error(data.error ?? "Finalize failed");
+  return data.episode ?? null;
 }
 
 export async function replaceEpisodeVideo(params: {

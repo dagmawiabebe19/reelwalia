@@ -1,0 +1,239 @@
+import "server-only";
+
+import {
+  FAL_AUDIO_EXTRACT_MODEL,
+  FAL_SCRIBE_MODEL,
+  fetchFalQueueResult,
+  fetchFalQueueStatus,
+} from "@/lib/captions/auto/fal";
+import { advanceCaptionJob, handleFalCaptionResult, startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
+import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
+import type { CaptionJobRow, CaptionTranscript } from "@/lib/captions/auto/types";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const STUCK_MS = 2 * 60 * 1000;
+const MAX_JOB_ATTEMPTS = 3;
+
+function backoffMs(attempts: number): number {
+  return Math.min(30 * 60 * 1000, 60 * 1000 * 2 ** Math.max(0, attempts - 1));
+}
+
+export async function sweepCaptionJobs(): Promise<{
+  checked: number;
+  recovered: number;
+  schemaReady: boolean;
+}> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("caption_jobs")
+    .select("*")
+    .in("status", ["queued", "transcribing", "translating", "failed"])
+    .order("updated_at", { ascending: true })
+    .limit(25);
+
+  if (error && isMissingCaptionSchema(error)) {
+    return { checked: 0, recovered: 0, schemaReady: false };
+  }
+  if (error) throw new Error(error.message);
+
+  let recovered = 0;
+  for (const row of data ?? []) {
+    const job = row as CaptionJobRow;
+    const age = Date.now() - new Date(job.updated_at).getTime();
+
+    if (job.status === "queued") {
+      await startCaptionJobForEpisode(job.episode_id);
+      recovered += 1;
+      continue;
+    }
+
+    if (job.status === "failed" && job.attempts < MAX_JOB_ATTEMPTS && age >= backoffMs(job.attempts)) {
+      await startCaptionJobForEpisode(job.episode_id);
+      recovered += 1;
+      continue;
+    }
+
+    if (job.status === "transcribing") {
+      const transcript = job.transcript as CaptionTranscript | null;
+      if (transcript?.extract_request_id && !job.fal_request_id) {
+        await advanceCaptionJob(job.id);
+        recovered += 1;
+        continue;
+      }
+      if (transcript?.words?.length || transcript?.text) {
+        await advanceCaptionJob(job.id);
+        recovered += 1;
+        continue;
+      }
+      if (job.fal_request_id && age >= STUCK_MS) {
+        try {
+          const status = await fetchFalQueueStatus(FAL_SCRIBE_MODEL, job.fal_request_id);
+          if (status === "COMPLETED") {
+            const payload = await fetchFalQueueResult<CaptionTranscript>(
+              FAL_SCRIBE_MODEL,
+              job.fal_request_id
+            );
+            await handleFalCaptionResult({
+              requestId: job.fal_request_id,
+              status: "OK",
+              payload,
+            });
+            recovered += 1;
+          }
+        } catch (pollError) {
+          console.error("caption sweeper fal poll:", pollError);
+        }
+      }
+      continue;
+    }
+
+    if (job.status === "translating") {
+      await advanceCaptionJob(job.id);
+      recovered += 1;
+    }
+  }
+
+  await advanceBulkRun();
+  return { checked: data?.length ?? 0, recovered, schemaReady: true };
+}
+
+export async function estimateBulkCaptionCost(): Promise<{
+  episodeCount: number;
+  totalMinutes: number;
+  estimatedUsd: number;
+  schemaReady: boolean;
+}> {
+  const admin = createAdminClient();
+  const ready = await admin.from("caption_jobs").select("id").limit(1);
+  if (ready.error && isMissingCaptionSchema(ready.error)) {
+    return { episodeCount: 0, totalMinutes: 0, estimatedUsd: 0, schemaReady: false };
+  }
+
+  const { data: episodes } = await admin
+    .from("episodes")
+    .select("id, duration_seconds, bunny_video_id")
+    .not("bunny_video_id", "is", null);
+
+  const pending = [];
+  for (const episode of episodes ?? []) {
+    if (!episode.bunny_video_id || String(episode.bunny_video_id).startsWith("demo-")) continue;
+    const { data: job } = await admin
+      .from("caption_jobs")
+      .select("status, video_version")
+      .eq("episode_id", episode.id)
+      .eq("video_version", episode.bunny_video_id)
+      .maybeSingle();
+    if (job && (job.status === "ready" || job.status === "translating" || job.status === "transcribing")) {
+      continue;
+    }
+    pending.push(episode);
+  }
+
+  const totalSeconds = pending.reduce((sum, episode) => sum + (episode.duration_seconds ?? 0), 0);
+  const totalMinutes = Math.round((totalSeconds / 60) * 10) / 10;
+  // Scribe v2 is $0.008/min, plus 30% when keyterms are sent. Translation is extra.
+  const estimatedUsd = Math.round(totalMinutes * 0.008 * 1.3 * 100) / 100;
+  return {
+    episodeCount: pending.length,
+    totalMinutes,
+    estimatedUsd,
+    schemaReady: true,
+  };
+}
+
+export async function startBulkCaptionRun(): Promise<{ id: string; episodeCount: number }> {
+  const admin = createAdminClient();
+  const estimate = await estimateBulkCaptionCost();
+  const { data: episodes } = await admin
+    .from("episodes")
+    .select("id, bunny_video_id")
+    .not("bunny_video_id", "is", null);
+
+  const episodeIds: string[] = [];
+  for (const episode of episodes ?? []) {
+    if (!episode.bunny_video_id || String(episode.bunny_video_id).startsWith("demo-")) continue;
+    const { data: job } = await admin
+      .from("caption_jobs")
+      .select("status")
+      .eq("episode_id", episode.id)
+      .eq("video_version", episode.bunny_video_id)
+      .maybeSingle();
+    if (job && job.status !== "failed") continue;
+    episodeIds.push(episode.id);
+  }
+
+  await admin
+    .from("caption_bulk_runs")
+    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .eq("status", "running");
+
+  const { data, error } = await admin
+    .from("caption_bulk_runs")
+    .insert({ status: "running", episode_ids: episodeIds })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  await advanceBulkRun();
+  return { id: data.id, episodeCount: estimate.episodeCount };
+}
+
+export async function cancelBulkCaptionRun(): Promise<void> {
+  const admin = createAdminClient();
+  await admin
+    .from("caption_bulk_runs")
+    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .eq("status", "running");
+}
+
+export async function getBulkCaptionRun(): Promise<{
+  status: string | null;
+  remaining: number;
+} | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("caption_bulk_runs")
+    .select("status, episode_ids")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error && isMissingCaptionSchema(error)) return null;
+  if (!data) return null;
+  return { status: data.status, remaining: (data.episode_ids ?? []).length };
+}
+
+async function advanceBulkRun(): Promise<void> {
+  const admin = createAdminClient();
+  const { data: run, error } = await admin
+    .from("caption_bulk_runs")
+    .select("*")
+    .eq("status", "running")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !run) return;
+
+  const { count } = await admin
+    .from("caption_jobs")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["queued", "transcribing", "translating"]);
+
+  const inFlight = count ?? 0;
+  const slots = Math.max(0, 3 - inFlight);
+  const remaining = Array.from((run.episode_ids ?? []) as string[]);
+  const starting = remaining.splice(0, slots);
+
+  for (const episodeId of starting) {
+    await startCaptionJobForEpisode(episodeId);
+  }
+
+  await admin
+    .from("caption_bulk_runs")
+    .update({
+      episode_ids: remaining,
+      status: remaining.length ? "running" : "completed",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", run.id);
+}
+
+export { FAL_AUDIO_EXTRACT_MODEL };

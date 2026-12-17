@@ -9,6 +9,7 @@ import {
   waitForBunnyVideoSource,
 } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
 
 function isDemoBunnyId(id: string | null | undefined): boolean {
   return !id || id.startsWith("demo-");
@@ -78,6 +79,11 @@ export async function POST(request: Request) {
 
     if (updated) {
       await syncEpisodeBunnyMetadata(admin, [updated]);
+      try {
+        await startCaptionJobForEpisode(updated.id);
+      } catch (captionError) {
+        console.error("caption start after replace failed:", captionError);
+      }
     }
 
     const { data: series } = await admin

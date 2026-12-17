@@ -141,6 +141,15 @@ async function getWatchData(
   }));
 
   // Feed props: never send video_url for locked episodes
+  const feedCaptionEntries = await Promise.all(
+    (allEpisodes ?? []).map(async (ep) => {
+      const canWatch = canWatchEpisode(ep.episode_number, freeCount, isSubscribed);
+      const tracks = canWatch ? await getSignedCaptionTracksForEpisode(ep.id) : [];
+      return [ep.id, tracks] as const;
+    })
+  );
+  const feedCaptions = new Map(feedCaptionEntries);
+
   const feedEpisodes = (allEpisodes ?? []).map((ep) => {
     const canWatch = canWatchEpisode(ep.episode_number, freeCount, isSubscribed);
     return {
@@ -151,6 +160,7 @@ async function getWatchData(
       thumbnailUrl: thumbs.get(ep.id) ?? null,
       locked: !canWatch,
       videoUrl: canWatch ? signedUrls.get(ep.id) ?? null : null,
+      captionTracks: canWatch ? feedCaptions.get(ep.id) ?? [] : [],
     };
   });
 
@@ -173,6 +183,20 @@ async function getWatchData(
   const captionTracks =
     unlocked ? await getSignedCaptionTracksForEpisode(episodeId) : [];
 
+  let burnedInCaptions = false;
+  try {
+    const { data: captionSeries } = await createClient()
+      .from("series")
+      .select("has_burned_in_captions")
+      .eq("id", series.id)
+      .maybeSingle();
+    burnedInCaptions = Boolean(
+      (captionSeries as { has_burned_in_captions?: boolean } | null)?.has_burned_in_captions
+    );
+  } catch {
+    burnedInCaptions = false;
+  }
+
   const characters = await listActiveCharactersForSeries(supabase, series.id);
 
   return {
@@ -192,6 +216,7 @@ async function getWatchData(
     otherSeries: otherSeries ?? [],
     initialProgress,
     captionTracks,
+    burnedInCaptions,
     characters,
     catalogPosters,
     ...resolvePaywallPayments(),
@@ -221,6 +246,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
     otherSeries,
     initialProgress,
     captionTracks,
+    burnedInCaptions,
     characters,
     catalogPosters,
     defaultPaymentProvider,
@@ -320,6 +346,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                       src={episode.video_url}
                       poster={episode.thumbnail_url}
                       captionTracks={captionTracks}
+                      burnedInCaptions={burnedInCaptions}
                       episodeId={episode.id}
                       episodeNumber={episode.episode_number}
                       seriesId={series.id}
@@ -394,6 +421,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
             isSubscribed={isSubscribed}
             initialProgress={initialProgress}
             captionTracks={captionTracks}
+            burnedInCaptions={burnedInCaptions}
             otherSeries={otherSeries}
           />
         </div>
@@ -418,6 +446,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                     src={episode.video_url}
                     poster={episode.thumbnail_url}
                     captionTracks={captionTracks}
+                    burnedInCaptions={burnedInCaptions}
                     episodeId={episode.id}
                     episodeNumber={episode.episode_number}
                     seriesId={series.id}

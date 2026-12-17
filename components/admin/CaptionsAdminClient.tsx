@@ -1,0 +1,148 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { CaptionStatusChips } from "@/components/admin/CaptionStatusChips";
+
+type Filter = "all" | "needs_review" | "failed" | "missing";
+
+interface CaptionRow {
+  id: string;
+  title: string;
+  episodeNumber: number;
+  seriesId: string;
+  seriesTitle: string;
+}
+
+export function CaptionsAdminClient() {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [rows, setRows] = useState<CaptionRow[]>([]);
+  const [estimate, setEstimate] = useState<{
+    episodeCount: number;
+    totalMinutes: number;
+    estimatedUsd: number;
+    schemaReady: boolean;
+  } | null>(null);
+  const [bulk, setBulk] = useState<{ status: string | null; remaining: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (nextFilter: Filter) => {
+    const res = await fetch(`/api/admin/captions?filter=${nextFilter}`);
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error ?? "Could not load captions");
+      return;
+    }
+    setRows(data.rows ?? []);
+    setEstimate(data.estimate ?? null);
+    setBulk(data.bulk ?? null);
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    void load(filter);
+  }, [filter, load]);
+
+  const runBulk = async (action?: "cancel" | "resume") => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/captions/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action ? { action } : {}),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Bulk caption failed");
+      await load(filter);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bulk caption failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
+        {(["all", "needs_review", "failed", "missing"] as Filter[]).map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setFilter(item)}
+            className={`rounded-md border px-3 py-1.5 text-xs ${
+              filter === item ? "border-obsidian-red text-white" : "border-white/10 text-zinc-400"
+            }`}
+          >
+            {item === "all" ? "All" : item === "needs_review" ? "Needs review" : item === "failed" ? "Failed" : "Missing"}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-lg border border-white/[0.08] p-4 text-sm text-zinc-300">
+        <p className="font-medium text-white">Caption all existing episodes</p>
+        {estimate?.schemaReady === false ? (
+          <p className="mt-2 text-zinc-500">Automatic captions are unavailable until migration 038 is applied.</p>
+        ) : (
+          <p className="mt-2">
+            {estimate?.episodeCount ?? 0} episodes · {estimate?.totalMinutes ?? 0} minutes · estimated $
+            {estimate?.estimatedUsd ?? 0} transcription
+          </p>
+        )}
+        {bulk?.status && (
+          <p className="mt-1 text-xs text-zinc-500">
+            Bulk run: {bulk.status}
+            {bulk.remaining ? ` · ${bulk.remaining} remaining` : ""}
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || estimate?.schemaReady === false}
+            onClick={() => void runBulk()}
+            className="rounded-md bg-obsidian-red px-3 py-1.5 text-xs text-white disabled:opacity-50"
+          >
+            Start
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runBulk("resume")}
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs"
+          >
+            Resume
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runBulk("cancel")}
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      {error && <p className="text-sm text-red-400">{error}</p>}
+
+      <ul className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.08]">
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm text-white">
+                {row.seriesTitle} · #{row.episodeNumber} {row.title}
+              </p>
+              <CaptionStatusChips episodeId={row.id} />
+            </div>
+            <Link
+              href={`/admin/episodes/${row.id}/captions`}
+              className="text-xs text-obsidian-red hover:underline"
+            >
+              Edit captions
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

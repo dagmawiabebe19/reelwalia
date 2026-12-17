@@ -20,6 +20,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Catalog",
     items: [
       { href: "/admin/series", label: "Series" },
+      { href: "/admin/captions", label: "Captions" },
       { href: "/admin/featured", label: "Featured order" },
       { href: "/admin/submissions", label: "Submissions" },
       { href: "/admin/commercials", label: "Advertisements" },
@@ -64,7 +65,13 @@ function isActiveRoute(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarNav({
+  onNavigate,
+  captionCount,
+}: {
+  onNavigate?: () => void;
+  captionCount: number;
+}) {
   const pathname = usePathname();
 
   return (
@@ -82,7 +89,9 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={`rw-admin-nav-link ${active ? "rw-admin-nav-link-active" : ""}`}
                   >
-                    {item.label}
+                    {item.href === "/admin/captions" && captionCount > 0
+                      ? `${item.label} (${captionCount})`
+                      : item.label}
                   </Link>
                 </li>
               );
@@ -120,9 +129,11 @@ function AccountFooter({ adminEmail }: { adminEmail: string }) {
 
 export function AdminShell({
   adminEmail,
+  captionCount = 0,
   children,
 }: {
   adminEmail: string;
+  captionCount?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -143,7 +154,7 @@ export function AdminShell({
             Studio Admin
           </p>
         </div>
-        <SidebarNav />
+        <SidebarNav captionCount={captionCount} />
         <AccountFooter adminEmail={adminEmail} />
       </aside>
 
@@ -174,7 +185,7 @@ export function AdminShell({
             ✕
           </button>
         </div>
-        <SidebarNav onNavigate={() => setMobileOpen(false)} />
+        <SidebarNav captionCount={captionCount} onNavigate={() => setMobileOpen(false)} />
         <AccountFooter adminEmail={adminEmail} />
       </aside>
 

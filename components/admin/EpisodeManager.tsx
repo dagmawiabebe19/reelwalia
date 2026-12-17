@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { EpisodeCaptionsPanel } from "@/components/admin/EpisodeCaptionsPanel";
+import { CaptionStatusChips } from "@/components/admin/CaptionStatusChips";
 import { uploadAndReplaceEpisode } from "@/lib/admin/episode-upload";
 import type { EpisodeCaption } from "@/lib/types/database";
 
@@ -450,6 +451,7 @@ export function EpisodeManager({
                         .join(", ")}
                     </p>
                   )}
+                  <CaptionStatusChips episodeId={ep.id} />
                   <label className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-gray-400">Display View Count</span>
                     <input
@@ -508,6 +510,12 @@ export function EpisodeManager({
                 >
                   Captions
                 </button>
+                <Link
+                  href={`/admin/episodes/${ep.id}/captions`}
+                  className="rounded-md border border-white/[0.08] px-3 py-1.5 text-xs hover:border-white/20"
+                >
+                  Edit captions
+                </Link>
                 <button
                   type="button"
                   onClick={() => openEdit(ep)}

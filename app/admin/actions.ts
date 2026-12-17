@@ -21,6 +21,27 @@ export interface SeriesFormData {
   is_featured: boolean;
   is_published: boolean;
   orientation: SeriesOrientation;
+  caption_glossary?: string;
+  has_burned_in_captions?: boolean;
+}
+
+function parseGlossaryInput(raw: string | undefined) {
+  const terms = (raw ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [termPart, ...rest] = line.split("|");
+      const term = termPart.trim();
+      const spellings: Record<string, string> = {};
+      for (const part of rest) {
+        const [lang, spelling] = part.split(":");
+        if (lang && spelling) spellings[lang.trim()] = spelling.trim();
+      }
+      return { term, spellings };
+    })
+    .filter((item) => item.term);
+  return { terms };
 }
 
 async function nextFeaturedOrder(
@@ -102,11 +123,23 @@ export async function saveSeries(data: SeriesFormData) {
     featured_order: featuredOrder,
     orientation: data.orientation,
     status: data.is_published ? "published" : "draft",
+    caption_glossary: parseGlossaryInput(data.caption_glossary),
+    has_burned_in_captions: Boolean(data.has_burned_in_captions),
   };
 
   if (data.id) {
     const { error } = await admin.from("series").update(payload).eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (/caption_glossary|has_burned_in_captions|schema cache|does not exist/i.test(error.message)) {
+        const { caption_glossary, has_burned_in_captions, ...withoutCaptions } = payload;
+        void caption_glossary;
+        void has_burned_in_captions;
+        const retry = await admin.from("series").update(withoutCaptions).eq("id", data.id);
+        if (retry.error) throw new Error(retry.error.message);
+      } else {
+        throw new Error(error.message);
+      }
+    }
     await syncEpisodeFreeFlags(admin, data.id, data.free_episode_count);
     if (!data.is_featured) {
       await resequenceFeatured(admin);
@@ -117,13 +150,24 @@ export async function saveSeries(data: SeriesFormData) {
     return { id: data.id };
   }
 
-  const { data: created, error } = await admin
-    .from("series")
-    .insert(payload)
-    .select("id")
-    .single();
+  let created: { id: string } | null = null;
+  const insert = await admin.from("series").insert(payload).select("id").single();
+  if (insert.error) {
+    if (/caption_glossary|has_burned_in_captions|schema cache|does not exist/i.test(insert.error.message)) {
+      const { caption_glossary, has_burned_in_captions, ...withoutCaptions } = payload;
+      void caption_glossary;
+      void has_burned_in_captions;
+      const retry = await admin.from("series").insert(withoutCaptions).select("id").single();
+      if (retry.error) throw new Error(retry.error.message);
+      created = retry.data;
+    } else {
+      throw new Error(insert.error.message);
+    }
+  } else {
+    created = insert.data;
+  }
 
-  if (error) throw new Error(error.message);
+  if (!created) throw new Error("Series save failed");
   revalidateFeaturedPaths();
   revalidatePath(`/series/${payload.slug}`);
   redirect(`/admin/series/${created.id}`);

@@ -25,6 +25,7 @@ import {
 } from "@/components/watch/FeedSwipeHint";
 import { FeedEpisodeSheet } from "@/components/watch/FeedEpisodeSheet";
 import type { Series } from "@/lib/types/database";
+import { resolveCaptionChoice } from "@/lib/captions/player-choice";
 import { signedUrlExpiresAt, signedUrlExpiresSoon } from "@/lib/video/signed-url";
 import { fetchFreshStreamUrl } from "@/lib/video/stream-client";
 import {
@@ -100,6 +101,7 @@ interface VideoPlayerProps {
   /** @deprecated Use captionTracks */
   subtitleUrl?: string | null;
   captionTracks?: CaptionTrack[];
+  burnedInCaptions?: boolean;
   episodeId: string;
   episodeNumber: number;
   seriesId: string;
@@ -166,8 +168,10 @@ function buildCaptionTracks(
 function readStoredCaptionLang(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const value = sessionStorage.getItem(CAPTION_LANG_STORAGE_KEY);
-    return value === "off" || !value ? null : value;
+    return (
+      localStorage.getItem(CAPTION_LANG_STORAGE_KEY) ??
+      sessionStorage.getItem(CAPTION_LANG_STORAGE_KEY)
+    );
   } catch {
     return null;
   }
@@ -176,11 +180,9 @@ function readStoredCaptionLang(): string | null {
 function persistCaptionLang(languageCode: string | null) {
   if (typeof window === "undefined") return;
   try {
-    if (languageCode) {
-      sessionStorage.setItem(CAPTION_LANG_STORAGE_KEY, languageCode);
-    } else {
-      sessionStorage.setItem(CAPTION_LANG_STORAGE_KEY, "off");
-    }
+    const value = languageCode ?? "off";
+    localStorage.setItem(CAPTION_LANG_STORAGE_KEY, value);
+    sessionStorage.setItem(CAPTION_LANG_STORAGE_KEY, value);
   } catch {
     // ignore storage errors
   }
@@ -285,6 +287,7 @@ export function VideoPlayer({
   poster,
   subtitleUrl,
   captionTracks,
+  burnedInCaptions = false,
   episodeId,
   episodeNumber,
   seriesId,
@@ -356,8 +359,8 @@ export function VideoPlayer({
   const [showEndCatalogPaywall, setShowEndCatalogPaywall] = useState(false);
   const [showTapForSound, setShowTapForSound] = useState(false);
   const [mobileCaptionMode, setMobileCaptionMode] = useState(false);
+  const [nativeCaptionFullscreen, setNativeCaptionFullscreen] = useState(false);
   const [mobileCaptionText, setMobileCaptionText] = useState("");
-  const [mobileCaptionTopPx, setMobileCaptionTopPx] = useState<number | null>(null);
   const [swipeHintVisible, setSwipeHintVisible] = useState(false);
   const [swipeHintLearned, setSwipeHintLearned] = useState(false);
   const [showFeedEpisodeSheet, setShowFeedEpisodeSheet] = useState(false);
@@ -509,11 +512,18 @@ export function VideoPlayer({
     setSelectedCaptionLang(languageCode);
     persistCaptionLang(languageCode);
     const video = videoRef.current;
-    if (video) applyCaptionSelection(video, languageCode, tracks, mobileCaptionMode);
+    if (video) {
+      applyCaptionSelection(
+        video,
+        languageCode,
+        tracks,
+        mobileCaptionMode && !nativeCaptionFullscreen
+      );
+    }
     if (!languageCode) setMobileCaptionText("");
     setShowCaptionMenu(false);
     bumpControls();
-  }, [bumpControls, tracks, mobileCaptionMode]);
+  }, [bumpControls, tracks, mobileCaptionMode, nativeCaptionFullscreen]);
 
   useEffect(() => {
     if (!tracks.length) {
@@ -522,22 +532,35 @@ export function VideoPlayer({
     }
 
     const stored = readStoredCaptionLang();
-    const initial =
-      stored && tracks.some((t) => t.languageCode === stored) ? stored : null;
+    const browserLanguages =
+      typeof navigator === "undefined"
+        ? []
+        : Array.from(navigator.languages ?? []).concat(navigator.language).filter(Boolean);
+    const initial = resolveCaptionChoice({
+      available: tracks.map((track) => track.languageCode),
+      saved: stored,
+      browserLanguages,
+      burnedIn: burnedInCaptions,
+    });
     setSelectedCaptionLang(initial);
-  }, [episodeId, tracks]);
+  }, [episodeId, tracks, burnedInCaptions]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !tracks.length) return;
 
     const syncTracks = () =>
-      applyCaptionSelection(video, selectedCaptionLang, tracks, mobileCaptionMode);
+      applyCaptionSelection(
+        video,
+        selectedCaptionLang,
+        tracks,
+        mobileCaptionMode && !nativeCaptionFullscreen
+      );
 
     syncTracks();
     video.textTracks.addEventListener("addtrack", syncTracks);
     return () => video.textTracks.removeEventListener("addtrack", syncTracks);
-  }, [tracks, selectedCaptionLang, src, mobileCaptionMode]);
+  }, [tracks, selectedCaptionLang, src, mobileCaptionMode, nativeCaptionFullscreen]);
 
   useEffect(() => {
     const updateMobileMode = () => {
@@ -553,47 +576,8 @@ export function VideoPlayer({
   }, []);
 
   useEffect(() => {
-    if (!mobileCaptionMode) {
-      setMobileCaptionText("");
-      setMobileCaptionTopPx(null);
-      return;
-    }
-
-    const video = videoRef.current;
-    const container = containerRef.current;
-    if (!video || !container) return;
-
-    const computeCaptionPosition = () => {
-      const cw = container.clientWidth;
-      const ch = container.clientHeight;
-      const vw = video.videoWidth || cw;
-      const vh = video.videoHeight || ch;
-      if (!cw || !ch || !vw || !vh) return;
-
-      const objectFit = window.getComputedStyle(video).objectFit || "contain";
-      const scale =
-        objectFit === "cover"
-          ? Math.max(cw / vw, ch / vh)
-          : Math.min(cw / vw, ch / vh);
-      const renderedH = vh * scale;
-      const top = (ch - renderedH) / 2;
-
-      // Lower-third of rendered image (not viewport / letterbox bars).
-      setMobileCaptionTopPx(top + renderedH * 0.69);
-    };
-
-    computeCaptionPosition();
-    const observer = new ResizeObserver(() => computeCaptionPosition());
-    observer.observe(container);
-    observer.observe(video);
-    window.addEventListener("resize", computeCaptionPosition);
-    window.addEventListener("orientationchange", computeCaptionPosition);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", computeCaptionPosition);
-      window.removeEventListener("orientationchange", computeCaptionPosition);
-    };
-  }, [mobileCaptionMode, src, episodeId, fitToScreen, isFullscreen]);
+    if (!mobileCaptionMode) setMobileCaptionText("");
+  }, [mobileCaptionMode]);
 
   const skip = useCallback(
     (delta: number) => {
@@ -1003,6 +987,7 @@ export function VideoPlayer({
     const onBegin = () => {
       fsConfirmCancelRef.current?.();
       fsConfirmCancelRef.current = null;
+      setNativeCaptionFullscreen(true);
       setIsFullscreen(true);
       setCssFullscreen(false);
       applyNativeFullscreenClass();
@@ -1029,6 +1014,7 @@ export function VideoPlayer({
 
       if (container) restorePlayerFromBody(container);
       clearFullscreenClasses();
+      setNativeCaptionFullscreen(false);
       setIsFullscreen(false);
       setCssFullscreen(false);
       fsSessionRef.current = false;
@@ -1486,7 +1472,7 @@ export function VideoPlayer({
   const handleTimeUpdate = (time: number, total: number) => {
     setCurrentTime(time);
 
-    if (mobileCaptionMode) {
+    if (mobileCaptionMode && !nativeCaptionFullscreen) {
       const video = videoRef.current;
       if (video && selectedCaptionLang) {
         const track = findSelectedTextTrack(video, selectedCaptionLang, tracks);
@@ -1976,15 +1962,21 @@ export function VideoPlayer({
             />
           )}
 
-          {mobileCaptionMode && selectedCaptionLang && mobileCaptionText && mobileCaptionTopPx != null && (
+          {mobileCaptionMode &&
+            !nativeCaptionFullscreen &&
+            selectedCaptionLang &&
+            mobileCaptionText && (
             <div
               className="pointer-events-none absolute left-1/2 z-30 w-[86%] max-w-[26rem] -translate-x-1/2 px-3 text-center"
-              style={{ top: `${mobileCaptionTopPx}px` }}
+              style={{
+                bottom: `calc(${showControls ? "5.75rem" : "1.5rem"} + env(safe-area-inset-bottom))`,
+              }}
               aria-live="polite"
             >
               <p
-                className="text-[clamp(15px,3.9vh,21px)] font-bold leading-[1.34] text-white"
+                className="whitespace-pre-line text-[clamp(15px,3.9vh,21px)] font-bold leading-[1.34] text-white"
                 style={{
+                  fontFamily: "var(--font-caption), var(--font-sans), sans-serif",
                   textShadow:
                     "0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.95)",
                 }}

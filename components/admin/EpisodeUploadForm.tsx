@@ -8,6 +8,7 @@ import {
   initBunnyUpload,
   uploadVideoToBunny,
 } from "@/lib/admin/episode-upload";
+import { CaptionStatusChips } from "@/components/admin/CaptionStatusChips";
 
 interface EpisodeUploadFormProps {
   seriesId: string;
@@ -29,6 +30,7 @@ export function EpisodeUploadForm({
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [savedEpisodeId, setSavedEpisodeId] = useState<string | null>(null);
 
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -60,7 +62,7 @@ export function EpisodeUploadForm({
       setStatus("Saving episode…");
       setProgress(90);
 
-      await finalizeNewEpisode({
+      const episode = await finalizeNewEpisode({
         seriesId,
         videoId: credentials.videoId,
         title: title.trim(),
@@ -68,9 +70,12 @@ export function EpisodeUploadForm({
       });
 
       setProgress(100);
-      setStatus("Done! Redirecting…");
-      router.push(`/admin/series/${seriesId}`);
+      setStatus("Done! Captions are generating…");
+      if (episode?.id) setSavedEpisodeId(episode.id);
       router.refresh();
+      window.setTimeout(() => {
+        router.push(`/admin/series/${seriesId}`);
+      }, 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
       setStatus(null);
@@ -151,6 +156,8 @@ export function EpisodeUploadForm({
           <p className="text-xs text-zinc-500">{status}</p>
         </div>
       )}
+
+      {savedEpisodeId && <CaptionStatusChips episodeId={savedEpisodeId} />}
 
       {error && <p className="text-sm text-red-400">{error}</p>}
 

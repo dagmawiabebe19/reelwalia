@@ -37,6 +37,19 @@ export function SeriesForm({ initial }: SeriesFormProps) {
   const [orientation, setOrientation] = useState<SeriesOrientation>(
     initial?.orientation ?? DEFAULT_SERIES_ORIENTATION
   );
+  const [captionGlossary, setCaptionGlossary] = useState(
+    (initial?.caption_glossary?.terms ?? [])
+      .map((item) => {
+        const spellings = Object.entries(item.spellings ?? {})
+          .map(([lang, spelling]) => `${lang}:${spelling}`)
+          .join(" | ");
+        return spellings ? `${item.term} | ${spellings}` : item.term;
+      })
+      .join("\n")
+  );
+  const [burnedInCaptions, setBurnedInCaptions] = useState(
+    Boolean(initial?.has_burned_in_captions)
+  );
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -58,6 +71,8 @@ export function SeriesForm({ initial }: SeriesFormProps) {
       is_featured: isFeatured,
       is_published: isPublished,
       orientation,
+      caption_glossary: captionGlossary,
+      has_burned_in_captions: burnedInCaptions,
     };
 
     startTransition(async () => {
@@ -190,6 +205,29 @@ export function SeriesForm({ initial }: SeriesFormProps) {
             onChange={setHeroBannerUrl}
           />
         </div>
+      </div>
+
+      <div className="rw-form-section">
+        <h2 className="rw-form-section-title">Captions</h2>
+        <label className="mt-4 block space-y-1.5">
+          <span className="rw-form-label">Glossary</span>
+          <textarea
+            value={captionGlossary}
+            onChange={(e) => setCaptionGlossary(e.target.value)}
+            rows={4}
+            placeholder={"Abebe\nSelam | am:ሰላም | es:Selam"}
+            className="rw-form-textarea"
+          />
+        </label>
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            checked={burnedInCaptions}
+            onChange={(e) => setBurnedInCaptions(e.target.checked)}
+            className="h-4 w-4 accent-obsidian-red"
+          />
+          Video already has burned-in captions
+        </label>
       </div>
 
       <div className="rw-form-section">

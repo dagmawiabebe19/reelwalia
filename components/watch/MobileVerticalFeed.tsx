@@ -24,6 +24,7 @@ export type FeedEpisode = {
   /** Null when locked — never expose premium video URLs to the client. */
   videoUrl: string | null;
   locked: boolean;
+  captionTracks?: CaptionTrack[];
 };
 
 type FeedProps = {
@@ -38,6 +39,7 @@ type FeedProps = {
   isSubscribed: boolean;
   initialProgress: number;
   captionTracks: CaptionTrack[];
+  burnedInCaptions?: boolean;
   otherSeries?: Parameters<typeof VideoPlayer>[0]["otherSeries"];
 };
 
@@ -86,6 +88,7 @@ export function MobileVerticalFeed({
   isSubscribed,
   initialProgress,
   captionTracks,
+  burnedInCaptions = false,
   otherSeries = [],
 }: FeedProps) {
   const initialIndex = Math.max(
@@ -237,6 +240,7 @@ export function MobileVerticalFeed({
         src={ep.videoUrl}
         poster={ep.thumbnailUrl}
         captionTracks={captionTracks}
+        burnedInCaptions={burnedInCaptions}
         episodeId={ep.id}
         episodeNumber={ep.episodeNumber}
         seriesId={seriesId}
@@ -269,7 +273,10 @@ export function MobileVerticalFeed({
 
   const activeLocked = !active || active.locked || !active.videoUrl;
   const playerCaptions =
-    active && active.id === captionEpisodeIdRef.current ? captionTracks : [];
+    active && !active.locked
+      ? active.captionTracks ??
+        (active.id === captionEpisodeIdRef.current ? captionTracks : [])
+      : [];
   const slideHeightClass = "h-[100dvh] max-h-[100dvh]";
 
   return (
@@ -305,6 +312,7 @@ export function MobileVerticalFeed({
             src={active.videoUrl!}
             poster={active.thumbnailUrl}
             captionTracks={playerCaptions}
+            burnedInCaptions={burnedInCaptions}
             episodeId={active.id}
             episodeNumber={active.episodeNumber}
             seriesId={seriesId}
