@@ -480,6 +480,33 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   animation: rwSwipeUpHint 1.35s ease-in-out infinite;
 }
 
+/* New player: double-tap heart */
+@keyframes rw-heart {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(-12deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(-6deg);
+  }
+  32% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(1.05);
+  }
+}
+
+/* New player: the watch page owns the whole viewport on phones. */
+html:has([data-new-player-phone]),
+html:has([data-new-player-phone]) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
 
 /* Commercials showcase (/ads) */
 html:has(.commercial-page) {

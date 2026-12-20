@@ -34,6 +34,8 @@ export interface BunnyVideoStatus {
   storageSize: number;
   originalHash: string | null;
   title: string;
+  width: number;
+  height: number;
 }
 
 /** Bunny status codes: 0=created, 1=uploaded, 2=processing, 3=transcoding, 4=finished, 5=error, 6=uploadFailed */
@@ -116,6 +118,8 @@ export async function getVideoStatus(videoId: string): Promise<BunnyVideoStatus>
     storageSize: number;
     originalHash: string | null;
     title: string;
+    width?: number;
+    height?: number;
   };
 
   return {
@@ -126,6 +130,8 @@ export async function getVideoStatus(videoId: string): Promise<BunnyVideoStatus>
     storageSize: data.storageSize ?? 0,
     originalHash: data.originalHash ?? null,
     title: data.title,
+    width: data.width ?? 0,
+    height: data.height ?? 0,
   };
 }
 

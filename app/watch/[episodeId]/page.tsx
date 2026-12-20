@@ -1,5 +1,15 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { NewWatchPage } from "@/components/player/NewWatchPage";
+import { isAdminUserId } from "@/lib/admin-id";
+import {
+  PLAYER_PREVIEW_COOKIE,
+  decideNewPlayer,
+  needsAdminCheck,
+  newPlayerEnvEnabled,
+  parsePlayerParam,
+} from "@/lib/player/flag";
 import { TopNav } from "@/components/layout/TopNav";
 import { ViewCount } from "@/components/ui/ViewCount";
 import { EpisodePicker } from "@/components/watch/EpisodePicker";
@@ -27,7 +37,20 @@ import { loadSignedStreamUrls, signThumbnailUrl } from "@/lib/video/stream-urls"
 
 interface WatchPageProps {
   params: { episodeId: string };
-  searchParams: { subscribed?: string; session_id?: string; autoplay?: string };
+  searchParams: { subscribed?: string; session_id?: string; autoplay?: string; player?: string };
+}
+
+async function shouldUseNewPlayer(playerParam: string | undefined): Promise<boolean> {
+  const decision = {
+    envEnabled: newPlayerEnvEnabled(),
+    param: parsePlayerParam(playerParam),
+    previewCookie: cookies().get(PLAYER_PREVIEW_COOKIE)?.value === "new",
+  };
+  if (!needsAdminCheck(decision)) return decideNewPlayer({ ...decision, isAdmin: false });
+  const {
+    data: { user },
+  } = await createClient().auth.getUser();
+  return decideNewPlayer({ ...decision, isAdmin: isAdminUserId(user?.id) });
 }
 
 async function getWatchData(
@@ -225,6 +248,9 @@ async function getWatchData(
 
 export default async function WatchPage({ params, searchParams }: WatchPageProps) {
   const { episodeId } = params;
+  if (await shouldUseNewPlayer(searchParams.player)) {
+    return <NewWatchPage episodeId={episodeId} searchParams={searchParams} />;
+  }
   const data = await getWatchData(episodeId, searchParams);
 
   if (!data) notFound();

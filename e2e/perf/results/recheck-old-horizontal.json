@@ -1,0 +1,62 @@
+{
+  "summary": {
+    "label": "recheck-old-horizontal",
+    "episode": "cfefdc87-2dfc-4f6c-9908-9ac9e30e8182",
+    "runs": 3,
+    "medianTimeToFirstFrameMs": 5680,
+    "medianTimeToPlayingMs": 6247,
+    "medianSwipeToPlaybackMs": null,
+    "swipesThatNeverPlayed": 0,
+    "totalSwipes": 0,
+    "longFramesPerSwipe": null,
+    "droppedVideoFramesPerSwipe": null,
+    "medianJsHeapMbAfter10Swipes": 6.7,
+    "maxAudibleElements": 0,
+    "videoElementsAfter10Swipes": 1,
+    "medianNetworkMb": 2.9
+  },
+  "results": [
+    {
+      "run": 1,
+      "timeToFirstFrameMs": 21584,
+      "timeToPlayingMs": 22348,
+      "videoElementsAtStart": 1,
+      "audibleAtStart": 0,
+      "swipes": [],
+      "maxAudibleAfterSwipe": 0,
+      "jsHeapMbAfter10Swipes": 5.9,
+      "domNodesAfter10Swipes": 625,
+      "videoElementsAfter10Swipes": 1,
+      "endedOn": "/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182",
+      "networkMb": 2.6
+    },
+    {
+      "run": 2,
+      "timeToFirstFrameMs": 5680,
+      "timeToPlayingMs": 6247,
+      "videoElementsAtStart": 1,
+      "audibleAtStart": 0,
+      "swipes": [],
+      "maxAudibleAfterSwipe": 0,
+      "jsHeapMbAfter10Swipes": 6.7,
+      "domNodesAfter10Swipes": 625,
+      "videoElementsAfter10Swipes": 1,
+      "endedOn": "/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182",
+      "networkMb": 2.9
+    },
+    {
+      "run": 3,
+      "timeToFirstFrameMs": 4340,
+      "timeToPlayingMs": 4968,
+      "videoElementsAtStart": 1,
+      "audibleAtStart": 0,
+      "swipes": [],
+      "maxAudibleAfterSwipe": 0,
+      "jsHeapMbAfter10Swipes": 6.7,
+      "domNodesAfter10Swipes": 625,
+      "videoElementsAfter10Swipes": 1,
+      "endedOn": "/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182",
+      "networkMb": 2.9
+    }
+  ]
+}

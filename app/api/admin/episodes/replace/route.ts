@@ -9,6 +9,7 @@ import {
   waitForBunnyVideoSource,
 } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { storeEpisodeDimensions } from "@/lib/video/episode-dimensions";
 import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
 
 function isDemoBunnyId(id: string | null | undefined): boolean {
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     }
 
     if (updated) {
+      await storeEpisodeDimensions(admin, updated.id, status);
       await syncEpisodeBunnyMetadata(admin, [updated]);
       try {
         await startCaptionJobForEpisode(updated.id);

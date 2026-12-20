@@ -3,12 +3,14 @@ import { applyPaywallAbCookie } from "@/lib/paywall-ab-middleware";
 import { applyCountryGeoCookie } from "@/lib/country-geo-middleware";
 import { applyTrafficSourceCookie } from "@/lib/traffic-source-middleware";
 import { updateSession } from "@/lib/supabase/middleware";
+import { applyPlayerPreviewCookie } from "@/lib/player/preview-middleware";
 
 export async function middleware(request: NextRequest) {
   const { response, userId } = await updateSession(request);
   const withCountry = applyCountryGeoCookie(request, response, userId);
   const withTraffic = applyTrafficSourceCookie(request, withCountry, userId);
-  return applyPaywallAbCookie(request, withTraffic, userId);
+  const withAb = applyPaywallAbCookie(request, withTraffic, userId);
+  return applyPlayerPreviewCookie(request, withAb, userId);
 }
 
 export const config = {

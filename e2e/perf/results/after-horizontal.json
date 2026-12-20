@@ -1,0 +1,283 @@
+{
+  "summary": {
+    "label": "after-horizontal",
+    "episode": "cfefdc87-2dfc-4f6c-9908-9ac9e30e8182",
+    "runs": 3,
+    "medianTimeToFirstFrameMs": 3016,
+    "medianTimeToPlayingMs": 3148,
+    "medianServerTtfbMs": 1369,
+    "medianFirstFrameAfterHtmlMs": 1814,
+    "medianSwipeToPlaybackMs": 111,
+    "swipesThatNeverPlayed": 0,
+    "totalSwipes": 30,
+    "longFramesPerSwipe": 32,
+    "droppedVideoFramesPerSwipe": 0,
+    "medianJsHeapMbAfter10Swipes": 7.1,
+    "maxAudibleElements": 1,
+    "videoElementsAfter10Swipes": 3,
+    "medianNetworkMb": 17.5
+  },
+  "results": [
+    {
+      "run": 1,
+      "timeToFirstFrameMs": 2983,
+      "timeToPlayingMs": 3082,
+      "serverTtfbMs": 1169,
+      "firstFrameAfterHtmlMs": 1814,
+      "videoElementsAtStart": 3,
+      "audibleAtStart": 1,
+      "swipes": [
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 105,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 101,
+          "frames": 32,
+          "longFrames": 31,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 139,
+          "frames": 33,
+          "longFrames": 33,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 110,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 107,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 145,
+          "frames": 33,
+          "longFrames": 33,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 112,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 111,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 111,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 109,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 1
+        }
+      ],
+      "maxAudibleAfterSwipe": 1,
+      "jsHeapMbAfter10Swipes": 6.9,
+      "domNodesAfter10Swipes": 662,
+      "videoElementsAfter10Swipes": 3,
+      "endedOn": "/watch/e18e0011-c457-4592-b02f-c38c908d8b11",
+      "networkMb": 28.1
+    },
+    {
+      "run": 2,
+      "timeToFirstFrameMs": 3016,
+      "timeToPlayingMs": 3148,
+      "serverTtfbMs": 1369,
+      "firstFrameAfterHtmlMs": 1646,
+      "videoElementsAtStart": 3,
+      "audibleAtStart": 1,
+      "swipes": [
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 105,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 1534,
+          "frames": 75,
+          "longFrames": 74,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 105,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 110,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 109,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 1844,
+          "frames": 84,
+          "longFrames": 84,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 112,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 3112,
+          "frames": 122,
+          "longFrames": 122,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 111,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 109,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        }
+      ],
+      "maxAudibleAfterSwipe": 1,
+      "jsHeapMbAfter10Swipes": 7.5,
+      "domNodesAfter10Swipes": 744,
+      "videoElementsAfter10Swipes": 3,
+      "endedOn": "/watch/e18e0011-c457-4592-b02f-c38c908d8b11",
+      "networkMb": 17.5
+    },
+    {
+      "run": 3,
+      "timeToFirstFrameMs": 6289,
+      "timeToPlayingMs": 6423,
+      "serverTtfbMs": 2308,
+      "firstFrameAfterHtmlMs": 3981,
+      "videoElementsAtStart": 3,
+      "audibleAtStart": 1,
+      "swipes": [
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 2039,
+          "frames": 90,
+          "longFrames": 90,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 2467,
+          "frames": 103,
+          "longFrames": 102,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 107,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 109,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 2607,
+          "frames": 107,
+          "longFrames": 107,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 2709,
+          "frames": 110,
+          "longFrames": 110,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 111,
+          "frames": 33,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 2144,
+          "frames": 93,
+          "longFrames": 92,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "next",
+          "swipeToPlaybackMs": 104,
+          "frames": 32,
+          "longFrames": 32,
+          "droppedVideoFrames": 0
+        },
+        {
+          "direction": "prev",
+          "swipeToPlaybackMs": 109,
+          "frames": 33,
+          "longFrames": 32,
+          "droppedVideoFrames": 1
+        }
+      ],
+      "maxAudibleAfterSwipe": 1,
+      "jsHeapMbAfter10Swipes": 7.1,
+      "domNodesAfter10Swipes": 665,
+      "videoElementsAfter10Swipes": 3,
+      "endedOn": "/watch/e18e0011-c457-4592-b02f-c38c908d8b11",
+      "networkMb": 15.2
+    }
+  ]
+}

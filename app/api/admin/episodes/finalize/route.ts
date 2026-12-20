@@ -9,6 +9,7 @@ import {
   waitForBunnyVideoSource,
 } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { storeEpisodeDimensions } from "@/lib/video/episode-dimensions";
 import { PAYWALL_FREE_EPISODE_COUNT } from "@/lib/access";
 import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
 
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
       .lt("total_episodes", episodeNumber);
 
     if (episode) {
+      await storeEpisodeDimensions(admin, episode.id, status);
       await syncEpisodeBunnyMetadata(admin, [episode]);
       try {
         await startCaptionJobForEpisode(episode.id);
