@@ -1988,9 +1988,11 @@ export function VideoPlayer({
             captionText &&
             !showEndPaywall &&
             !showEndOfSeries &&
-            !showEndCatalogPaywall && (
+            !showEndCatalogPaywall &&
+            !showCaptionMenu &&
+            !showSpeedMenu && (
             <div
-              className={`pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 text-center transition-[bottom] duration-300 ease-out ${
+              className={`pointer-events-none absolute left-1/2 z-[51] -translate-x-1/2 text-center transition-[bottom] duration-300 ease-out ${
                 feedMode ? "w-[min(78%,calc(100%-5.75rem))]" : "w-[min(86%,28rem)]"
               }`}
               style={{ bottom: captionBottom }}
