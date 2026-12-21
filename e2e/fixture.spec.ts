@@ -74,6 +74,7 @@ test("an episode with no video shows Unavailable, never a spinner or second soun
   await expect(current).toBeVisible();
   await expect(current).toContainText("Unavailable");
   await expect(page.locator('[data-slot-role="current"] [aria-label="Loading video"]')).toHaveCount(0);
+  await expect(page.locator("[data-progress-bar]")).toHaveCount(0);
   const s = await snapshot(page);
   expect(s.playing).toBe(0);
   expect(s.audible).toBe(0);

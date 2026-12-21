@@ -8,16 +8,54 @@ const shapes = [
   { shape: "horizontal", id: HORIZONTAL_EP },
 ] as const;
 
-test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1");
-
 async function idle(page: Page, ms = 3800) {
   await page.mouse.move(2, 2);
   await page.waitForTimeout(ms);
 }
 
+/**
+ * Rollout preview on every device project (needs NEW_PLAYER_ENABLED=true PLAYER_TEST_FIXTURES=1 on the server):
+ *   SCREENSHOTS=rollout npx playwright test e2e/screenshots.spec.ts
+ */
+const ROLLOUT_OUT = "e2e/screenshots/rollout";
+const fixtureUrl = (params: string) => `/dev/player-fixture?v=${VERTICAL_EP}&h=${HORIZONTAL_EP}&${params}`;
+
+test.describe("rollout preview", () => {
+  test.skip(process.env.SCREENSHOTS !== "rollout", "set SCREENSHOTS=rollout");
+
+  test("every case on this device", async ({ page }, info) => {
+    test.setTimeout(240_000);
+    const shot = (name: string) => page.screenshot({ path: `${ROLLOUT_OUT}/${info.project.name}-${name}.png` });
+    const vp = page.viewportSize()!;
+
+    for (const { shape, id } of shapes) {
+      await gotoWatch(page, id);
+      await waitForPlaying(page, 1);
+      await idle(page, 3000);
+      await shot(`${shape}`);
+      if (vp.width < vp.height) {
+        await page.setViewportSize({ width: vp.height, height: vp.width });
+        await page.waitForTimeout(2500);
+        await shot(`${shape}-rotated`);
+        await page.setViewportSize(vp);
+      }
+    }
+
+    await page.goto(fixtureUrl("lockFrom=2&start=2"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("[data-locked-slide]");
+    await page.waitForTimeout(1500);
+    await shot("locked");
+
+    await page.goto(fixtureUrl("missing=1&start=1"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("[data-episode-unavailable]");
+    await page.waitForTimeout(800);
+    await shot("unavailable");
+  });
+});
+
 for (const { shape, id } of shapes) {
   test(`phone ${shape}`, async ({ page }, info) => {
-    test.skip(info.project.name !== "iphone-15-pro");
+    test.skip(process.env.SCREENSHOTS !== "1" || info.project.name !== "iphone-15-pro");
     await gotoWatch(page, id);
     await waitForPlaying(page, 1);
     await page.waitForTimeout(2500);
@@ -38,7 +76,7 @@ for (const { shape, id } of shapes) {
   });
 
   test(`desktop ${shape}`, async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop");
+    test.skip(process.env.SCREENSHOTS !== "1" || info.project.name !== "desktop");
     await gotoWatch(page, id);
     await waitForPlaying(page, 1);
     const stage = (await page.locator("[data-stage-shape]").boundingBox())!;

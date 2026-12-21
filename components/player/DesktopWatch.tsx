@@ -326,7 +326,7 @@ function Stage({
   const currentLayout = layoutFor(player.aspectFor(current));
 
   const togglePlay = () => {
-    if (current.locked) return;
+    if (current.locked || current.unavailable) return;
     const wasPaused = !video || video.paused;
     controller.togglePlay();
     setFlash((f) => ({ kind: wasPaused ? "play" : "pause", nonce: f.nonce + 1 }));
@@ -369,7 +369,7 @@ function Stage({
         })}
       </div>
 
-      {!current.locked && (
+      {!current.locked && !current.unavailable && (
         <CaptionOverlay
           video={video}
           lang={player.captionLangFor(current.id)}
@@ -410,9 +410,9 @@ function Stage({
         data-desktop-controls
         data-no-wheel
       >
-        {!current.locked && <ProgressBar video={video} variant="full" emphasized={false} onScrubChange={controls.pin} />}
+        {!current.locked && !current.unavailable && <ProgressBar video={video} variant="full" emphasized={false} onScrubChange={controls.pin} />}
         <div className="flex items-center gap-0.5 text-white">
-          <IconButton label={playing ? "Pause (K)" : "Play (K)"} onClick={togglePlay} disabled={current.locked}>
+          <IconButton label={playing ? "Pause (K)" : "Play (K)"} onClick={togglePlay} disabled={current.locked || current.unavailable}>
             {playing ? <PauseIcon className="h-6 w-6" /> : <PlayIcon className="h-6 w-6" />}
           </IconButton>
           <IconButton label="Previous episode (↑)" onClick={() => player.goTo(index - 1, "button")} disabled={index === 0}>
@@ -423,13 +423,13 @@ function Stage({
           </IconButton>
           {!compact && (
             <>
-              <IconButton label="Back 10 seconds (J)" onClick={() => video && (video.currentTime = Math.max(0, video.currentTime - 10))} disabled={current.locked}>
+              <IconButton label="Back 10 seconds (J)" onClick={() => video && (video.currentTime = Math.max(0, video.currentTime - 10))} disabled={current.locked || current.unavailable}>
                 <SkipBackIcon className="h-6 w-6" />
               </IconButton>
               <IconButton
                 label="Forward 10 seconds (L)"
                 onClick={() => video && (video.currentTime = Math.min((video.duration || 0) - 0.25, video.currentTime + 10))}
-                disabled={current.locked}
+                disabled={current.locked || current.unavailable}
               >
                 <SkipForwardIcon className="h-6 w-6" />
               </IconButton>

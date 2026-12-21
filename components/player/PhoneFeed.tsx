@@ -137,7 +137,7 @@ export function PhoneFeed() {
   const heartId = useRef(0);
   recognizerRef.current.setHandlers({
     onTap: () => {
-      if (current.locked || player.endOfSeries) return;
+      if (current.locked || current.unavailable || player.endOfSeries) return;
       if (live.current.landscape) {
         if (controls.visible) controls.hide();
         else controls.show();
@@ -175,7 +175,7 @@ export function PhoneFeed() {
       setTimeout(() => setHearts((list) => list.filter((h) => h.id !== id)), 800);
     },
     onLongPressStart: () => {
-      if (!video || video.paused || current.locked) return;
+      if (!video || video.paused || current.locked || current.unavailable) return;
       video.playbackRate = 2;
       setBoost(true);
       trackPlayerEvent("long_press_speed", {
@@ -396,7 +396,7 @@ export function PhoneFeed() {
           })}
         </div>
 
-        {!current.locked && (
+        {!current.locked && !current.unavailable && (
           <CaptionOverlay
             video={video}
             lang={player.captionLangFor(current.id)}
@@ -701,7 +701,7 @@ function PortraitChrome({
           {data.series.title}
         </p>
       </div>
-      {!current.locked && (
+      {!current.locked && !current.unavailable && (
         <div
           className="absolute z-30"
           data-no-gesture
@@ -779,7 +779,7 @@ function LandscapeControls({
         </p>
       </div>
 
-      {!current.locked && (
+      {!current.locked && !current.unavailable && (
         <div
           className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-10 ${visible ? "pointer-events-auto" : ""}`}
         >
@@ -812,7 +812,7 @@ function LandscapeControls({
         }}
         data-no-gesture
       >
-        {!current.locked && <ProgressBar video={video} variant="full" emphasized onScrubChange={onPin} />}
+        {!current.locked && !current.unavailable && <ProgressBar video={video} variant="full" emphasized onScrubChange={onPin} />}
         <div className="flex items-center gap-1 text-white">
           <button type="button" aria-label="Previous episode" disabled={index === 0} onClick={() => player.goTo(index - 1, "button")} className="rounded-full p-2 disabled:opacity-30">
             <PrevIcon className="h-5 w-5" />
