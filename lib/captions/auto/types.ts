@@ -23,6 +23,15 @@ export type CaptionTrackStatus =
   | "needs_review"
   | "failed";
 
+export type CaptionStep =
+  | "queued"
+  | "preparing_video"
+  | "cleaning_audio"
+  | "transcribing"
+  | "translating"
+  | "checking"
+  | "published";
+
 export interface CaptionCue {
   id: string;
   start: number;
@@ -67,6 +76,62 @@ export interface CastNote {
   facts?: CastFact[];
 }
 
+export interface CaptionAiUsageEvent {
+  provider: "anthropic" | "fal";
+  step:
+    | "translate"
+    | "review"
+    | "source_check"
+    | "speaker_address"
+    | "cast_notes"
+    | "scribe"
+    | "audio_isolation";
+  model: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_write_tokens?: number;
+  cache_read_tokens?: number;
+  cost_usd: number;
+  created_at: string;
+}
+
+export interface CaptionCachedTranslation {
+  hash: string;
+  cues: CaptionCue[];
+  issues: string[];
+  updated_at: string;
+}
+
+export interface CaptionAiCache {
+  source_review?: {
+    hash: string;
+    issues: string[];
+    updated_at: string;
+  };
+  cue_address?: {
+    hash: string;
+    address: Record<
+      string,
+      {
+        speaker: string;
+        listener: string;
+        confidence: number;
+        speakerGender: CastGender;
+        listenerGender: CastGender;
+      }
+    >;
+    updated_at: string;
+  };
+  translations?: Partial<Record<AutoCaptionLanguage, CaptionCachedTranslation>>;
+}
+
+export interface SeriesCastMeta {
+  generated_at: string;
+  episode_numbers: number[];
+  transcript_hash: string;
+  ai_usage_events?: CaptionAiUsageEvent[];
+}
+
 export interface CaptionTranscript {
   text: string;
   language_code: string;
@@ -79,6 +144,17 @@ export interface CaptionTranscript {
   used_audio_extract?: boolean;
   scribe_completed?: boolean;
   isolation_attempted?: boolean;
+  step?: CaptionStep;
+  job_started_at?: string | null;
+  step_started_at?: string | null;
+  completed_at?: string | null;
+  step_durations_ms?: Partial<Record<CaptionStep, number>>;
+  fal_cost_usd?: number;
+  ai_cost_usd?: number;
+  ai_usage_events?: CaptionAiUsageEvent[];
+  ai_cache?: CaptionAiCache;
+  waiting_reason?: string | null;
+  bulk_run_id?: string | null;
   cue_address?: Record<
     string,
     {
@@ -101,6 +177,7 @@ export interface GlossaryTerm {
 export interface CaptionGlossary {
   terms: GlossaryTerm[];
   cast?: CastNote[];
+  cast_meta?: SeriesCastMeta;
 }
 
 export interface CaptionJobRow {

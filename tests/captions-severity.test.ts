@@ -7,7 +7,12 @@ import {
   validateCaptionTrack,
   warningCaptionIssues,
 } from "@/lib/captions/auto/quality";
-import { formatGlossaryLine, glossaryWithTitleSuggestions, suggestGlossaryTitles } from "@/lib/captions/auto/titles";
+import {
+  enforceRoyalTitleRules,
+  formatGlossaryLine,
+  glossaryWithTitleSuggestions,
+  suggestGlossaryTitles,
+} from "@/lib/captions/auto/titles";
 import type { CaptionCue } from "@/lib/captions/auto/types";
 
 const suAlteza =
@@ -92,16 +97,36 @@ describe("caption review severity", () => {
 });
 
 describe("series title glossary", () => {
-  it("suggests auto titles for Wedded To The Enemy", () => {
+  it("suggests auto titles for Wedded To The Enemy using ጌታዬ for men and flags royal titles", () => {
     const suggested = suggestGlossaryTitles({ terms: [] }, "Wedded To The Enemy");
     expect(suggested.terms[0]).toMatchObject({
       term: "Your Grace",
       source: "auto",
-      spellings: { es: "Su Gracia", am: "እመቤቴ", sw: "Mtukufu" },
+      spellings: { es: "Su Gracia", am: "ጌታዬ", sw: "Mtukufu" },
     });
     expect(formatGlossaryLine(suggested.terms[0])).toContain("auto");
     expect(suggestGlossaryTitles({ terms: [] }, "The Algorithm").terms).toEqual([]);
     expect(glossaryWithTitleSuggestions({ terms: [] }, "Your Grace, the carriage is ready.").terms).toHaveLength(1);
+
+    const fixed = enforceRoyalTitleRules({
+      language: "am",
+      sourceCues: [{ id: "c11", start: 40, end: 43, text: "Careful, Your Grace, walls have ears." }],
+      cues: [{ id: "c11", start: 40, end: 43, text: "ይጠንቀቁ፣ እመቤቴ፣ ግድግዳዎች ጆሮ አላቸው።" }],
+      cast: [{ name: "King", gender: "man", relationships: "royal ruler", source: "confirmed" }],
+      address: {
+        c11: {
+          speaker: "Advisor",
+          listener: "King",
+          confidence: 0.9,
+          speakerGender: "man",
+          listenerGender: "man",
+        },
+      },
+    });
+    expect(fixed.cues[0].text).toContain("ጌታዬ");
+    expect(fixed.cues[0].text).not.toContain("እመቤቴ");
+    expect(blockingCaptionIssues(fixed.issues)).toEqual([]);
+    expect(warningCaptionIssues(fixed.issues).length).toBeGreaterThan(0);
   });
 });
 

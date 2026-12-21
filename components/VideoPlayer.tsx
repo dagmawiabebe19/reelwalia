@@ -25,7 +25,7 @@ import {
 } from "@/components/watch/FeedSwipeHint";
 import { FeedEpisodeSheet } from "@/components/watch/FeedEpisodeSheet";
 import type { Series } from "@/lib/types/database";
-import { resolveCaptionChoice } from "@/lib/captions/player-choice";
+import { readForceCaptionsParam, resolveCaptionChoice } from "@/lib/captions/player-choice";
 import { captionBottomOffset } from "@/lib/captions/player-layout";
 import { signedUrlExpiresAt, signedUrlExpiresSoon } from "@/lib/video/signed-url";
 import { fetchFreshStreamUrl } from "@/lib/video/stream-client";
@@ -584,6 +584,7 @@ export function VideoPlayer({
       saved: stored,
       browserLanguages,
       burnedIn: burnedInCaptions,
+      forceCaptions: readForceCaptionsParam(),
     });
     setSelectedCaptionLang(initial);
   }, [episodeId, tracks, burnedInCaptions]);

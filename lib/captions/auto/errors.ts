@@ -6,7 +6,7 @@ export interface FalErrorDetail {
 
 const URL_PATTERN = /https?:\/\/[^\s"'\\]+/gi;
 const SECRET_PATTERN =
-  /(fal_sk_[A-Za-z0-9:_-]+|sk_(?:live|test)_[A-Za-z0-9]+|Bearer\s+\S+|Key\s+\S+|token=[^&\s]+|signature=[^&\s]+)/gi;
+  /(fal_sk_[A-Za-z0-9:_-]+|sk-ant-[A-Za-z0-9_-]+|sk_(?:live|test)_[A-Za-z0-9]+|Bearer\s+\S+|Key\s+\S+|token=[^&\s]+|signature=[^&\s]+)/gi;
 
 export function sanitizeCaptionText(value: string): string {
   return value.replace(URL_PATTERN, "[url]").replace(SECRET_PATTERN, "[redacted]");
@@ -39,11 +39,15 @@ export function extractFalErrorDetails(payload: unknown): FalErrorDetail[] {
     if (typeof value !== "object") return;
     const record = value as Record<string, unknown>;
     if (typeof record.msg === "string" || typeof record.type === "string") {
-      details.push({
-        loc: asLoc(record.loc),
-        msg: sanitizeCaptionText(String(record.msg ?? "")),
-        type: sanitizeCaptionText(String(record.type ?? "")),
-      });
+      const msg = sanitizeCaptionText(String(record.msg ?? (record.error as { message?: string } | undefined)?.message ?? ""));
+      const type = sanitizeCaptionText(String(record.type ?? ""));
+      if (msg || (type && type !== "error")) {
+        details.push({
+          loc: asLoc(record.loc),
+          msg,
+          type,
+        });
+      }
     }
     if (record.detail !== undefined) visit(record.detail);
     if (record.payload !== undefined) visit(record.payload);
@@ -106,12 +110,39 @@ export function parseStoredCaptionError(error: string | null | undefined): {
   return { summary: sanitizeCaptionText(error), detail: extractFalErrorDetails(current) };
 }
 
+export function isAnthropicBillingError(error: string | null | undefined): boolean {
+  if (!error) return false;
+  const lower = error.toLowerCase();
+  return lower.includes("credit balance is too low") || lower.includes("plans & billing");
+}
+
+export function isRateLimitError(error: unknown): boolean {
+  if (!error) return false;
+  const status = (error as { status?: number })?.status;
+  if (status === 429 || status === 529) return true;
+  const text = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    text.includes("429") ||
+    text.includes("529") ||
+    text.includes("rate_limit") ||
+    text.includes("rate limit") ||
+    text.includes("too many requests") ||
+    text.includes("overloaded")
+  );
+}
+
 export function plainEnglishCaptionError(error: string | null | undefined): string | null {
   if (!error) return null;
   if (error === "No dialogue") return "No dialogue";
+  if (isAnthropicBillingError(error)) {
+    return "Anthropic API credit balance is too low — add credits in Anthropic Billing, then retry";
+  }
   const parsed = parseStoredCaptionError(error);
   const haystack = `${parsed.summary} ${parsed.detail.map((item) => `${item.type} ${item.msg}`).join(" ")}`.toLowerCase();
 
+  if (haystack.includes("credit balance is too low") || haystack.includes("plans & billing")) {
+    return "Anthropic API credit balance is too low — add credits in Anthropic Billing, then retry";
+  }
   if (haystack.includes("file_download_error") || haystack.includes("failed to download")) {
     return "Bunny did not allow the file to be downloaded";
   }
@@ -133,8 +164,18 @@ export function plainEnglishCaptionError(error: string | null | undefined): stri
   if (haystack.includes("unexpected status code: 422") || haystack.includes("422")) {
     return "The caption service rejected this video";
   }
-  if (haystack.includes("timed out") || haystack.includes("timeout") || haystack.includes("429")) {
+  if (
+    haystack.includes("timed out") ||
+    haystack.includes("timeout") ||
+    haystack.includes("429") ||
+    haystack.includes("529") ||
+    haystack.includes("rate_limit") ||
+    haystack.includes("overloaded")
+  ) {
     return "The caption service was temporarily unavailable";
+  }
+  if (haystack.includes("not json") || haystack.includes("output token limit")) {
+    return "The AI translation response was incomplete";
   }
   if (haystack.includes("401") || haystack.includes("unauthorized") || haystack.includes("missing fal_key")) {
     return "The caption service rejected the server credentials";
@@ -144,17 +185,24 @@ export function plainEnglishCaptionError(error: string | null | undefined): stri
 
 export function isPermanentCaptionError(error: string | null | undefined): boolean {
   if (!error) return false;
+  if (isAnthropicBillingError(error)) return false;
   const parsed = parseStoredCaptionError(error);
   const haystack = `${parsed.summary} ${parsed.detail.map((item) => `${item.type} ${item.msg}`).join(" ")}`.toLowerCase();
   if (
     haystack.includes("timeout") ||
     haystack.includes("timed out") ||
     haystack.includes("429") ||
+    haystack.includes("529") ||
+    haystack.includes("rate_limit") ||
+    haystack.includes("overloaded") ||
     haystack.includes("temporar") ||
     haystack.includes("503") ||
     haystack.includes("502") ||
     haystack.includes("500") ||
-    haystack.includes("network")
+    haystack.includes("network") ||
+    haystack.includes("not json") ||
+    haystack.includes("output token limit") ||
+    haystack.includes("cut off")
   ) {
     return false;
   }
@@ -170,7 +218,9 @@ export function isPermanentCaptionError(error: string | null | undefined): boole
 }
 
 export function bulkRunShouldPause(errors: Array<string | null | undefined>): boolean {
-  const first = errors.filter((error): error is string => Boolean(error)).slice(0, 3);
+  const valid = errors.filter((error): error is string => Boolean(error));
+  if (valid.some((error) => isAnthropicBillingError(error))) return true;
+  const first = valid.slice(0, 3);
   if (first.length < 3) return false;
   const normalized = first.map((error) => plainEnglishCaptionError(error) ?? error);
   return normalized.every((error) => error === normalized[0]);

@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-const live = process.env.LIVE_CAPTION_PROOF === "1";
+const live =
+  process.env.LIVE_AI === "1" &&
+  (process.env.LIVE_CAPTION_PROOF === "1" ||
+    (!process.env.LIVE_CAPTION_FILL && !process.env.LIVE_CAPTION_FORMALITY));
 
 function loadEnv() {
   const env = Object.fromEntries(
@@ -92,6 +95,9 @@ async function submit(model: string, payload: Record<string, unknown>) {
 
 describe.skipIf(!live)("live caption pipeline proof", () => {
   it("runs Bunny, fal, webhook handler, cues, translation, and VTT", { timeout: 300000 }, async () => {
+    console.info(
+      "[LIVE_AI=1] Estimated live API cost for captions-live-proof: ~$0.06 USD (fal Scribe/isolation ~$0.025 + Anthropic Sonnet/Haiku ~$0.035)"
+    );
     loadEnv();
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is missing from .env.local");
 

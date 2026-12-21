@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { requireAdminApi } from "@/lib/admin";
 import { getCaptionStatusForEpisodes } from "@/lib/captions/auto/admin-data";
+import { scheduleCaptionWork } from "@/lib/captions/auto/background";
 import {
   rebuildCaptionsFromSavedTranscript,
   regenerateCaptions,
@@ -127,12 +128,14 @@ export async function POST(
 
   try {
     if (body.action === "retry") {
-      await retryCaptionLanguage({
-        episodeId: params.id,
-        language: body.language && isAutoCaptionLanguage(body.language) ? body.language : undefined,
-      });
+      scheduleCaptionWork(
+        retryCaptionLanguage({
+          episodeId: params.id,
+          language: body.language && isAutoCaptionLanguage(body.language) ? body.language : undefined,
+        })
+      );
     } else if (body.action === "regenerate") {
-      await regenerateCaptions(params.id);
+      scheduleCaptionWork(regenerateCaptions(params.id));
     } else if (body.action === "rebuild") {
       const loaded = await loadEpisodeTracks(params.id);
       const manual = loaded?.tracks.some((track) => track.manually_edited);

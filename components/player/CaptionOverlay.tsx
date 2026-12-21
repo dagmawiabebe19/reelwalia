@@ -7,12 +7,14 @@ function activeCueText(track: TextTrack | null, time: number): string {
   if (!track) return "";
   const active = track.activeCues;
   if (active && active.length > 0) {
-    const texts: string[] = [];
-    for (let i = 0; i < active.length; i++) {
+    for (let i = active.length - 1; i >= 0; i--) {
       const cue = active[i] as TextTrackCue & { text?: string };
-      if (cue?.text) texts.push(cue.text);
+      if (cue?.text && cue.startTime <= time && time < cue.endTime) {
+        return cue.text;
+      }
     }
-    if (texts.length) return texts.join("\n");
+    const last = active[active.length - 1] as (TextTrackCue & { text?: string }) | undefined;
+    if (last?.text) return last.text;
   }
   const cues = track.cues;
   if (!cues) return "";

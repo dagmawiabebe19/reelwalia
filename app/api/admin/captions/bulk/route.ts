@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin";
+import { scheduleCaptionWork } from "@/lib/captions/auto/background";
+import { rebuildSeriesTranslations } from "@/lib/captions/auto/pipeline";
 import {
   cancelBulkCaptionRun,
   estimateBulkCaptionCost,
@@ -8,8 +10,6 @@ import {
   startOneCaptionTest,
   sweepCaptionJobs,
 } from "@/lib/captions/auto/sweeper";
-import { rebuildSeriesTranslations } from "@/lib/captions/auto/pipeline";
-import { scheduleCaptionWork } from "@/lib/captions/auto/background";
 import { isAutoCaptionLanguage } from "@/lib/captions/auto/types";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +20,11 @@ export async function GET() {
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
-  return NextResponse.json({
-    estimate: await estimateBulkCaptionCost(),
-    bulk: await getBulkCaptionRun(),
-  });
+  const [estimate, bulk] = await Promise.all([
+    estimateBulkCaptionCost(),
+    getBulkCaptionRun(),
+  ]);
+  return NextResponse.json({ estimate, bulk });
 }
 
 export async function POST(request: Request) {
@@ -39,20 +40,28 @@ export async function POST(request: Request) {
     language?: string;
     overwriteManual?: boolean;
   };
+
   if (body.action === "cancel") {
     await cancelBulkCaptionRun();
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
   }
+
   if (body.action === "resume") {
     const { createAdminClient } = await import("@/lib/supabase/admin");
     const admin = createAdminClient();
     await admin
       .from("caption_bulk_runs")
-      .update({ status: "running", updated_at: new Date().toISOString() })
+      .update({ status: "running", pause_reason: null, updated_at: new Date().toISOString() })
       .eq("status", "paused");
-    await sweepCaptionJobs();
+    scheduleCaptionWork(sweepCaptionJobs());
     return NextResponse.json({ ok: true, bulk: await getBulkCaptionRun() });
   }
+
+  if (body.action === "retry-failed") {
+    const started = await startBulkCaptionRun({ onlyFailed: true });
+    return NextResponse.json({ ok: true, ...started, bulk: await getBulkCaptionRun() });
+  }
+
   if (body.action === "rebuild-translations") {
     if (!body.seriesId) {
       return NextResponse.json({ error: "Choose a series" }, { status: 400 });
@@ -67,7 +76,10 @@ export async function POST(request: Request) {
       const { data: episodes } = await admin.from("episodes").select("id").eq("series_id", body.seriesId);
       const ids = (episodes ?? []).map((episode) => episode.id);
       const { data: tracks } = ids.length
-        ? await admin.from("caption_tracks").select("manually_edited, language, is_source").in("episode_id", ids)
+        ? await admin
+            .from("caption_tracks")
+            .select("manually_edited, language, is_source")
+            .in("episode_id", ids)
         : { data: [] };
       const manual = (tracks ?? []).some(
         (track) =>
@@ -91,6 +103,7 @@ export async function POST(request: Request) {
     );
     return NextResponse.json({ ok: true });
   }
+
   if (body.action === "test-one") {
     if (!body.episodeId) {
       return NextResponse.json({ error: "Choose an episode to test" }, { status: 400 });

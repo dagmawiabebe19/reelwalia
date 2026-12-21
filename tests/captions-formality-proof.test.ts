@@ -2,7 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-const live = process.env.LIVE_CAPTION_FORMALITY === "1";
+const live =
+  process.env.LIVE_AI === "1" &&
+  (process.env.LIVE_CAPTION_FORMALITY === "1" ||
+    (!process.env.LIVE_CAPTION_PROOF && !process.env.LIVE_CAPTION_FILL));
 const outDir = "/tmp/reelwalia-caption-quality";
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -29,6 +32,9 @@ function loadEnv() {
 
 describe.skipIf(!live)("amharic formality proof", () => {
   it("retranslates both saved episodes without fal", { timeout: 900000 }, async () => {
+    console.info(
+      "[LIVE_AI=1] Estimated live API cost for captions-formality-proof (2 saved episodes x 2 languages): ~$0.08 USD (Anthropic Haiku + Sonnet)"
+    );
     loadEnv();
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is missing from .env.local");
 

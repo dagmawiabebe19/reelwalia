@@ -3,7 +3,10 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { CaptionCue } from "@/lib/captions/auto/types";
 
-const live = process.env.LIVE_CAPTION_FILL === "1";
+const live =
+  process.env.LIVE_AI === "1" &&
+  (process.env.LIVE_CAPTION_FILL === "1" ||
+    (!process.env.LIVE_CAPTION_PROOF && !process.env.LIVE_CAPTION_FORMALITY));
 const outDir = "/tmp/reelwalia-caption-quality";
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -46,6 +49,9 @@ function syntheticCues(): CaptionCue[] {
 
 describe.skipIf(!live)("long caption fill proof", () => {
   it("fills every cue of a synthetic 150-cue transcript in all languages", { timeout: 900000 }, async () => {
+    console.info(
+      "[LIVE_AI=1] Estimated live API cost for captions-fill-proof (150 cues x 3 languages): ~$0.25 USD (Anthropic claude-sonnet-5 translation batches)"
+    );
     loadEnv();
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is missing from .env.local");
 

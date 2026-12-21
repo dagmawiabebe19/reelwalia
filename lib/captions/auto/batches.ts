@@ -1,3 +1,5 @@
+import { baseCueId } from "@/lib/captions/auto/cues";
+import { extractJsonSafely } from "@/lib/captions/auto/json-recovery";
 import type { CaptionCue } from "@/lib/captions/auto/types";
 
 function groupCuesIntoSentences(cues: CaptionCue[]): Array<{ sentence: string; cueIds: string[] }> {
@@ -15,7 +17,7 @@ function groupCuesIntoSentences(cues: CaptionCue[]): Array<{ sentence: string; c
   return groups.map(({ sentence, cueIds }) => ({ sentence, cueIds }));
 }
 
-export const TRANSLATION_BATCH_CUES = 12;
+export const TRANSLATION_BATCH_CUES = 24;
 
 export function batchCuesBySentence(cues: CaptionCue[], maxCues = TRANSLATION_BATCH_CUES): CaptionCue[][] {
   const byId = new Map(cues.map((cue) => [cue.id, cue]));
@@ -37,7 +39,15 @@ export function batchCuesBySentence(cues: CaptionCue[], maxCues = TRANSLATION_BA
 export function cueRecord(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const obj = raw as { cues?: unknown };
-  const record = obj.cues && typeof obj.cues === "object" && !Array.isArray(obj.cues) ? obj.cues : raw;
+  let nested: unknown = obj.cues;
+  if (typeof nested === "string") {
+    try {
+      nested = extractJsonSafely(nested);
+    } catch {
+      nested = null;
+    }
+  }
+  const record = nested && typeof nested === "object" && !Array.isArray(nested) ? nested : raw;
   if (!record || typeof record !== "object" || Array.isArray(record)) return {};
   const cues: Record<string, string> = {};
   for (const [id, value] of Object.entries(record as Record<string, unknown>)) {
@@ -57,8 +67,19 @@ export function mergeCueRecords(
   return { ...current, ...incoming };
 }
 
-export function trackCuesAreComplete(sourceCues: CaptionCue[], cues: CaptionCue[] | null | undefined): boolean {
-  if (!cues?.length || cues.length !== sourceCues.length) return false;
-  const byId = new Map(cues.map((cue) => [cue.id, cue]));
-  return sourceCues.every((source) => Boolean(byId.get(source.id)?.text.trim()));
+export function trackCuesAreComplete(
+  sourceCues: CaptionCue[],
+  cues: CaptionCue[] | null | undefined
+): boolean {
+  if (!cues?.length) return false;
+  if (!sourceCues.length) return cues.every((cue) => Boolean(cue.text?.trim()));
+  const validBases = new Set(sourceCues.map((source) => baseCueId(source.id)));
+  const covered = new Set<string>();
+  for (const cue of cues) {
+    if (!cue.text?.trim()) return false;
+    const base = baseCueId(cue.id);
+    if (!validBases.has(base)) return false;
+    covered.add(base);
+  }
+  return sourceCues.every((source) => covered.has(baseCueId(source.id)));
 }

@@ -18,7 +18,11 @@ import { reportAnalyticsEvent } from "@/lib/analytics/client-event";
 import { isEpisodeWatchComplete, resolvePlaybackDuration } from "@/lib/analytics/episode-complete";
 import { trackEpisodeAdvanced, trackEpisodeCompleted, trackEpisodeStarted } from "@/lib/analytics/funnel";
 import { trackPlayerEvent } from "@/lib/analytics/player-events";
-import { CAPTION_LANG_STORAGE_KEY, resolveCaptionChoice } from "@/lib/captions/player-choice";
+import {
+  CAPTION_LANG_STORAGE_KEY,
+  readForceCaptionsParam,
+  resolveCaptionChoice,
+} from "@/lib/captions/player-choice";
 import { canUseWebkitVideoFullscreen, isIOSDevice, isNativeVideoFullscreen } from "@/lib/landscape-rotate-fullscreen";
 import { resolveEpisodeAspect, shapeOf } from "@/lib/player/orientation";
 import { PlaybackController, type ControllerState } from "@/lib/player/playback-controller";
@@ -112,6 +116,7 @@ export function NewWatchExperience({
     [props.initialEpisodeId]: props.initialCaptionTracks,
   }));
   const [savedCaptionLang, setSavedCaptionLang] = useState<string | null | undefined>(undefined);
+  const [forceCaptions, setForceCaptions] = useState<string | boolean | null>(null);
   const [speed, setSpeedState] = useState(1);
   const [volume, setVolumeState] = useState(1);
   const [liked, setLiked] = useState<Set<string>>(() => new Set());
@@ -145,6 +150,7 @@ export function NewWatchExperience({
     setSpeedState(readSpeed());
     setVolumeState(readVolume());
     setSavedCaptionLang(readStoredCaptionLang());
+    setForceCaptions(readForceCaptionsParam());
     // Sound by default (browsers fall back to muted + "Tap for sound"); an explicit mute sticks.
     consumeUnmutedIntent();
     controller.setSoundOn(readSoundChoice() !== "off");
@@ -534,14 +540,16 @@ export function NewWatchExperience({
         saved: savedCaptionLang,
         browserLanguages: typeof navigator !== "undefined" ? [...(navigator.languages ?? [])] : [],
         burnedIn: props.burnedInCaptions,
+        forceCaptions,
       });
     },
-    [captions, props.burnedInCaptions, savedCaptionLang]
+    [captions, forceCaptions, props.burnedInCaptions, savedCaptionLang]
   );
 
   const lastCaptionLang = useRef<string | null>(null);
   const setCaptionLang = useCallback((lang: string | null) => {
     if (lang) lastCaptionLang.current = lang;
+    setForceCaptions(null);
     storeCaptionLang(lang);
     setSavedCaptionLang(lang ?? "off");
   }, []);

@@ -1,3 +1,4 @@
+import { enforceTwoLineCues } from "@/lib/captions/auto/cues";
 import type { CaptionCue } from "@/lib/captions/auto/types";
 
 export function escapeCueText(text: string): string {
@@ -26,7 +27,8 @@ export function formatSrtTimestamp(seconds: number): string {
 }
 
 export function cuesToVtt(cues: CaptionCue[]): string {
-  const body = cues
+  const normalized = enforceTwoLineCues(cues);
+  const body = normalized
     .map((cue, index) => {
       const text = escapeCueText(cue.text);
       return `${index + 1}\n${formatVttTimestamp(cue.start)} --> ${formatVttTimestamp(cue.end)}\n${text}`;
@@ -36,8 +38,9 @@ export function cuesToVtt(cues: CaptionCue[]): string {
 }
 
 export function cuesToSrt(cues: CaptionCue[]): string {
+  const normalized = enforceTwoLineCues(cues);
   return (
-    cues
+    normalized
       .map((cue, index) => {
         return `${index + 1}\n${formatSrtTimestamp(cue.start)} --> ${formatSrtTimestamp(cue.end)}\n${cue.text}`;
       })

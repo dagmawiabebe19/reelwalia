@@ -3,9 +3,12 @@ import {
   MAX_CUE_SECONDS,
   MAX_LINES,
   MIN_CUE_SECONDS,
+  baseCueId,
   cueEndsOnDanglingWord,
+  cueFitsTwoLinesOnIphoneSe,
   cueHasOrphanLine,
 } from "@/lib/captions/auto/cues";
+import { AMHARIC_LADY_TITLE, AMHARIC_LORD_TITLE } from "@/lib/captions/auto/titles";
 import type {
   AutoCaptionLanguage,
   CaptionCue,
@@ -46,45 +49,72 @@ export function validateCaptionTrack(params: {
   const issues: string[] = [];
   const { sourceCues, cues, language, sourceLanguage, glossary } = params;
 
-  if (cues.length !== sourceCues.length) {
+  const hasSplitIds = cues.some((cue) => cue.id !== baseCueId(cue.id));
+  if (!hasSplitIds && cues.length !== sourceCues.length) {
     issues.push(`Expected ${sourceCues.length} cues, received ${cues.length}.`);
   }
 
   const seen = new Set<string>();
+  const byBaseId = new Map<string, CaptionCue[]>();
   for (const cue of cues) {
     if (seen.has(cue.id)) issues.push(`Cue ${cue.id} appears more than once.`);
     seen.add(cue.id);
+    const base = baseCueId(cue.id);
+    const list = byBaseId.get(base) ?? [];
+    list.push(cue);
+    byBaseId.set(base, list);
   }
   for (const source of sourceCues) {
-    if (!seen.has(source.id)) issues.push(`Cue ${source.id} is missing.`);
+    const base = baseCueId(source.id);
+    if (!byBaseId.has(base)) issues.push(`Cue ${source.id} is missing.`);
   }
 
-  const byId = new Map(cues.map((cue) => [cue.id, cue]));
   let previousEnd = -1;
   for (const source of sourceCues) {
-    const cue = byId.get(source.id);
-    if (!cue) continue;
-    if (!cue.text.trim()) issues.push(`Cue ${cue.id} is empty.`);
-    if (!(cue.start < cue.end)) issues.push(`Cue ${cue.id} has invalid timing.`);
-    if (Math.abs(cue.start - source.start) > 0.001 || Math.abs(cue.end - source.end) > 0.001) {
-      issues.push(`Cue ${cue.id} changed timestamps.`);
-    }
-    const duration = cue.end - cue.start;
-    if (duration < MIN_CUE_SECONDS - 0.05 || duration > MAX_CUE_SECONDS + 0.05) {
-      issues.push(`Cue ${cue.id} duration must stay between 1 and 6 seconds.`);
-    }
-    if (cue.start < previousEnd - 0.001) issues.push(`Cue ${cue.id} overlaps the previous cue.`);
-    previousEnd = cue.end;
+    const parts = byBaseId.get(baseCueId(source.id));
+    if (!parts?.length) continue;
 
-    const lines = cue.text.split("\n");
-    if (lines.length > MAX_LINES) issues.push(`Cue ${cue.id} has more than 2 lines.`);
-    for (const line of lines) {
-      if (line.length > MAX_CHARS_PER_LINE + 4) {
-        issues.push(`Cue ${cue.id} has a line longer than about 32 characters.`);
-      }
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    if (Math.abs(first.start - source.start) > 0.05 || Math.abs(last.end - source.end) > 0.05) {
+      issues.push(`Cue ${source.id} changed timestamps.`);
     }
-    if (cueHasOrphanLine(cue.text)) issues.push(`Cue ${cue.id} leaves a short word alone on a line.`);
-    if (cueEndsOnDanglingWord(cue.text)) issues.push(`Cue ${cue.id} ends on a dangling word.`);
+
+    for (const cue of parts) {
+      if (!cue.text.trim()) issues.push(`Cue ${cue.id} is empty.`);
+      if (!(cue.start < cue.end)) issues.push(`Cue ${cue.id} has invalid timing.`);
+      const duration = cue.end - cue.start;
+      const sourceDuration = source.end - source.start;
+      const matchesSourceTiming =
+        Math.abs(first.start - source.start) <= 0.05 && Math.abs(last.end - source.end) <= 0.05;
+      if (duration > MAX_CUE_SECONDS + 0.05 && !matchesSourceTiming) {
+        issues.push(`Cue ${cue.id} duration must stay between 1 and 6 seconds.`);
+      } else if (
+        parts.length === 1 &&
+        duration < MIN_CUE_SECONDS - 0.05 &&
+        sourceDuration >= MIN_CUE_SECONDS - 0.05
+      ) {
+        issues.push(`Cue ${cue.id} duration must stay between 1 and 6 seconds.`);
+      }
+      if (cue.start < previousEnd - 0.001) issues.push(`Cue ${cue.id} overlaps the previous cue.`);
+      previousEnd = cue.end;
+
+      const lines = cue.text.split("\n");
+      const maxLinePxForCheck =
+        sourceLanguage && sourceLanguage === language ? 290 : undefined;
+      if (lines.length > MAX_LINES) {
+        issues.push(`Cue ${cue.id} has more than 2 lines.`);
+      } else if (!cueFitsTwoLinesOnIphoneSe(cue.text, MAX_CHARS_PER_LINE, maxLinePxForCheck)) {
+        issues.push(`Cue ${cue.id} exceeds 2 lines on iPhone SE.`);
+      }
+      for (const line of lines) {
+        if (line.length > MAX_CHARS_PER_LINE + 4) {
+          issues.push(`Cue ${cue.id} has a line longer than about 32 characters.`);
+        }
+      }
+      if (cueHasOrphanLine(cue.text)) issues.push(`Cue ${cue.id} leaves a short word alone on a line.`);
+      if (cueEndsOnDanglingWord(cue.text)) issues.push(`Cue ${cue.id} ends on a dangling word.`);
+    }
   }
 
   const joined = cues.map((cue) => cue.text).join(" ");
@@ -94,7 +124,8 @@ export function validateCaptionTrack(params: {
 
   if (sourceLanguage && sourceLanguage !== language) {
     const identical = sourceCues.filter((source) => {
-      const translated = byId.get(source.id)?.text.trim();
+      const parts = byBaseId.get(baseCueId(source.id)) ?? [];
+      const translated = parts.map((p) => p.text.trim()).join(" ").trim();
       return translated && translated === source.text.trim();
     }).length;
     if (sourceCues.length && identical / sourceCues.length > 0.5) {
@@ -118,8 +149,15 @@ export function validateCaptionTrack(params: {
       (!castNames.has(normalizeName(term.term)) && /\s/.test(term.term.trim()));
     for (const source of sourceCues) {
       if (!normalizeName(source.text).includes(normalizeName(sourceSpelling))) continue;
-      const translated = byId.get(source.id)?.text ?? "";
-      if (!normalizeName(translated).includes(normalizeName(targetSpelling))) {
+      const parts = byBaseId.get(baseCueId(source.id)) ?? [];
+      const translated = parts.map((p) => p.text).join(" ");
+      const matchesTarget = normalizeName(translated).includes(normalizeName(targetSpelling));
+      const matchesGenderedAmharicTitle =
+        isTitle &&
+        language === "am" &&
+        (targetSpelling === AMHARIC_LORD_TITLE || targetSpelling === AMHARIC_LADY_TITLE) &&
+        (translated.includes(AMHARIC_LORD_TITLE) || translated.includes(AMHARIC_LADY_TITLE));
+      if (!matchesTarget && !matchesGenderedAmharicTitle) {
         issues.push(
           isTitle
             ? `Cue ${source.id} should use the glossary title "${targetSpelling}".`
@@ -159,13 +197,20 @@ export function negationIssues(
   sourceCues: CaptionCue[],
   cues: CaptionCue[]
 ): string[] {
-  const byId = new Map(cues.map((cue) => [cue.id, cue]));
+  const byBaseId = new Map<string, CaptionCue[]>();
+  for (const cue of cues) {
+    const base = baseCueId(cue.id);
+    const list = byBaseId.get(base) ?? [];
+    list.push(cue);
+    byBaseId.set(base, list);
+  }
   const issues: string[] = [];
   for (const source of sourceCues) {
-    const cue = byId.get(source.id);
-    if (!cue) continue;
-    if (!translationKeepsNegation(source.text, cue.text, language)) {
-      issues.push(`Cue ${cue.id} dropped a negation.`);
+    const parts = byBaseId.get(baseCueId(source.id));
+    if (!parts?.length) continue;
+    const combined = parts.map((p) => p.text).join(" ");
+    if (!translationKeepsNegation(source.text, combined, language)) {
+      issues.push(`Cue ${source.id} dropped a negation.`);
     }
   }
   return issues;
@@ -201,10 +246,11 @@ export function lowConfidenceIssues(
   return issues;
 }
 
-const INFORMAL_RELATION = /\b(ex|lover|lovers|friend|friends|sibling|siblings|brother|sister|peer|peers|partner|girlfriend|boyfriend|wife|husband|crewmate)\b/i;
-const FORMAL_RELATION = /\b(elder|elders|royalty|royal|official|officials|stranger|strangers)\b/i;
+const INFORMAL_RELATION =
+  /\b(ex|lover|lovers|friend|friends|sibling|siblings|brother|sister|peer|peers|partner|girlfriend|boyfriend|wife|husband|crewmate)\b/i;
+const FORMAL_RELATION = /\b(elder|elders|royalty|royal|official|officials|stranger|strangers|king|queen)\b/i;
 const FORMAL_SETTING = /\b(boss|captain)\b/i;
-const TITLE_ADDRESS = /\b(captain|sir|madam)\b|ካፒቴን/i;
+const TITLE_ADDRESS = /\b(captain|sir|madam|your grace|your majesty|your highness)\b|ካፒቴን|ጌታዬ|እመቤቴ|ግርማዊ/i;
 
 export function relationshipFormality(
   cast: CastNote[],
@@ -230,7 +276,7 @@ export function relationshipFormality(
     }
     return "informal";
   }
-  const listenerBlob = `${listenerNote?.name ?? ""} ${listenerNote?.relationships ?? ""}`;
+  const listenerBlob = `${listener || ""} ${listenerNote?.name ?? ""} ${listenerNote?.relationships ?? ""}`;
   if (FORMAL_RELATION.test(listenerBlob) && !INFORMAL_RELATION.test(listenerBlob)) return "formal";
   if (FORMAL_SETTING.test(listenerBlob) && /\bformal\b/i.test(listenerBlob) && !INFORMAL_RELATION.test(listenerBlob)) {
     return "formal";
@@ -318,16 +364,36 @@ export function lowConfidenceAddressFlags(cues: CaptionCue[]): string[] {
     .map((cue) => `Cue ${cue.id} speaker or listener is low confidence.`);
 }
 
+/**
+ * Blocking issues stop publishing:
+ *  - missing or empty cues, duplicate/unknown cue IDs
+ *  - wrong language or script
+ *  - lost, reversed, added, or moved meaning
+ *  - dropped negation
+ *  - wrong character / glossary names
+ *  - spoilers
+ *  - broken timing / overlapping timestamps
+ *  - more than 2 lines (including iPhone SE overflow)
+ *
+ * Style, titles (including royal title flags), formality, and non-fatal source-review
+ * notes are warnings that publish with a Suggestions count.
+ */
 const BLOCKING_ISSUE =
-  /missing|is empty|expected \d+ cues|source language|script|ethiopic|left in the source|negation|reversed|lost meaning|missing meaning|added meaning|meaning moved|glossary name|wrong (character )?name|spoiler|timing|timestamp|duration|overlap|changed timestamps|masculine|feminine|appears more than once|unknown cue ids|not a json object|incomplete transcription|does not make sense/i;
+  /missing|is empty|expected \d+ cues|source language|wrong language|script|ethiopic|left in the source|negation|reversed|lost meaning|missing meaning|added meaning|meaning moved|glossary name|wrong (character )?name|spoiler|timing|timestamp|duration|overlap|changed timestamps|appears more than once|unknown cue ids|not a json object|more than 2 lines|exceeds 2 lines/i;
 
 const WARNING_ISSUE =
-  /confidence|formal|informal|formality|glossary title|your grace|alteza|gracia|word choice|tone|style|awkward|phrasing|dangling|short word|more than 2 lines|longer than about 32|low confidence/i;
+  /confidence|formal|informal|formality|masculine ending|feminine ending|glossary title|royal title|title choice|your grace|alteza|gracia|ጌታዬ|እመቤቴ|word choice|tone|style|awkward|phrasing|dangling|short word|longer than about 32|low confidence|published as transcribed|source transcript|incomplete transcription|does not make sense/i;
 
 export function captionIssueSeverity(issue: string): "blocking" | "warning" {
+  if (/corrected to|already corrected|fixed to/i.test(issue)) {
+    return "warning";
+  }
+  if (WARNING_ISSUE.test(issue) && !/missing|is empty|negation|spoiler|glossary name|wrong (character )?name|changed timestamps|invalid timing|overlap|source language|left in the source|ethiopic|more than 2 lines|exceeds 2 lines/i.test(issue)) {
+    return "warning";
+  }
   if (BLOCKING_ISSUE.test(issue)) return "blocking";
   if (WARNING_ISSUE.test(issue)) return "warning";
-  if (/^c(?:ue)?\s*\d+\s*:/i.test(issue) || /review/i.test(issue)) return "warning";
+  if (/^c(?:ue)?\s*\d+(?:\.\d+)?\s*:/i.test(issue) || /review/i.test(issue)) return "warning";
   return "blocking";
 }
 
@@ -340,8 +406,29 @@ export function blockingCaptionIssues(issues: string[]): string[] {
 }
 
 export function plainEnglishCaptionIssue(issue: string): string {
+  if (/credit balance is too low|plans & billing/i.test(issue)) {
+    return "Anthropic API credit balance is too low — add credits in Anthropic Billing, then retry.";
+  }
+  if (/rate_limit|429|overloaded|529/i.test(issue)) {
+    return "The AI translation service was temporarily rate-limited.";
+  }
+  if (/royal title/i.test(issue)) {
+    if (/ጌታዬ/.test(issue)) {
+      return "Royal title flagged for review (“Your Grace” → “ጌታዬ” for a man/king).";
+    }
+    if (/እመቤቴ/.test(issue)) {
+      return "Royal title flagged for review (“Your Grace” → “እመቤቴ” for a woman).";
+    }
+    return "A royal title was flagged for your review.";
+  }
   if (/your grace|alteza|gracia/i.test(issue)) {
     return "The review suggested a different title for “Your Grace”.";
+  }
+  if (/published as transcribed|source transcript/i.test(issue)) {
+    return "Published directly from the transcription (AI review was skipped).";
+  }
+  if (/more than 2 lines|exceeds 2 lines/i.test(issue)) {
+    return "A caption exceeded the 2-line mobile limit.";
   }
   if (/missing|empty/i.test(issue)) return "One or more caption lines are missing or empty.";
   if (/negation/i.test(issue)) return "A caption dropped a negation such as “not”.";
@@ -351,8 +438,13 @@ export function plainEnglishCaptionIssue(issue: string): string {
   if (/timing|timestamp|duration|overlap/i.test(issue)) return "A caption has broken timing.";
   if (/glossary name|wrong (character )?name/i.test(issue)) return "A character name does not match the cast list.";
   if (/spoiler/i.test(issue)) return "A caption uses a later spoiler.";
-  if (/formal|informal|formality/i.test(issue)) return "A caption uses the wrong formal or informal wording.";
+  if (/formal|informal|formality|masculine ending|feminine ending/i.test(issue)) {
+    return "A caption has a formality or gender-ending suggestion.";
+  }
   if (/confidence/i.test(issue)) return "The speaker or listener is uncertain.";
+  if (/not json|output token limit/i.test(issue)) {
+    return "The AI model returned an incomplete response — retry to regenerate.";
+  }
   return issue;
 }
 

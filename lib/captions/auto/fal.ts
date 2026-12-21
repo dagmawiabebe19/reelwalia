@@ -1,11 +1,13 @@
 import "server-only";
 
+import { assertTestModeAllowsLiveSpend } from "@/lib/captions/auto/ai-budget";
 import { extractFalErrorDetails, sanitizeCaptionText, serializeFalCaptionError } from "@/lib/captions/auto/errors";
 import { getSiteUrlFromEnv } from "@/lib/site-url";
 
 export const FAL_SCRIBE_MODEL = "fal-ai/elevenlabs/speech-to-text/scribe-v2";
 export const FAL_AUDIO_EXTRACT_MODEL = "fal-ai/elevenlabs/audio-isolation";
 const FAL_STORAGE_EXPIRY_SECONDS = 60 * 60;
+const FAL_MAX_RETRIES = 3;
 
 function falKey(): string {
   const key = process.env.FAL_KEY?.trim() || process.env.FAL_API_KEY?.trim();
@@ -13,8 +15,63 @@ function falKey(): string {
   return key;
 }
 
-export function captionWebhookUrl(): string {
-  return `${getSiteUrlFromEnv()}/api/fal/captions/webhook`;
+export function captionWebhookUrl(): string | undefined {
+  const explicit = process.env.CAPTION_WEBHOOK_URL?.trim();
+  if (explicit) return explicit;
+  if (process.env.NODE_ENV === "development" && !process.env.VERCEL) {
+    return undefined;
+  }
+  const site = getSiteUrlFromEnv();
+  if (!/^https:\/\//i.test(site) || /localhost|127\.0\.0\.1/i.test(site)) {
+    return undefined;
+  }
+  return `${site}/api/fal/captions/webhook`;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function retryDelayMs(attempt: number, retryAfterHeader: string | null): number {
+  const parsedSeconds = retryAfterHeader ? Number(retryAfterHeader) : NaN;
+  if (Number.isFinite(parsedSeconds) && parsedSeconds > 0) {
+    return Math.min(30_000, Math.round(parsedSeconds * 1000));
+  }
+  const base = 1000 * 2 ** attempt;
+  const jitter = Math.floor(Math.random() * 400);
+  return Math.min(15_000, base + jitter);
+}
+
+async function fetchWithFalBackoff(
+  url: string,
+  init: RequestInit,
+  maxRetries = FAL_MAX_RETRIES
+): Promise<Response> {
+  assertTestModeAllowsLiveSpend("fal");
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, init);
+      if (
+        (response.status === 429 ||
+          response.status === 502 ||
+          response.status === 503 ||
+          response.status === 504) &&
+        attempt < maxRetries
+      ) {
+        await sleep(retryDelayMs(attempt, response.headers.get("retry-after")));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxRetries) {
+        await sleep(retryDelayMs(attempt, null));
+        continue;
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("fal request failed");
 }
 
 export function buildKeyterms(terms: string[]): string[] {
@@ -41,7 +98,7 @@ export async function submitFalQueue(params: {
   const webhook = params.webhookUrl
     ? `?fal_webhook=${encodeURIComponent(params.webhookUrl)}`
     : "";
-  const response = await fetch(`https://queue.fal.run/${params.model}${webhook}`, {
+  const response = await fetchWithFalBackoff(`https://queue.fal.run/${params.model}${webhook}`, {
     method: "POST",
     headers: {
       Authorization: `Key ${falKey()}`,
@@ -96,7 +153,7 @@ interface FalRequestRecord {
 }
 
 async function fetchFalRequestRecord(requestId: string): Promise<FalRequestRecord> {
-  const response = await fetch(`https://rest.alpha.fal.ai/requests/${requestId}`, {
+  const response = await fetchWithFalBackoff(`https://rest.alpha.fal.ai/requests/${requestId}`, {
     headers: { Authorization: `Key ${falKey()}` },
     cache: "no-store",
   });
@@ -131,11 +188,20 @@ export async function fetchFalQueueResult<T>(model: string, requestId: string): 
 
 export function looksLikeUnsupportedMedia(message: string): boolean {
   const text = message.toLowerCase();
+  if (text.includes("file_download_error") || text.includes("failed to download")) {
+    return false;
+  }
   return (
     text.includes("unsupported_audio_format") ||
     text.includes("unsupported audio format") ||
+    text.includes("unsupported_video_format") ||
+    text.includes("unsupported format") ||
     text.includes("could not decode") ||
-    text.includes("invalid file")
+    text.includes("invalid file") ||
+    text.includes("invalid_audio") ||
+    text.includes("corrupt") ||
+    text.includes("codec") ||
+    text.includes("unexpected status code: 422")
   );
 }
 
@@ -158,20 +224,23 @@ export async function uploadStreamToFalStorage(params: {
 }): Promise<string> {
   if (!params.body) throw new Error("Caption source stream was empty");
 
-  const initiate = await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
-    method: "POST",
-    headers: {
-      Authorization: `Key ${falKey()}`,
-      "Content-Type": "application/json",
-      "X-Fal-Object-Lifecycle-Preference": JSON.stringify({
-        expiration_duration_seconds: FAL_STORAGE_EXPIRY_SECONDS,
+  const initiate = await fetchWithFalBackoff(
+    "https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Key ${falKey()}`,
+        "Content-Type": "application/json",
+        "X-Fal-Object-Lifecycle-Preference": JSON.stringify({
+          expiration_duration_seconds: FAL_STORAGE_EXPIRY_SECONDS,
+        }),
+      },
+      body: JSON.stringify({
+        file_name: params.fileName,
+        content_type: params.contentType,
       }),
-    },
-    body: JSON.stringify({
-      file_name: params.fileName,
-      content_type: params.contentType,
-    }),
-  });
+    }
+  );
   const uploaded = (await initiate.json().catch(() => ({}))) as {
     upload_url?: string;
     file_url?: string;
