@@ -37,6 +37,8 @@ import type { NewWatchData, PlayerCaptionTrack, PlayerEpisode } from "@/lib/play
 import { consumeUnmutedIntent, persistAudioPreference } from "@/lib/watch-playback";
 
 const COUNTDOWN_SECONDS = 5;
+const ACCESS_POLL_INTERVAL_MS = 2000;
+const ACCESS_POLL_LIMIT_MS = 45_000;
 
 type Surface = "phone" | "desktop";
 
@@ -207,16 +209,50 @@ export function NewWatchExperience({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Back from checkout but access not visible yet: refresh once (WatchPostCheckout parity).
+  // Back from checkout but access not visible yet: poll the stream endpoint until the
+  // payment lands, then refresh the server data in place so playback starts without a reload.
   useEffect(() => {
     if (!awaitingAccess) return;
     if (!current.locked) {
       setAwaitingAccess(false);
       return;
     }
-    const timer = setTimeout(() => router.refresh(), 2000);
-    return () => clearTimeout(timer);
-  }, [awaitingAccess, current.locked, router]);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
+    let attempts = 0;
+    const check = async () => {
+      attempts += 1;
+      let granted = false;
+      try {
+        const res = await fetch(`/api/episodes/${current.id}/stream${sessionQuery()}`, {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        granted = res.ok;
+      } catch {
+        // network blip: try again
+      }
+      if (cancelled) return;
+      if (granted) {
+        router.refresh();
+        return;
+      }
+      if (Date.now() - started < ACCESS_POLL_LIMIT_MS) {
+        // Access can also arrive through a path the stream check doesn't see.
+        if (attempts % 3 === 0) router.refresh();
+        timer = setTimeout(check, ACCESS_POLL_INTERVAL_MS);
+        return;
+      }
+      setAwaitingAccess(false);
+      router.refresh();
+    };
+    timer = setTimeout(check, 1200);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [awaitingAccess, current.id, current.locked, router]);
 
   // Unlocked in place (refresh after payment): close the sheet and play.
   useEffect(() => {

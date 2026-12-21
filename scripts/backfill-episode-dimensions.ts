@@ -1,13 +1,14 @@
 /**
  * One-time backfill of episodes.video_width / video_height / aspect_ratio from Bunny.
  * Requires migration 040. Dry run by default:
- *   npx tsx scripts/backfill-episode-dimensions.ts           # report only
- *   npx tsx scripts/backfill-episode-dimensions.ts --write   # store the values
+ *   npx tsx --require ./scripts/server-only-shim.cjs scripts/backfill-episode-dimensions.ts           # report only
+ *   npx tsx --require ./scripts/server-only-shim.cjs scripts/backfill-episode-dimensions.ts --write   # store the values
  */
 import { resolve } from "node:path";
 import dotenv from "dotenv";
 import { getVideoStatus } from "../lib/bunny";
 import { createAdminClient } from "../lib/supabase/admin";
+import { isPlaceholderBunnyId } from "../lib/video/missing-video";
 
 dotenv.config({ path: resolve(process.cwd(), ".env.local") });
 
@@ -42,7 +43,8 @@ async function main() {
       skipped++;
       continue;
     }
-    if (!episode.bunny_video_id || episode.bunny_video_id.startsWith("demo-")) {
+    if (!episode.bunny_video_id || isPlaceholderBunnyId(episode.bunny_video_id)) {
+      console.log(`  ${label}: skipped (no video on Bunny)`);
       skipped++;
       continue;
     }

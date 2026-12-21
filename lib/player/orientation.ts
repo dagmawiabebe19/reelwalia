@@ -16,8 +16,13 @@ export interface Rect {
 export const DEFAULT_VERTICAL_ASPECT = 9 / 16;
 export const DEFAULT_HORIZONTAL_ASPECT = 16 / 9;
 
-/** Cover may trim at most this share of the picture, and never when text is burned in. */
-export const MAX_COVER_CROP = 0.2;
+/**
+ * A vertical video fills the screen only when its aspect is within this share of
+ * the screen's; beyond that faces and burned-in text start to get cut off.
+ */
+export const MAX_COVER_CROP = 0.1;
+/** Burned-in captions can sit at the edges, so they only fill on a near-exact match. */
+const BURNED_IN_MAX_CROP = 0.02;
 
 export function aspectOf(dims: Partial<VideoDimensions> | null | undefined): number | null {
   if (!dims?.width || !dims?.height || dims.width <= 0 || dims.height <= 0) return null;
@@ -61,12 +66,9 @@ export function decideFit(params: {
   const { videoAspect, boxWidth, boxHeight } = params;
   if (boxWidth <= 0 || boxHeight <= 0) return "contain";
   const boxAspect = boxWidth / boxHeight;
+  if (shapeOf(videoAspect) !== "vertical" || shapeOf(boxAspect) !== "vertical") return "contain";
   const crop = coverCropFraction(videoAspect, boxAspect);
-  if (crop <= 0.02) return "cover";
-  if (params.burnedInCaptions) return "contain";
-  const sameShape = shapeOf(videoAspect) === shapeOf(boxAspect) && shapeOf(videoAspect) !== "square";
-  if (sameShape && shapeOf(videoAspect) === "vertical" && crop <= MAX_COVER_CROP) return "cover";
-  return "contain";
+  return crop <= (params.burnedInCaptions ? BURNED_IN_MAX_CROP : MAX_COVER_CROP) ? "cover" : "contain";
 }
 
 /** The part of the box where the picture is actually visible. */

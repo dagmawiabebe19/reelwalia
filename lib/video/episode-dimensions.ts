@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getVideoStatus } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isPlaceholderBunnyId } from "@/lib/video/missing-video";
 
 export interface EpisodeDimensions {
   width: number;
@@ -14,10 +15,6 @@ function isMissingColumn(error: { message?: string; code?: string } | null): boo
   if (!error) return false;
   const message = (error.message ?? "").toLowerCase();
   return error.code === "42703" || message.includes("does not exist") || message.includes("schema cache");
-}
-
-function isDemoBunnyId(id: string | null | undefined): boolean {
-  return !id || id.startsWith("demo-");
 }
 
 /** Bunny dimensions never change for a given video GUID; replacements get a new GUID. */
@@ -63,7 +60,7 @@ export async function loadEpisodeDimensions(
   for (const row of rows) {
     if (row.video_width && row.video_height) {
       result.set(row.id, { width: row.video_width, height: row.video_height });
-    } else if (!isDemoBunnyId(row.bunny_video_id)) {
+    } else if (!isPlaceholderBunnyId(row.bunny_video_id)) {
       missing.push({ id: row.id, bunnyId: row.bunny_video_id! });
     }
   }

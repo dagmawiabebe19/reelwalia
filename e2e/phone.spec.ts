@@ -11,6 +11,7 @@ import {
   tapCenter,
   waitForPlaying,
 } from "./helpers";
+import { decideFit } from "../lib/player/orientation";
 
 test.describe("phone feed — vertical episodes", () => {
   test.beforeEach(({}, info) => test.skip(!isPhone(info), "phone projects only"));
@@ -19,11 +20,20 @@ test.describe("phone feed — vertical episodes", () => {
     await gotoWatch(page, VERTICAL_EP);
     await expect(page.locator("[data-new-player-phone]")).toBeVisible();
     const s = await waitForPlaying(page);
-    expect(s.mode).toBe("portrait-fill");
+    const vp = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+    const fills = decideFit({ videoAspect: 9 / 16, boxWidth: vp.width, boxHeight: vp.height }) === "cover";
+    expect(s.mode).toBe(fills ? "portrait-fill" : "portrait-letterbox");
     const box = await page.locator('video[data-player-video="active"]').boundingBox();
-    const vp = page.viewportSize()!;
-    expect(box!.width).toBeGreaterThanOrEqual(vp.width - 1);
-    expect(box!.height).toBeGreaterThanOrEqual(vp.height - 1);
+    if (fills) {
+      expect(box!.width).toBeGreaterThanOrEqual(vp.width - 1);
+      expect(box!.height).toBeGreaterThanOrEqual(vp.height - 1);
+    } else {
+      // Fitted: the whole picture is visible, never cropped, over the blurred backdrop.
+      expect(box!.width).toBeLessThanOrEqual(vp.width + 1);
+      expect(box!.height).toBeLessThanOrEqual(vp.height + 1);
+      expect(Math.max(box!.width / vp.width, box!.height / vp.height)).toBeGreaterThan(0.99);
+      await expect(page.locator('[data-slot-role="current"] img.blur-2xl, [data-slot-role="current"] canvas.blur-2xl').first()).toBeAttached();
+    }
   });
 
   test("fast repeated swiping lands on the right episode with one sound at every step", async ({ page }) => {
@@ -184,7 +194,13 @@ test.describe("phone feed — horizontal episodes", () => {
     const video = await page.locator('video[data-player-video="active"]').boundingBox();
     expect(Math.round(video!.width)).toBe(vp.width);
     expect(video!.height).toBeLessThan(vp.height / 2);
-    await expect(page.locator("[data-fullscreen-button]")).toBeVisible();
+    const fsButton = page.locator("[data-fullscreen-button]");
+    await expect(fsButton).toBeVisible();
+    await expect(fsButton).toHaveText(/Full screen/);
+    const fsBox = await fsButton.boundingBox();
+    expect(fsBox!.height).toBeGreaterThanOrEqual(44);
+    expect(fsBox!.y + fsBox!.height).toBeLessThanOrEqual(video!.y + video!.height);
+    expect(await fsButton.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     const rail = await page.locator('[data-slot-role="current"] [data-rail="row"]').boundingBox();
     expect(rail!.y).toBeGreaterThanOrEqual(video!.y + video!.height - 1);
   });

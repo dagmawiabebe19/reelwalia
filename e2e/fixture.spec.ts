@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { HORIZONTAL_EP, VERTICAL_EP, expectOneSound, fixtureAvailable, isPhone, snapshot, swipe, waitForPlaying } from "./helpers";
+import { decideFit } from "../lib/player/orientation";
 
 /**
  * Uses /dev/player-fixture (localhost + PLAYER_TEST_FIXTURES=1 only): episodes 1–3 are
@@ -18,13 +19,18 @@ test("mixed-orientation series: the layout follows each episode", async ({ page 
   await waitForPlaying(page, 0.3);
 
   if (isPhone(info)) {
-    expect((await snapshot(page)).mode).toBe("portrait-fill");
+    const vp = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+    const verticalMode =
+      decideFit({ videoAspect: 9 / 16, boxWidth: vp.width, boxHeight: vp.height }) === "cover" ? "portrait-fill" : "portrait-letterbox";
+    expect((await snapshot(page)).mode).toBe(verticalMode);
+    await expect(page.locator("[data-fullscreen-button]")).toHaveCount(0);
     await swipe(page, "up");
-    await expect.poll(async () => (await snapshot(page)).mode).toBe("portrait-letterbox");
-    await waitForPlaying(page, 0.2);
     await expect(page.locator("[data-fullscreen-button]")).toBeVisible();
+    expect((await snapshot(page)).mode).toBe("portrait-letterbox");
+    await waitForPlaying(page, 0.2);
     await swipe(page, "down");
-    await expect.poll(async () => (await snapshot(page)).mode).toBe("portrait-fill");
+    await expect(page.locator("[data-fullscreen-button]")).toHaveCount(0);
+    await expect.poll(async () => (await snapshot(page)).mode).toBe(verticalMode);
     await waitForPlaying(page, 0.2);
   } else {
     await expect(page.locator("[data-stage-shape]")).toHaveAttribute("data-stage-shape", "vertical");

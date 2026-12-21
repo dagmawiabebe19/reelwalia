@@ -541,12 +541,12 @@ function SlideOverlay({
           <button
             type="button"
             onClick={() => void player.toggleFullscreen()}
-            className="absolute z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md"
-            style={{ top: below - 54, right: 10 }}
+            className="absolute z-20 flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.55)] transition active:scale-95"
+            style={{ top: below - 64, right: 10 }}
             data-fullscreen-button
             aria-label="Full screen"
           >
-            <FullscreenIcon className="h-4 w-4" />
+            <FullscreenIcon className="h-5 w-5" />
             Full screen
           </button>
         )}

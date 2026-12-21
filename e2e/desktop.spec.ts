@@ -168,7 +168,7 @@ test.describe("tablet", () => {
     await waitForPlaying(page, 0.2);
   });
 
-  test("vertical episode in portrait fills the screen and swipes", async ({ page }) => {
+  test("vertical episode in portrait plays and swipes", async ({ page }) => {
     await gotoWatch(page, VERTICAL_EP);
     await waitForPlaying(page, 0.5);
     const vp = page.viewportSize()!;

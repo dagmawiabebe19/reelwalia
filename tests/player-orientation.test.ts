@@ -37,24 +37,43 @@ describe("orientation", () => {
   });
 
   it("decides per episode, so a mixed series gets two layouts", () => {
-    const vertical = decidePhoneLayout({ videoAspect: 9 / 16, viewportWidth: 390, viewportHeight: 844 });
+    const vertical = decidePhoneLayout({ videoAspect: 9 / 16, viewportWidth: 390, viewportHeight: 700 });
     const horizontal = decidePhoneLayout({ videoAspect: 16 / 9, viewportWidth: 390, viewportHeight: 844 });
     expect(vertical.mode).toBe("portrait-fill");
     expect(horizontal.mode).toBe("portrait-letterbox");
     expect(horizontal.showFullscreenButton).toBe(true);
   });
 
-  it("never crops a horizontal picture or burned-in text", () => {
-    expect(decideFit({ videoAspect: 16 / 9, boxWidth: 390, boxHeight: 844 })).toBe("contain");
-    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 390, boxHeight: 844, burnedInCaptions: true })).toBe("contain");
-    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 390, boxHeight: 844 })).toBe("cover");
-    expect(coverCropFraction(9 / 16, 390 / 844)).toBeLessThan(0.2);
+  it("fills a vertical picture only within about 10% of the screen's aspect", () => {
     // iPhone SE: 9:16 into 375x667 is a near-exact fit
     expect(decideFit({ videoAspect: 9 / 16, boxWidth: 375, boxHeight: 667 })).toBe("cover");
+    // 9:16 on a 390x730 visible area trims ~4%
+    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 390, boxHeight: 730 })).toBe("cover");
+    // 9:16 on a tall 390x844 phone would trim ~18%: fit with the blurred backdrop
+    expect(coverCropFraction(9 / 16, 390 / 844)).toBeGreaterThan(0.1);
+    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 390, boxHeight: 844 })).toBe("contain");
+    // 2:3 vertical on a 9:19.5 phone is far off: fit
+    expect(decideFit({ videoAspect: 2 / 3, boxWidth: 390, boxHeight: 844 })).toBe("contain");
+    // tablet portrait (834x1194) with 9:16 trims ~19%: fit
+    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 834, boxHeight: 1194 })).toBe("contain");
+    expect(decidePhoneLayout({ videoAspect: 9 / 16, viewportWidth: 390, viewportHeight: 844 }).mode).toBe("portrait-letterbox");
+  });
+
+  it("never crops a horizontal picture or burned-in text", () => {
+    expect(decideFit({ videoAspect: 16 / 9, boxWidth: 390, boxHeight: 844 })).toBe("contain");
+    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 390, boxHeight: 730, burnedInCaptions: true })).toBe("contain");
+    expect(decideFit({ videoAspect: 9 / 16, boxWidth: 375, boxHeight: 667, burnedInCaptions: true })).toBe("cover");
     // vertical video in a landscape box is always letterboxed
     expect(decideFit({ videoAspect: 9 / 16, boxWidth: 844, boxHeight: 390 })).toBe("contain");
-    // 2.39:1 in landscape phone is letterboxed top/bottom
+    // horizontal pictures always fit, even on an exactly matching screen
+    expect(decideFit({ videoAspect: 16 / 9, boxWidth: 1600, boxHeight: 900 })).toBe("contain");
     expect(decideFit({ videoAspect: 1366 / 572, boxWidth: 844, boxHeight: 390 })).toBe("contain");
+    expect(decideFit({ videoAspect: 1366 / 572, boxWidth: 1366, boxHeight: 572 })).toBe("contain");
+    expect(decideFit({ videoAspect: 4 / 3, boxWidth: 1600, boxHeight: 900 })).toBe("contain");
+    expect(decideFit({ videoAspect: 4 / 3, boxWidth: 800, boxHeight: 600 })).toBe("contain");
+    // 4:3 on a phone turned sideways is pillarboxed, 2.39:1 letterboxed
+    expect(decidePhoneLayout({ videoAspect: 4 / 3, viewportWidth: 844, viewportHeight: 390 }).picture.width).toBeCloseTo(520);
+    expect(decidePhoneLayout({ videoAspect: 1366 / 572, viewportWidth: 844, viewportHeight: 390 }).picture.height).toBeCloseTo(844 / (1366 / 572));
   });
 
   it("puts a horizontal picture at full width with room for info below", () => {
