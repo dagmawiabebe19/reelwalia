@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+import { HORIZONTAL_EP, VERTICAL_EP, snapshot } from "./helpers";
+
+/** The current (old) player: exactly one mounted player, never a hidden second sound. */
+for (const [shape, id] of [
+  ["vertical", VERTICAL_EP],
+  ["horizontal", HORIZONTAL_EP],
+] as const) {
+  test(`old player, ${shape}: one player, one sound, keyboard controls it`, async ({ page }, info) => {
+    test.skip(!["android", "desktop", "iphone-15-pro"].includes(info.project.name));
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /hydrat|did not match|server rendered/i.test(msg.text())) errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.goto(`/watch/${id}?player=old`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("video", { state: "attached" });
+    await page.waitForTimeout(4000);
+
+    const counts = await page.evaluate(() => {
+      const videos = Array.from(document.querySelectorAll("video"));
+      return {
+        total: videos.length,
+        hidden: videos.filter((v) => v.getClientRects().length === 0).length,
+      };
+    });
+    expect(counts.total).toBe(1);
+    expect(counts.hidden).toBe(0);
+    expect((await snapshot(page)).audible).toBeLessThanOrEqual(1);
+
+    if (info.project.name === "desktop") {
+      const isPaused = () => page.evaluate(() => document.querySelector("video")!.paused);
+      const before = await isPaused();
+      await page.locator("body").press("Space");
+      await expect.poll(isPaused).toBe(!before);
+      await page.locator("body").press("Space");
+      await expect.poll(isPaused).toBe(before);
+    }
+
+    // Crossing the breakpoint swaps the player instead of keeping a hidden one.
+    const vp = page.viewportSize()!;
+    await page.setViewportSize(info.project.name === "desktop" ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+    await page.waitForTimeout(1500);
+    const after = await page.evaluate(() => Array.from(document.querySelectorAll("video")).length);
+    expect(after).toBeLessThanOrEqual(1);
+    expect((await snapshot(page)).audible).toBeLessThanOrEqual(1);
+    await page.setViewportSize(vp);
+
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+}

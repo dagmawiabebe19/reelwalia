@@ -251,6 +251,11 @@ function findSelectedTextTrack(
   return null;
 }
 
+/** False when the player is display:none (e.g. the other layout's copy). */
+function isRendered(el: HTMLElement | null): boolean {
+  return Boolean(el && el.getClientRects().length > 0);
+}
+
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds)) return "0:00";
   const m = Math.floor(seconds / 60);
@@ -381,6 +386,7 @@ export function VideoPlayer({
     if (!video || !autoPlay || loadError || autoPlayStartedRef.current || autoPlayInFlightRef.current) {
       return false;
     }
+    if (!isRendered(containerRef.current)) return false;
 
     autoPlayInFlightRef.current = true;
 
@@ -1396,6 +1402,7 @@ export function VideoPlayer({
 
       const video = videoRef.current;
       if (!video || loadError) return;
+      if (!fsSessionRef.current && !isRendered(containerRef.current)) return;
 
       switch (event.key) {
         case " ":
@@ -1454,6 +1461,31 @@ export function VideoPlayer({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [loadError, skip, togglePlay, toggleFullscreen]);
+
+  // A hidden (display:none) or fully off-screen player must never be heard.
+  useEffect(() => {
+    const video = videoRef.current;
+    const container = containerRef.current;
+    if (!video || !container) return;
+    const inFullscreen = () => fsSessionRef.current || isNativeVideoFullscreen(video);
+    const onPlay = () => {
+      if (!inFullscreen() && !isRendered(container)) video.pause();
+    };
+    video.addEventListener("play", onPlay);
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry && !entry.isIntersecting && !video.paused && !inFullscreen()) video.pause();
+      });
+      observer.observe(container);
+    }
+    if (!video.paused && !inFullscreen() && !isRendered(container)) video.pause();
+    return () => {
+      video.removeEventListener("play", onPlay);
+      observer?.disconnect();
+    };
+  }, [loadError]);
 
   const toggleMute = () => {
     const video = videoRef.current;

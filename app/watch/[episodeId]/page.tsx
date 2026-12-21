@@ -14,6 +14,7 @@ import { TopNav } from "@/components/layout/TopNav";
 import { ViewCount } from "@/components/ui/ViewCount";
 import { EpisodePicker } from "@/components/watch/EpisodePicker";
 import { MobileVerticalFeed } from "@/components/watch/MobileVerticalFeed";
+import { ViewportOnly } from "@/components/watch/ViewportOnly";
 import { WatchPaywall } from "@/components/watch/WatchPaywall";
 import { WatchPostCheckout } from "@/components/watch/WatchPostCheckout";
 import { WatchSeriesInfo } from "@/components/watch/WatchSeriesInfo";
@@ -435,6 +436,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
         </div>
         {/* Mobile vertical feed — full-bleed slide */}
         <div className="relative overflow-hidden bg-black md:hidden">
+          <ViewportOnly surface="mobile" fallback={<div className="h-[100dvh] w-full bg-black" />}>
           <MobileVerticalFeed
             episodes={feedEpisodes}
             initialEpisodeId={episode.id}
@@ -450,6 +452,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
             burnedInCaptions={burnedInCaptions}
             otherSeries={otherSeries}
           />
+          </ViewportOnly>
         </div>
 
         <main className="mx-auto hidden max-w-6xl flex-col gap-6 px-4 py-4 sm:py-6 md:flex lg:flex-row lg:px-6">
@@ -468,6 +471,10 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                       Subscription active — enjoy full access!
                     </p>
                   )}
+                  <ViewportOnly
+                    surface="desktop"
+                    fallback={<div className="mx-auto aspect-[9/16] w-full max-w-md rounded-xl bg-zinc-950" />}
+                  >
                   <VideoPlayer
                     src={episode.video_url}
                     poster={episode.thumbnail_url}
@@ -487,6 +494,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                     autoPlay={autoPlay}
                     isAuthenticated={isAuthenticated}
                   />
+                  </ViewportOnly>
                 </>
               ) : (
                 <WatchPaywall
