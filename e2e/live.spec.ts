@@ -94,8 +94,8 @@ for (const [shape, id] of [
       const menu = page.locator("[data-caption-menu]").first();
       const languages = (await menu.locator('[role="menuitemradio"]').allTextContents()).map((t) => t.replace("✓", "").trim()).filter((t) => t !== "Off");
       captionLog.push(`languages: ${languages.join(", ") || "none"}`);
-      for (const [i, label] of languages.slice(0, 2).entries()) {
-        if (i > 0) await openMenu();
+      for (const label of languages.slice(0, 2)) {
+        if (label !== languages[0]) await openMenu();
         await page.locator("[data-caption-menu]").first().getByRole("menuitemradio", { name: label }).click();
         await openMenu();
         await expect(page.locator("[data-caption-menu]").first().getByRole("menuitemradio", { name: label })).toHaveAttribute("aria-checked", "true");
