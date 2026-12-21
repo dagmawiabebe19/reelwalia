@@ -52,6 +52,17 @@ export const BULK_CONCURRENCY = Math.max(
 const MAX_JOB_ATTEMPTS = 2;
 const FALLBACK_EPISODE_SECONDS = 113;
 
+const MIN_ADMIN_SWEEP_INTERVAL_MS = 60_000;
+let lastAdminSweepAt = 0;
+
+/** Admin page loads and polls share one sweep at most every 60s per server instance. */
+export function scheduleSweepThrottled(nowMs = Date.now()): boolean {
+  if (nowMs - lastAdminSweepAt < MIN_ADMIN_SWEEP_INTERVAL_MS) return false;
+  lastAdminSweepAt = nowMs;
+  scheduleCaptionWork(sweepCaptionJobs());
+  return true;
+}
+
 function backoffMs(attempts: number): number {
   return Math.min(30 * 60 * 1000, 60 * 1000 * 2 ** Math.max(0, attempts - 1));
 }
@@ -615,7 +626,9 @@ export async function buildBulkRunSummary(params: {
   let publishedWithSuggestions = 0;
   let failed = 0;
   let totalFalCostUsd = 0;
+  let totalAiCostUsd = 0;
   const reasonCounts = new Map<string, number>();
+  const runStartMs = Date.parse(params.createdAt);
 
   for (const ep of episodes ?? []) {
     if (!scopedEpisodeIds.has(ep.id)) continue;
@@ -633,6 +646,12 @@ export async function buildBulkRunSummary(params: {
       durationSeconds: ep.duration_seconds,
     });
     totalFalCostUsd += progress.falCostUsd;
+    for (const event of job?.transcript?.ai_usage_events ?? []) {
+      if (event.provider !== "anthropic") continue;
+      const at = Date.parse(event.created_at);
+      if (Number.isFinite(runStartMs) && Number.isFinite(at) && at < runStartMs) continue;
+      totalAiCostUsd += Number(event.cost_usd) || 0;
+    }
 
     if (progress.allAvailableLanguagesPublished) {
       published += 1;
@@ -671,6 +690,7 @@ export async function buildBulkRunSummary(params: {
     failedReasons,
     totalDurationSeconds,
     totalFalCostUsd: Math.round(totalFalCostUsd * 100) / 100,
+    totalAiCostUsd: Math.round(totalAiCostUsd * 100) / 100,
     completedAt: params.updatedAt,
   };
 }

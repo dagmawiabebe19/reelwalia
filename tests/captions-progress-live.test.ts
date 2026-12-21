@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { buildFixtureDashboard } from "@/app/dev/captions-fixture/fixture-data";
 import {
   LIVE_POLL_INTERVAL_MS,
   buildEpisodeProgress,
+  captionStartDisabledReason,
   computeStepAveragesMs,
+  formatEtaShort,
+  isBulkRunStale,
+  liveElapsedAndEta,
+  realtimeIsFresh,
   shouldPollLiveUpdates,
   summarizeOverallProgress,
 } from "@/lib/captions/auto/progress";
@@ -318,5 +324,91 @@ describe("Published count, yellow suggestions chip, and live update polling", ()
         forceCaptions: readForceCaptionsParam("?captions=am"),
       })
     ).toBe("am");
+  });
+});
+
+describe("Start button, live clock, and realtime fallback", () => {
+  const nowMs = Date.parse("2026-12-21T10:00:00Z");
+  const base = {
+    loading: false,
+    schemaUnavailable: false,
+    spendBlockedReason: null,
+    busyAction: null,
+    eligibleCount: 5,
+    nowMs,
+  };
+
+  it("is never blocked by a finished or stuck bulk run, and always explains a block", () => {
+    expect(captionStartDisabledReason({ ...base, bulk: { status: "completed" } })).toBeNull();
+    expect(captionStartDisabledReason({ ...base, bulk: { status: "cancelled" } })).toBeNull();
+
+    const stuck = { status: "running", updatedAt: new Date(nowMs - 11 * 60_000).toISOString(), remaining: 3 };
+    expect(isBulkRunStale(stuck, nowMs)).toBe(true);
+    expect(captionStartDisabledReason({ ...base, bulk: stuck })).toBeNull();
+
+    const active = { status: "running", updatedAt: new Date(nowMs - 20_000).toISOString(), remaining: 3 };
+    expect(captionStartDisabledReason({ ...base, bulk: active })).toMatch(/3 episodes still queued/);
+
+    expect(captionStartDisabledReason({ ...base, bulk: null, eligibleCount: 0 })).toMatch(/Nothing to do/);
+    expect(captionStartDisabledReason({ ...base, bulk: null, spendBlockedReason: "Budget reached" })).toBe(
+      "Budget reached"
+    );
+  });
+
+  it("keeps elapsed time and time left moving between data updates", () => {
+    const snapshot = { isActive: true, elapsedSeconds: 30, etaSeconds: 20 };
+    expect(liveElapsedAndEta(snapshot, nowMs - 5_000, nowMs)).toEqual({ elapsedSeconds: 35, etaSeconds: 15 });
+    expect(liveElapsedAndEta(snapshot, nowMs - 60_000, nowMs).etaSeconds).toBe(0);
+    expect(formatEtaShort(0)).toBe("finishing up");
+    expect(formatEtaShort(95)).toBe("~1m 35s left");
+    const done = { isActive: false, elapsedSeconds: 52, etaSeconds: null };
+    expect(liveElapsedAndEta(done, nowMs - 5_000, nowMs)).toEqual({ elapsedSeconds: 52, etaSeconds: null });
+  });
+
+  it("falls back to polling when realtime goes quiet", () => {
+    expect(realtimeIsFresh(nowMs - 5_000, nowMs)).toBe(true);
+    expect(realtimeIsFresh(nowMs - 20_000, nowMs)).toBe(false);
+    expect(realtimeIsFresh(null, nowMs)).toBe(false);
+    expect(
+      shouldPollLiveUpdates({
+        workingCount: 2,
+        bulkStatus: "running",
+        realtimeConnected: realtimeIsFresh(nowMs - 20_000, nowMs),
+      })
+    ).toBe(true);
+  });
+});
+
+describe("mocked Captions page fixture", () => {
+  const start = Date.parse("2026-12-21T10:00:00Z");
+  const labelFor = (seconds: number, id: string) =>
+    buildFixtureDashboard({ startMs: start, nowMs: start + seconds * 1000, filter: "all" }).rows.find(
+      (row) => row.id === id
+    )!.status.progress.stepLabel;
+
+  it("walks an episode through every step in words", () => {
+    expect(labelFor(2, "love-1")).toBe("Preparing video");
+    expect(labelFor(10, "love-1")).toBe("Transcribing");
+    expect(labelFor(18, "love-1")).toBe("Translating (ES: working · AM: working · SW: queued)");
+    expect(labelFor(25, "love-1")).toBe("Translating (ES: done · AM: working · SW: working)");
+    expect(labelFor(36, "love-1")).toBe("Checking");
+    expect(labelFor(45, "love-1")).toBe("Published");
+    expect(labelFor(8, "flying-2")).toBe("Cleaning audio");
+  });
+
+  it("reports overall counts, time left, spend vs budget, and a finished summary with failures", () => {
+    const live = buildFixtureDashboard({ startMs: start, nowMs: start + 10_000, filter: "all" });
+    expect(live.progress.working).toBe(3);
+    expect(live.progress.failed).toBe(2);
+    expect(live.progress.etaSeconds).toBeGreaterThan(0);
+    expect(live.spend.todayUsd).toBeLessThan(live.spend.dailyBudgetUsd);
+    expect(live.bulk.status).toBe("running");
+
+    const done = buildFixtureDashboard({ startMs: start, nowMs: start + 70_000, filter: "all" });
+    expect(done.progress.working).toBe(0);
+    expect(done.bulk.status).toBe("completed");
+    expect(done.bulk.summary?.failed).toBe(2);
+    expect(done.bulk.summary?.failedReasons.length).toBe(2);
+    expect(done.estimate.episodeCount).toBeGreaterThan(0);
   });
 });

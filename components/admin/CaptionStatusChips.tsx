@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import {
   LIVE_POLL_INTERVAL_MS,
   formatDurationCompact,
-  formatEtaPhrase,
+  formatEtaShort,
+  liveElapsedAndEta,
   type ChipVisualState,
   type EpisodeProgressSnapshot,
 } from "@/lib/captions/auto/progress";
@@ -91,11 +92,16 @@ export function CaptionStatusChips({
   status: controlledStatus,
   hasRealVideo = true,
   onChanged,
+  fetchedAtMs,
+  nowMs,
 }: {
   episodeId: string;
   status?: ClientCaptionStatus | null;
   hasRealVideo?: boolean;
   onChanged?: () => void;
+  /** When the status snapshot was fetched; with nowMs, keeps elapsed/ETA ticking between updates. */
+  fetchedAtMs?: number | null;
+  nowMs?: number;
 }) {
   const [fetched, setFetched] = useState<ClientCaptionStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,6 +151,10 @@ export function CaptionStatusChips({
   if (!effective) return null;
 
   const progress = effective.progress;
+  const timing = progress
+    ? liveElapsedAndEta(progress, fetchedAtMs, nowMs ?? Date.now())
+    : { elapsedSeconds: null, etaSeconds: null };
+  const etaText = formatEtaShort(timing.etaSeconds);
   const activeLang = pinnedLang ?? hoveredLang;
   const activeChip = activeLang && progress ? progress.chips[activeLang] : null;
   const activeWarnings = activeChip ? warningCaptionIssues(activeChip.issues) : [];
@@ -185,11 +195,11 @@ export function CaptionStatusChips({
             <span className="font-medium text-zinc-200" data-testid="episode-step-label">
               {progress.stepLabel}
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] tabular-nums text-zinc-400" data-testid="episode-timing">
               {progress.isActive ? (
                 <>
-                  Elapsed {formatDurationCompact(progress.elapsedSeconds)}
-                  {progress.etaSeconds != null && ` · ${formatEtaPhrase(progress.etaSeconds)}`}
+                  Elapsed {formatDurationCompact(timing.elapsedSeconds)}
+                  {etaText && ` · ${etaText}`}
                 </>
               ) : progress.step === "published" || progress.step === "no_dialogue" ? (
                 progress.elapsedSeconds != null && progress.elapsedSeconds > 0 ? (
@@ -210,7 +220,9 @@ export function CaptionStatusChips({
             aria-valuenow={progress.percent}
           >
             <div
-              className={`h-full transition-all duration-300 ${stepBarColor(progress.step)}`}
+              className={`h-full transition-all duration-500 ${stepBarColor(progress.step)} ${
+                progress.isActive ? "animate-pulse" : ""
+              }`}
               style={{ width: `${Math.max(progress.step === "not_started" ? 0 : 4, progress.percent)}%` }}
             />
           </div>

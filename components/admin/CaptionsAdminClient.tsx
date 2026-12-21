@@ -9,7 +9,11 @@ import {
 } from "@/components/admin/CaptionStatusChips";
 import {
   LIVE_POLL_INTERVAL_MS,
+  captionStartDisabledReason,
   formatDurationCompact,
+  formatEtaShort,
+  isBulkRunStale,
+  realtimeIsFresh,
   shouldPollLiveUpdates,
   type BulkRunSummary,
   type OverallCaptionProgress,
@@ -69,7 +73,7 @@ interface EpisodeOption {
   hasRealVideo: boolean;
 }
 
-export function CaptionsAdminClient() {
+export function CaptionsAdminClient({ disableRealtime = false }: { disableRealtime?: boolean } = {}) {
   const [filter, setFilter] = useState<Filter>("all");
   const [rows, setRows] = useState<CaptionRow[]>([]);
   const [episodeOptions, setEpisodeOptions] = useState<EpisodeOption[]>([]);
@@ -101,8 +105,10 @@ export function CaptionsAdminClient() {
   const [testEpisodeId, setTestEpisodeId] = useState("");
   const [rebuildSeriesId, setRebuildSeriesId] = useState("");
   const [rebuildLanguage, setRebuildLanguage] = useState("am");
-  const [realtimeReceiving, setRealtimeReceiving] = useState(false);
+  const [lastRealtimeAt, setLastRealtimeAt] = useState<number | null>(null);
   const [watchWindowUntil, setWatchWindowUntil] = useState<number>(0);
+  const [fetchedAtMs, setFetchedAtMs] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const filterRef = useRef(filter);
   filterRef.current = filter;
@@ -122,6 +128,7 @@ export function CaptionsAdminClient() {
       setProgress(data.progress ?? null);
       setBulk(data.bulk ?? null);
       setSpend(data.spend ?? null);
+      setFetchedAtMs(Date.now());
       setError(null);
 
       const options = (data.allEpisodes ?? data.rows ?? []) as EpisodeOption[];
@@ -141,40 +148,46 @@ export function CaptionsAdminClient() {
 
   // Subscribe to Supabase Realtime if events are available; fall back to 3s polling while work is active.
   useEffect(() => {
+    if (disableRealtime) return;
     let supabase: ReturnType<typeof createClient> | null = null;
     try {
       supabase = createClient();
     } catch {
       return;
     }
+    const onChange = () => {
+      setLastRealtimeAt(Date.now());
+      void load(filterRef.current);
+    };
     const channel = supabase
       .channel("admin-captions-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "caption_jobs" }, () => {
-        setRealtimeReceiving(true);
-        void load(filterRef.current);
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "caption_tracks" }, () => {
-        setRealtimeReceiving(true);
-        void load(filterRef.current);
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "caption_bulk_runs" }, () => {
-        setRealtimeReceiving(true);
-        void load(filterRef.current);
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "caption_jobs" }, onChange)
+      .on("postgres_changes", { event: "*", schema: "public", table: "caption_tracks" }, onChange)
+      .on("postgres_changes", { event: "*", schema: "public", table: "caption_bulk_runs" }, onChange)
       .subscribe();
 
     return () => {
       void supabase?.removeChannel(channel);
     };
-  }, [load]);
+  }, [disableRealtime, load]);
 
-  const recentlyTriggered = watchWindowUntil > Date.now();
+  const realtimeReceiving = realtimeIsFresh(lastRealtimeAt, nowMs);
+  const recentlyTriggered = watchWindowUntil > nowMs;
+  const bulkStale = isBulkRunStale(bulk, nowMs);
+  const anyWork = (progress?.working ?? 0) > 0 || (bulk?.status === "running" && !bulkStale);
   const isPollingActive =
     shouldPollLiveUpdates({
       workingCount: (progress?.working ?? 0) + (recentlyTriggered ? 1 : 0),
-      bulkStatus: bulk?.status,
+      bulkStatus: bulkStale ? "stale" : bulk?.status,
       realtimeConnected: realtimeReceiving,
     });
+
+  // 1s clock so elapsed time and time left keep moving between data updates.
+  useEffect(() => {
+    if (!anyWork && !recentlyTriggered) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [anyWork, recentlyTriggered]);
 
   useEffect(() => {
     if (!isPollingActive) return;
@@ -196,29 +209,27 @@ export function CaptionsAdminClient() {
       ? `Daily caption AI budget ($${(spend?.dailyBudgetUsd ?? 5).toFixed(2)}) reached ($${(spend?.todayUsd ?? 0).toFixed(2)} spent today) — caption work is paused.`
       : null;
 
-  const startDisabledReason = useMemo(() => {
-    if (loadingInitial) return "Loading current episode status…";
-    if (schemaUnavailable) return "Automatic captions require migration 038.";
-    if (spendBlockedReason) return spendBlockedReason;
-    if (busy) return `Waiting for "${busyAction}" to start…`;
-    if (runActive) return "A bulk run is currently running — click Cancel first to stop it.";
-    if ((estimate?.episodeCount ?? 0) === 0) {
-      return "All eligible episodes with dialogue already have published captions.";
-    }
-    return null;
-  }, [loadingInitial, schemaUnavailable, spendBlockedReason, busy, busyAction, runActive, estimate?.episodeCount]);
+  const startDisabledReason = captionStartDisabledReason({
+    loading: loadingInitial,
+    schemaUnavailable,
+    spendBlockedReason,
+    busyAction,
+    bulk,
+    eligibleCount: estimate?.episodeCount ?? 0,
+    nowMs,
+  });
 
   const retryFailedDisabledReason = useMemo(() => {
     if (loadingInitial) return "Loading current episode status…";
     if (schemaUnavailable) return "Automatic captions require migration 038.";
     if (spendBlockedReason) return spendBlockedReason;
     if (busy) return `Waiting for "${busyAction}"…`;
-    if (runActive) return "A bulk run is already running.";
+    if (runActive && !bulkStale) return "A bulk run is in progress. Cancel it first, or wait for it to finish.";
     if ((progress?.failed ?? 0) === 0 && (estimate?.failedCount ?? 0) === 0) {
       return "There are no failed episodes to retry.";
     }
     return null;
-  }, [loadingInitial, schemaUnavailable, spendBlockedReason, busy, busyAction, runActive, progress?.failed, estimate?.failedCount]);
+  }, [loadingInitial, schemaUnavailable, spendBlockedReason, busy, busyAction, runActive, bulkStale, progress?.failed, estimate?.failedCount]);
 
   const testOneDisabledReason = useMemo(() => {
     if (loadingInitial) return "Loading episodes…";
@@ -284,6 +295,22 @@ export function CaptionsAdminClient() {
   };
 
   const totalEpisodes = progress?.totalEpisodes ?? 0;
+  const segment = (count: number) => (totalEpisodes > 0 ? (count / totalEpisodes) * 100 : 0);
+  const overallEtaSeconds =
+    progress?.etaSeconds != null && fetchedAtMs
+      ? Math.max(0, progress.etaSeconds - Math.round((nowMs - fetchedAtMs) / 1000))
+      : progress?.etaSeconds ?? null;
+  const overallEtaText = (progress?.working ?? 0) > 0 ? formatEtaShort(overallEtaSeconds) : null;
+  const spendSoFarUsd = spend?.todayUsd ?? 0;
+  const budgetUsd = spend?.dailyBudgetUsd ?? 5;
+  const spendPercent = budgetUsd > 0 ? Math.min(100, (spendSoFarUsd / budgetUsd) * 100) : 100;
+  const visibleDisabledReasons = [
+    startDisabledReason ? `Start: ${startDisabledReason}` : null,
+    retryFailedDisabledReason ? `Retry all failed: ${retryFailedDisabledReason}` : null,
+    testOneDisabledReason ? `Test one episode: ${testOneDisabledReason}` : null,
+    resumeDisabledReason ? `Resume: ${resumeDisabledReason}` : null,
+    cancelDisabledReason ? `Cancel: ${cancelDisabledReason}` : null,
+  ].filter((item): item is string => Boolean(item));
 
   return (
     <div className="space-y-6">
@@ -369,19 +396,82 @@ export function CaptionsAdminClient() {
           </div>
         )}
 
-        {/* Single Overall Progress Bar */}
-        <div className="space-y-1.5">
+        {/* Single Overall Progress Bar: green published, blue working, red failed */}
+        <div className="space-y-2" data-testid="overall-progress-bar">
           <div
-            className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]"
+            className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.08]"
             role="progressbar"
+            aria-label="Episodes published"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress?.percent ?? 0}
           >
             <div
               className="h-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${progress?.percent ?? 0}%` }}
+              style={{ width: `${segment(progress?.published ?? 0)}%` }}
             />
+            <div
+              className="h-full animate-pulse bg-sky-400 transition-all duration-500"
+              style={{ width: `${segment(progress?.working ?? 0)}%` }}
+            />
+            <div
+              className="h-full bg-red-500/80 transition-all duration-500"
+              style={{ width: `${segment(progress?.failed ?? 0)}%` }}
+            />
+          </div>
+
+          <div
+            className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5"
+            data-testid="overall-progress-stats"
+          >
+            <div className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
+              <p className="text-[11px] text-zinc-400">Published</p>
+              <p className="font-semibold text-emerald-300">
+                {progress?.published ?? 0}
+                <span className="font-normal text-zinc-500"> / {totalEpisodes}</span>
+              </p>
+            </div>
+            <div className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
+              <p className="text-[11px] text-zinc-400">Working</p>
+              <p className="font-semibold text-sky-300">{progress?.working ?? 0}</p>
+            </div>
+            <div className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
+              <p className="text-[11px] text-zinc-400">Failed</p>
+              <p className="font-semibold text-red-300">{progress?.failed ?? 0}</p>
+            </div>
+            <div className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
+              <p className="text-[11px] text-zinc-400">Time left</p>
+              <p className="font-semibold tabular-nums text-white" data-testid="overall-time-left">
+                {overallEtaText ?? ((progress?.working ?? 0) > 0 ? "estimating…" : "—")}
+              </p>
+            </div>
+            <div
+              className="col-span-2 rounded-md border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5 sm:col-span-1"
+              data-testid="overall-spend-vs-budget"
+              title={
+                spend
+                  ? `Anthropic $${spend.todayAnthropicUsd.toFixed(3)} + fal $${spend.todayFalUsd.toFixed(3)} today (UTC)`
+                  : undefined
+              }
+            >
+              <p className="text-[11px] text-zinc-400">AI spend today vs budget</p>
+              <p
+                className={`font-semibold tabular-nums ${
+                  spend?.budgetReached ? "text-red-300" : spendPercent >= 80 ? "text-amber-300" : "text-white"
+                }`}
+              >
+                ${spendSoFarUsd.toFixed(2)}
+                <span className="font-normal text-zinc-500"> / ${budgetUsd.toFixed(2)}</span>
+              </p>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                <div
+                  className={`h-full ${
+                    spend?.budgetReached ? "bg-red-500" : spendPercent >= 80 ? "bg-amber-400" : "bg-emerald-500"
+                  }`}
+                  style={{ width: `${spendPercent}%` }}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
@@ -543,19 +633,24 @@ export function CaptionsAdminClient() {
             </button>
           </div>
 
-          {/* Explicit disabled reasons visible without needing hover */}
-          <p className="text-[11px] text-zinc-500" data-testid="disabled-reasons-note">
-            {[
-              startDisabledReason ? `Start disabled: ${startDisabledReason}` : null,
-              retryFailedDisabledReason && (progress?.failed ?? 0) === 0
-                ? `Retry all failed disabled: ${retryFailedDisabledReason}`
-                : null,
-              resumeDisabledReason ? `Resume disabled: ${resumeDisabledReason}` : null,
-              cancelDisabledReason ? `Cancel disabled: ${cancelDisabledReason}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          {/* Every disabled button's reason, visible without hovering */}
+          {visibleDisabledReasons.length > 0 && (
+            <ul
+              className="space-y-0.5 text-[11px] text-zinc-500"
+              data-testid="disabled-reasons-note"
+            >
+              {visibleDisabledReasons.map((reason) => (
+                <li key={reason}>
+                  <span className="text-zinc-400">Disabled —</span> {reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          {bulkStale && (
+            <p className="text-[11px] text-amber-300" data-testid="stale-run-note">
+              The last bulk run stopped making progress over 10 minutes ago. Start will replace it.
+            </p>
+          )}
         </div>
 
         {/* Rebuild Translations Row */}
@@ -654,7 +749,16 @@ export function CaptionsAdminClient() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-semibold text-white">
-                Last bulk run summary ({bulk.status})
+                {bulk.status === "completed"
+                  ? "Bulk run finished"
+                  : bulk.status === "paused"
+                    ? "Bulk run paused"
+                    : "Bulk run cancelled"}
+                {bulk.summary.completedAt && (
+                  <span className="ml-2 text-xs font-normal text-zinc-500">
+                    {new Date(bulk.summary.completedAt).toLocaleString()}
+                  </span>
+                )}
               </p>
               {bulk.pauseReason && (
                 <p className="mt-0.5 text-xs text-amber-300">
@@ -702,12 +806,21 @@ export function CaptionsAdminClient() {
               </p>
             </div>
             <div className="rounded-md border border-white/[0.07] bg-white/[0.02] p-2.5">
-              <p className="text-[11px] text-zinc-400">Total fal cost</p>
+              <p className="text-[11px] text-zinc-400">Total cost</p>
               <p className="mt-0.5 text-lg font-semibold text-white">
-                ${bulk.summary.totalFalCostUsd.toFixed(2)}
+                ${(bulk.summary.totalFalCostUsd + (bulk.summary.totalAiCostUsd ?? 0)).toFixed(2)}
+              </p>
+              <p className="text-[10px] text-zinc-500">
+                fal ${bulk.summary.totalFalCostUsd.toFixed(2)} · AI $
+                {(bulk.summary.totalAiCostUsd ?? 0).toFixed(2)}
               </p>
             </div>
           </div>
+          {retryFailedDisabledReason && bulk.summary.failed > 0 && (
+            <p className="text-[11px] text-zinc-500">
+              Retry all failed is disabled: {retryFailedDisabledReason}
+            </p>
+          )}
 
           {bulk.summary.failedReasons.length > 0 && (
             <div className="rounded-md border border-red-500/20 bg-red-500/[0.05] px-3 py-2 text-xs">
@@ -792,6 +905,8 @@ export function CaptionsAdminClient() {
                 episodeId={row.id}
                 status={row.status}
                 hasRealVideo={row.hasRealVideo}
+                fetchedAtMs={fetchedAtMs}
+                nowMs={nowMs}
                 onChanged={() => {
                   setWatchWindowUntil(Date.now() + 45_000);
                   void load(filterRef.current);

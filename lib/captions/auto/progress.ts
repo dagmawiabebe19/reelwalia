@@ -650,7 +650,73 @@ export interface BulkRunSummary {
   failedReasons: Array<{ reason: string; count: number }>;
   totalDurationSeconds: number;
   totalFalCostUsd: number;
+  totalAiCostUsd?: number;
   completedAt: string | null;
+}
+
+/** A "running" bulk run with no update for this long is treated as stuck and never blocks Start. */
+export const BULK_RUN_STALE_MS = 10 * 60 * 1000;
+/** Realtime counts as connected only while events keep arriving; otherwise polling resumes. */
+export const REALTIME_FRESH_MS = 15_000;
+
+export function isBulkRunStale(
+  bulk: { status?: string | null; updatedAt?: string | null } | null | undefined,
+  nowMs = Date.now()
+): boolean {
+  if (bulk?.status !== "running") return false;
+  const updated = bulk.updatedAt ? Date.parse(bulk.updatedAt) : NaN;
+  return !Number.isFinite(updated) || nowMs - updated >= BULK_RUN_STALE_MS;
+}
+
+export function captionStartDisabledReason(params: {
+  loading: boolean;
+  schemaUnavailable: boolean;
+  spendBlockedReason: string | null;
+  busyAction: string | null;
+  bulk: { status?: string | null; updatedAt?: string | null; remaining?: number } | null | undefined;
+  eligibleCount: number;
+  nowMs?: number;
+}): string | null {
+  if (params.loading) return "Loading current episode status…";
+  if (params.schemaUnavailable) return "Automatic captions require migration 038.";
+  if (params.spendBlockedReason) return params.spendBlockedReason;
+  if (params.busyAction) return `Waiting for "${params.busyAction}" to start…`;
+  if (params.bulk?.status === "running" && !isBulkRunStale(params.bulk, params.nowMs)) {
+    const queued = params.bulk.remaining ?? 0;
+    return queued > 0
+      ? `A bulk run is in progress (${queued} episode${queued === 1 ? "" : "s"} still queued). Cancel it to start over.`
+      : "A bulk run is finishing its last episodes. Cancel it to start over, or wait a moment.";
+  }
+  if (params.eligibleCount === 0) {
+    return "Nothing to do: every episode with video and dialogue already has all 4 languages published.";
+  }
+  return null;
+}
+
+export function realtimeIsFresh(lastEventAtMs: number | null | undefined, nowMs = Date.now()): boolean {
+  return typeof lastEventAtMs === "number" && nowMs - lastEventAtMs < REALTIME_FRESH_MS;
+}
+
+/** Advance server-computed elapsed/ETA by the time since the snapshot was fetched. */
+export function liveElapsedAndEta(
+  progress: Pick<EpisodeProgressSnapshot, "isActive" | "elapsedSeconds" | "etaSeconds">,
+  fetchedAtMs: number | null | undefined,
+  nowMs = Date.now()
+): { elapsedSeconds: number | null; etaSeconds: number | null } {
+  if (!progress.isActive || !fetchedAtMs) {
+    return { elapsedSeconds: progress.elapsedSeconds, etaSeconds: progress.etaSeconds };
+  }
+  const drift = Math.max(0, Math.round((nowMs - fetchedAtMs) / 1000));
+  return {
+    elapsedSeconds: progress.elapsedSeconds == null ? null : progress.elapsedSeconds + drift,
+    etaSeconds: progress.etaSeconds == null ? null : Math.max(0, progress.etaSeconds - drift),
+  };
+}
+
+export function formatEtaShort(seconds: number | null | undefined): string | null {
+  if (seconds == null || !Number.isFinite(seconds)) return null;
+  if (seconds <= 0) return "finishing up";
+  return `~${formatDurationCompact(seconds)} left`;
 }
 
 export function shouldPollLiveUpdates(params: {
