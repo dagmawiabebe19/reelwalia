@@ -15,6 +15,7 @@ import { ViewCount } from "@/components/ui/ViewCount";
 import { EpisodePicker } from "@/components/watch/EpisodePicker";
 import { MobileVerticalFeed } from "@/components/watch/MobileVerticalFeed";
 import { ViewportOnly } from "@/components/watch/ViewportOnly";
+import { EpisodeUnavailable } from "@/components/watch/EpisodeUnavailable";
 import { WatchPaywall } from "@/components/watch/WatchPaywall";
 import { WatchPostCheckout } from "@/components/watch/WatchPostCheckout";
 import { WatchSeriesInfo } from "@/components/watch/WatchSeriesInfo";
@@ -384,6 +385,14 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                     />
                   </div>
                 </>
+              ) : unlocked ? (
+                <EpisodeUnavailable
+                  seriesTitle={series.title}
+                  episodeNumber={episode.episode_number}
+                  posterUrl={episode.thumbnail_url}
+                  nextHref={nextEpisode ? `/watch/${nextEpisode.id}` : null}
+                  className="aspect-video rounded-xl"
+                />
               ) : (
                 <WatchPaywall
                   episodeId={episode.id}
@@ -490,6 +499,14 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                   />
                   </ViewportOnly>
                 </>
+              ) : unlocked ? (
+                <EpisodeUnavailable
+                  seriesTitle={series.title}
+                  episodeNumber={episode.episode_number}
+                  posterUrl={episode.thumbnail_url}
+                  nextHref={nextEpisode ? `/watch/${nextEpisode.id}` : null}
+                  className="aspect-[9/16] max-w-md rounded-xl"
+                />
               ) : (
                 <WatchPaywall
                   episodeId={episode.id}

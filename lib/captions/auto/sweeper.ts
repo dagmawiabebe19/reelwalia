@@ -13,6 +13,7 @@ import { isUnverifiedNoDialogue } from "@/lib/captions/auto/transcript";
 import type { CaptionJobRow, CaptionTranscript } from "@/lib/captions/auto/types";
 import { getVideoStatus } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PLACEHOLDER_VIDEO_REASON, isPlaceholderBunnyId } from "@/lib/video/missing-video";
 
 const STUCK_MS = 15 * 60 * 1000;
 const MAX_JOB_ATTEMPTS = 3;
@@ -175,26 +176,43 @@ export async function sweepCaptionJobs(): Promise<{
   return { checked: data?.length ?? 0, recovered, schemaReady: true };
 }
 
+export interface SkippedCaptionEpisode {
+  episodeId: string;
+  seriesTitle: string;
+  episodeNumber: number;
+  reason: string;
+}
+
 export async function estimateBulkCaptionCost(): Promise<{
   episodeCount: number;
   totalMinutes: number;
   estimatedUsd: number;
   schemaReady: boolean;
+  skipped: SkippedCaptionEpisode[];
 }> {
   const admin = createAdminClient();
   const ready = await admin.from("caption_jobs").select("id").limit(1);
   if (ready.error && isMissingCaptionSchema(ready.error)) {
-    return { episodeCount: 0, totalMinutes: 0, estimatedUsd: 0, schemaReady: false };
+    return { episodeCount: 0, totalMinutes: 0, estimatedUsd: 0, schemaReady: false, skipped: [] };
   }
 
   const { data: episodes } = await admin
     .from("episodes")
-    .select("id, duration_seconds, bunny_video_id")
-    .not("bunny_video_id", "is", null);
+    .select("id, episode_number, duration_seconds, bunny_video_id, series:series_id(title)");
 
   const pending = [];
+  const skipped: SkippedCaptionEpisode[] = [];
   for (const episode of episodes ?? []) {
-    if (!episode.bunny_video_id || String(episode.bunny_video_id).startsWith("demo-")) continue;
+    if (!episode.bunny_video_id || isPlaceholderBunnyId(episode.bunny_video_id)) {
+      const series = (Array.isArray(episode.series) ? episode.series[0] : episode.series) as { title?: string } | null;
+      skipped.push({
+        episodeId: episode.id,
+        seriesTitle: series?.title ?? "Unknown series",
+        episodeNumber: episode.episode_number,
+        reason: PLACEHOLDER_VIDEO_REASON,
+      });
+      continue;
+    }
     const { data: job } = await admin
       .from("caption_jobs")
       .select("status, video_version, error, transcript, updated_at")
@@ -228,15 +246,21 @@ export async function estimateBulkCaptionCost(): Promise<{
   // at about $0.10/min, then scribe v2 at $0.008/min plus 30% for keyterms.
   // Translation is billed separately.
   const estimatedUsd = Math.round(totalMinutes * (0.1 + 0.008 * 1.3) * 100) / 100;
+  skipped.sort((a, b) => a.seriesTitle.localeCompare(b.seriesTitle) || a.episodeNumber - b.episodeNumber);
   return {
     episodeCount: pending.length,
     totalMinutes,
     estimatedUsd,
     schemaReady: true,
+    skipped,
   };
 }
 
-export async function startBulkCaptionRun(): Promise<{ id: string; episodeCount: number }> {
+export async function startBulkCaptionRun(): Promise<{
+  id: string;
+  episodeCount: number;
+  skipped: SkippedCaptionEpisode[];
+}> {
   const admin = createAdminClient();
   const estimate = await estimateBulkCaptionCost();
   const { data: episodes } = await admin
@@ -292,7 +316,7 @@ export async function startBulkCaptionRun(): Promise<{ id: string; episodeCount:
     .single();
   if (error) throw new Error(error.message);
   await advanceBulkRun();
-  return { id: data.id, episodeCount: estimate.episodeCount };
+  return { id: data.id, episodeCount: estimate.episodeCount, skipped: estimate.skipped };
 }
 
 export async function cancelBulkCaptionRun(): Promise<void> {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MediaSourceManager, type SlotRole } from "@/components/player/media-source";
 import { usePlayer } from "@/components/player/PlayerContext";
+import { EpisodeUnavailable } from "@/components/watch/EpisodeUnavailable";
 import type { FitMode, Rect } from "@/lib/player/orientation";
 import type { PlayerEpisode } from "@/lib/player/types";
 
@@ -250,7 +251,15 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
           fetchPriority={role === "current" ? "high" : "low"}
         />
       )}
-      {active && (buffering || !ready) && !failed && (
+      {episode?.unavailable && (
+        <EpisodeUnavailable
+          seriesTitle={player.data.series.title}
+          episodeNumber={episode.number}
+          posterUrl={poster}
+          className="absolute inset-0 z-[4] h-full"
+        />
+      )}
+      {active && (buffering || !ready) && !failed && !episode?.unavailable && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/25 border-t-white/90" aria-label="Loading video" />
         </div>

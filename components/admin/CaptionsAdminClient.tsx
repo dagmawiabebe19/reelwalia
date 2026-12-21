@@ -22,6 +22,7 @@ export function CaptionsAdminClient() {
     totalMinutes: number;
     estimatedUsd: number;
     schemaReady: boolean;
+    skipped?: Array<{ episodeId: string; seriesTitle: string; episodeNumber: number; reason: string }>;
   } | null>(null);
   const [progress, setProgress] = useState<{
     published: number;
@@ -126,6 +127,26 @@ export function CaptionsAdminClient() {
             {estimate?.episodeCount ?? 0} episodes · {estimate?.totalMinutes ?? 0} minutes · estimated $
             {estimate?.estimatedUsd ?? 0} fal isolation and transcription. Translation is billed separately.
           </p>
+        )}
+        {(estimate?.skipped?.length ?? 0) > 0 && (
+          <details className="mt-2 text-xs text-amber-300">
+            <summary className="cursor-pointer">
+              Skipping {estimate!.skipped!.length} episodes with no video on Bunny
+            </summary>
+            <p className="mt-1 text-amber-200/80">{estimate!.skipped![0].reason}</p>
+            <ul className="mt-1 space-y-0.5 text-amber-200/70">
+              {Object.entries(
+                estimate!.skipped!.reduce<Record<string, number[]>>((groups, item) => {
+                  (groups[item.seriesTitle] ??= []).push(item.episodeNumber);
+                  return groups;
+                }, {})
+              ).map(([title, numbers]) => (
+                <li key={title}>
+                  {title}: episodes {numbers.join(", ")}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
         <p className="mt-2 text-xs text-zinc-400">
           Published {progress?.published ?? 0}, Working {progress?.working ?? 0}, Needs review{" "}

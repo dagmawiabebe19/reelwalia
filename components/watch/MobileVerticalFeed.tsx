@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { VideoPlayer, type CaptionTrack, type NextEpisodeData } from "@/components/VideoPlayer";
+import { EpisodeUnavailable } from "@/components/watch/EpisodeUnavailable";
 import { WatchPaywall } from "@/components/watch/WatchPaywall";
 import { fsLog, isMobileViewport } from "@/lib/landscape-rotate-fullscreen";
 import { markBingeContinuation, watchEpisodeHref } from "@/lib/watch-playback";
@@ -241,6 +242,18 @@ export function MobileVerticalFeed({
   // Desktop / tablet: classic single player
   if (!useFeed) {
     const ep = episodes.find((e) => e.id === initialEpisodeId) ?? episodes[initialIndex];
+    if (ep && !ep.locked && !ep.videoUrl) {
+      const after = episodes[episodes.indexOf(ep) + 1];
+      return (
+        <EpisodeUnavailable
+          seriesTitle={seriesTitle}
+          episodeNumber={ep.episodeNumber}
+          posterUrl={ep.thumbnailUrl}
+          nextHref={after ? `/watch/${after.id}` : null}
+          className="aspect-[9/16] max-w-md rounded-xl"
+        />
+      );
+    }
     if (!ep || ep.locked || !ep.videoUrl) {
       return (
         <WatchPaywall
@@ -313,7 +326,15 @@ export function MobileVerticalFeed({
         ←
       </Link>
 
-      {activeLocked ? (
+      {active && !active.locked && !active.videoUrl ? (
+        <EpisodeUnavailable
+          seriesTitle={seriesTitle}
+          episodeNumber={active.episodeNumber}
+          posterUrl={active.thumbnailUrl}
+          nextHref={episodes[activeIndex + 1] ? `/watch/${episodes[activeIndex + 1].id}` : null}
+          className="absolute inset-0 h-full"
+        />
+      ) : activeLocked ? (
         <div className="absolute inset-0 flex h-full w-full items-center justify-center bg-black px-4">
           <WatchPaywall
             episodeId={active?.id ?? initialEpisodeId}

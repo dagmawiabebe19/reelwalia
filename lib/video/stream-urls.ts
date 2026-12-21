@@ -108,7 +108,7 @@ export async function loadSignedStreamUrls(
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("episodes")
-    .select("id, video_url, duration_seconds")
+    .select("id, video_url, duration_seconds, bunny_video_id")
     .in("id", episodeIds);
   if (error) {
     console.error("[stream] video url lookup failed:", error.message);
@@ -116,6 +116,7 @@ export async function loadSignedStreamUrls(
   }
   for (const row of data ?? []) {
     if (!row.video_url) continue;
+    if (row.bunny_video_id?.startsWith("demo-")) continue;
     result.set(row.id, signStreamUrl(row.video_url, { durationSeconds: row.duration_seconds }).url);
   }
   return result;

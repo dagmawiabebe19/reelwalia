@@ -147,6 +147,7 @@ export async function getNewWatchData(
       progressSeconds: row?.progress_seconds ?? 0,
       completed: Boolean(row?.completed),
       viewCount: getEpisodeDisplayViewCount(ep),
+      unavailable: canWatch && !signedUrls.get(ep.id),
     };
   });
 

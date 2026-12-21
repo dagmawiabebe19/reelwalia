@@ -58,6 +58,21 @@ test("locked episode, then a successful unlock plays in place", async ({ page, c
   }
 });
 
+test("an episode with no video shows Unavailable, never a spinner or second sound", async ({ page }, info) => {
+  test.skip(info.project.name !== "android" && info.project.name !== "desktop", "one phone + desktop");
+  await page.goto(fixture("missing=2&start=1"), { waitUntil: "domcontentloaded" });
+  await waitForPlaying(page, 0.3);
+  if (isPhone(info)) await swipe(page, "up");
+  else await page.keyboard.press("ArrowDown");
+  const current = page.locator('[data-slot-role="current"] [data-episode-unavailable]');
+  await expect(current).toBeVisible();
+  await expect(current).toContainText("Unavailable");
+  await expect(page.locator('[data-slot-role="current"] [aria-label="Loading video"]')).toHaveCount(0);
+  const s = await snapshot(page);
+  expect(s.playing).toBe(0);
+  expect(s.audible).toBe(0);
+});
+
 test("auto-advance into a locked episode stops and shows the paywall", async ({ page }, info) => {
   test.skip(info.project.name !== "android" && info.project.name !== "desktop", "one phone + desktop");
   await page.goto(fixture("lockFrom=2&start=1"), { waitUntil: "domcontentloaded" });

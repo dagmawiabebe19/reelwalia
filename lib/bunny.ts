@@ -97,6 +97,16 @@ export async function createVideo(title: string): Promise<BunnyCreateVideoResult
   return { videoId, uploadUrl };
 }
 
+/** Read-only lookup that returns Bunny's raw answer instead of throwing. */
+export async function getVideoRaw(videoId: string): Promise<{ status: number; body: string }> {
+  const { libraryId, apiKey } = getConfig();
+  const res = await fetch(`${BUNNY_API_BASE}/library/${libraryId}/videos/${videoId}`, {
+    headers: { AccessKey: apiKey },
+    cache: "no-store",
+  });
+  return { status: res.status, body: await res.text() };
+}
+
 export async function getVideoStatus(videoId: string): Promise<BunnyVideoStatus> {
   const { libraryId, apiKey } = getConfig();
 

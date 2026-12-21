@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function PlayerFixturePage({
   searchParams,
 }: {
-  searchParams: { v?: string; h?: string; lockFrom?: string; start?: string; subscribed?: string };
+  searchParams: { v?: string; h?: string; lockFrom?: string; start?: string; subscribed?: string; missing?: string };
 }) {
   const host = headers().get("host") ?? "";
   if (process.env.PLAYER_TEST_FIXTURES !== "1" || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) notFound();
@@ -37,13 +37,15 @@ export default async function PlayerFixturePage({
 
   const episodes: PlayerEpisode[] = mixed.map((ep, i) => {
     const locked = lockFrom > 0 && i + 1 >= lockFrom && !unlocked;
+    const missing = Number(searchParams.missing ?? 0) === i + 1;
     return {
       ...ep,
       number: i + 1,
       progressSeconds: 0,
       completed: false,
       locked,
-      videoUrl: locked ? null : urls.get(ep.id) ?? ep.videoUrl,
+      videoUrl: locked || missing ? null : urls.get(ep.id) ?? ep.videoUrl,
+      unavailable: !locked && missing,
     };
   });
   const start = Math.min(episodes.length - 1, Math.max(0, Number(searchParams.start ?? 1) - 1));

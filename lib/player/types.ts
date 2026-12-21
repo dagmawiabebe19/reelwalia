@@ -19,6 +19,8 @@ export interface PlayerEpisode {
   progressSeconds: number;
   completed: boolean;
   viewCount: number | null;
+  /** Watchable, but there is no video to stream (e.g. never uploaded to Bunny). */
+  unavailable?: boolean;
 }
 
 export interface PlayerSeries {
