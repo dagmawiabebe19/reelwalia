@@ -15,7 +15,7 @@ import {
 } from "@/lib/captions/auto/cache";
 import { ensureSeriesCastNotes, loadSeriesEpisodeTranscripts } from "@/lib/captions/auto/cast";
 import { glossaryKeyterms, loadSeriesCaptionContext } from "@/lib/captions/auto/context";
-import { buildSourceCues, hasDialogue, wrapCueText } from "@/lib/captions/auto/cues";
+import { buildSourceCues, hasDialogue, repairZeroLengthCues, wrapCueText } from "@/lib/captions/auto/cues";
 import {
   isPermanentCaptionError,
   sanitizeCaptionText,
@@ -46,6 +46,7 @@ import {
   suspectSourceCueIssues,
   validateCaptionTrack,
 } from "@/lib/captions/auto/quality";
+import { planTrackRetranslation } from "@/lib/captions/auto/repair";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import { captionContextForEpisode } from "@/lib/captions/auto/spoiler";
 import { enforceRoyalTitleRules, glossaryWithTitleSuggestions } from "@/lib/captions/auto/titles";
@@ -59,6 +60,7 @@ import {
   applyCueAddress,
   assignCueAddress,
   formatTranslatedCues,
+  isTranslationIncompleteError,
   reviewCaptionTranslation,
   reviewSourceTranscript,
   translateCaptionCues,
@@ -274,12 +276,12 @@ export async function startCaptionJobForEpisode(
           for (const track of existingTracks) {
             if (track.status === "published" || track.manually_edited) continue;
             if (options?.retryFailed) {
+              // Issues are kept so the retry only redoes the lines they name.
               await admin
                 .from("caption_tracks")
                 .update({
                   status: "pending",
                   attempts: 0,
-                  issues: [],
                   updated_at: nowIso(),
                 })
                 .eq("id", track.id);
@@ -1114,11 +1116,13 @@ async function processPendingTracks(job: CaptionJobRow, seriesId: string): Promi
   }
 
   // Prepare shared context and cue speaker/listener map once for all 3 target languages!
-  let sourceCues = job.transcript?.source_cues?.length
-    ? job.transcript.source_cues
-    : job.transcript?.words?.length
-      ? buildSourceCues(job.transcript.words)
-      : [];
+  let sourceCues = repairZeroLengthCues(
+    job.transcript?.source_cues?.length
+      ? job.transcript.source_cues
+      : job.transcript?.words?.length
+        ? buildSourceCues(job.transcript.words)
+        : []
+  );
 
   let safeContextBundle: Awaited<ReturnType<typeof loadEpisodeSafeContext>>;
   try {
@@ -1336,6 +1340,7 @@ async function translateTrack(params: {
       return;
     }
 
+    const plan = planTrackRetranslation(sourceCues, track);
     const raw = await translateCaptionCues({
       target: track.language,
       sourceLanguage: job.source_language || job.transcript?.language_code || "und",
@@ -1347,44 +1352,49 @@ async function translateTrack(params: {
       characters: safe.characters,
       cast,
       address,
-      previousErrors: track.issues,
+      previousErrors: plan.previousErrors,
+      existing: plan.existing,
       jobId: job.id,
       episodeId: job.episode_id,
     });
 
+    // Translate, review, and name/title fixes all run on the source cue IDs. The two-line
+    // split runs once at the very end, so split IDs (c5.1, c5.2) always derive from the
+    // final source IDs and the reviewer never sees or rekeys split parts.
     const parsed = parseTranslationPayload(raw, sourceCues);
-    let cues = formatTranslatedCues(parsed.cues);
+    let cues = parsed.cues;
     let reviewIssues: string[] = [];
-    // At most 1 correction/review pass (using cheaper check model).
-    try {
-      const reviewed = await reviewCaptionTranslation({
-        target: track.language,
-        sourceLanguage: job.source_language || job.transcript?.language_code || "en",
-        sourceCues,
-        translatedCues: cues,
-        transcriptText: job.transcript?.text ?? "",
-        characters: safe.characters,
-        cast,
-        address,
-        jobId: job.id,
-        episodeId: job.episode_id,
-      });
-      cues = formatTranslatedCues(
-        cues.map((cue) => ({
+    // At most 1 correction/review pass (using cheaper check model). Skipped when every line
+    // was reused from an earlier, already-reviewed attempt.
+    if (plan.retranslate.length) {
+      try {
+        const reviewed = await reviewCaptionTranslation({
+          target: track.language,
+          sourceLanguage: job.source_language || job.transcript?.language_code || "en",
+          sourceCues,
+          translatedCues: cues,
+          transcriptText: job.transcript?.text ?? "",
+          characters: safe.characters,
+          cast,
+          address,
+          jobId: job.id,
+          episodeId: job.episode_id,
+        });
+        cues = cues.map((cue) => ({
           ...cue,
           text:
             typeof reviewed.cues[cue.id] === "string" && reviewed.cues[cue.id].trim()
               ? reviewed.cues[cue.id]
               : cue.text,
-        }))
-      );
-      reviewIssues = reviewed.issues;
-    } catch (error) {
-      if (isCaptionsPausedError(error)) throw error;
-      const reason = sanitizeCaptionText(
-        error instanceof Error ? error.message : "Translation review failed"
-      );
-      reviewIssues = [`c1: Review check note (${reason})`];
+        }));
+        reviewIssues = reviewed.issues;
+      } catch (error) {
+        if (isCaptionsPausedError(error)) throw error;
+        const reason = sanitizeCaptionText(
+          error instanceof Error ? error.message : "Translation review failed"
+        );
+        reviewIssues = [`c1: Review check note (${reason})`];
+      }
     }
 
     cues = correctCueNames({
@@ -1405,6 +1415,11 @@ async function translateTrack(params: {
       address,
     });
     cues = formatTranslatedCues(royalAdjusted.cues);
+
+    if (!(await sourceCuesStillCurrent(job.id, sourceCues))) {
+      await requeueTrackForChangedSource(admin, track.id, attempts);
+      return;
+    }
 
     const complete = trackCuesAreComplete(sourceCues, cues);
     const issues = Array.from(
@@ -1472,6 +1487,17 @@ async function translateTrack(params: {
       "published"
     );
   } catch (error) {
+    const partial = isTranslationIncompleteError(error)
+      ? error.partial
+      : ((error as { partial?: Record<string, string> } | null)?.partial ?? null);
+    // Keep any lines that did translate so the next attempt only fills the gaps.
+    const partialCues =
+      partial && Object.keys(partial).length && !trackCuesAreComplete(sourceCues, track.cues)
+        ? sourceCues
+            .filter((cue) => partial[cue.id]?.trim())
+            .map((cue) => ({ ...cue, text: partial[cue.id] }))
+        : null;
+
     if (isCaptionsPausedError(error)) {
       // Revert track back to pending without burning an attempt or failing!
       await safeNeq(
@@ -1480,6 +1506,17 @@ async function translateTrack(params: {
           .update({
             status: "pending",
             attempts: Math.max(0, attempts - 1),
+            ...(partialCues
+              ? {
+                  cues: partialCues,
+                  issues: [
+                    `Translation is missing cues: ${sourceCues
+                      .filter((cue) => !partial?.[cue.id]?.trim())
+                      .map((cue) => cue.id)
+                      .join(", ")}`,
+                  ],
+                }
+              : {}),
             updated_at: nowIso(),
           })
           .eq("id", track.id),
@@ -1492,6 +1529,10 @@ async function translateTrack(params: {
       }));
       return;
     }
+    if (!(await sourceCuesStillCurrent(job.id, sourceCues))) {
+      await requeueTrackForChangedSource(admin, track.id, attempts);
+      return;
+    }
     const message = sanitizeCaptionText(
       error instanceof Error ? error.message : "Translation failed"
     );
@@ -1500,6 +1541,7 @@ async function translateTrack(params: {
         .from("caption_tracks")
         .update({
           status: attempts >= MAX_TRACK_ATTEMPTS ? "needs_review" : "failed",
+          ...(partialCues ? { cues: partialCues } : {}),
           issues: [message],
           updated_at: nowIso(),
         })
@@ -1508,6 +1550,47 @@ async function translateTrack(params: {
       "published"
     );
   }
+}
+
+function sourceCueKey(cues: CaptionCue[]): string {
+  return cues.map((cue) => `${cue.id}@${cue.start.toFixed(2)}-${cue.end.toFixed(2)}`).join("|");
+}
+
+/**
+ * True when the job's saved source cues still match the cues this translation was keyed to.
+ * Source cue IDs are positional (c1…cN), so a concurrent pass that rebuilt the source would
+ * otherwise attach every translated line to the wrong ID.
+ */
+async function sourceCuesStillCurrent(jobId: string, sourceCues: CaptionCue[]): Promise<boolean> {
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("caption_jobs").select("transcript").eq("id", jobId).maybeSingle();
+    const saved = (data as { transcript?: CaptionTranscript | null } | null)?.transcript?.source_cues;
+    if (!Array.isArray(saved) || !saved.length) return true;
+    return sourceCueKey(repairZeroLengthCues(saved)) === sourceCueKey(sourceCues);
+  } catch {
+    return true;
+  }
+}
+
+async function requeueTrackForChangedSource(
+  admin: ReturnType<typeof createAdminClient>,
+  trackId: string,
+  attempts: number
+): Promise<void> {
+  await safeNeq(
+    admin
+      .from("caption_tracks")
+      .update({
+        status: "pending",
+        attempts: Math.max(0, attempts - 1),
+        issues: [],
+        updated_at: nowIso(),
+      })
+      .eq("id", trackId),
+    "status",
+    "published"
+  );
 }
 
 function notifyBulkRunAfterSettle() {
@@ -1652,9 +1735,10 @@ export async function retryCaptionLanguage(params: {
       return;
     }
 
+    // Issues are kept so the retry only redoes the lines they name.
     await admin
       .from("caption_tracks")
-      .update({ status: "pending", attempts: 0, issues: [], updated_at: nowIso() })
+      .update({ status: "pending", attempts: 0, updated_at: nowIso() })
       .eq("episode_id", params.episodeId)
       .eq("video_version", episode.bunny_video_id)
       .eq("language", params.language)

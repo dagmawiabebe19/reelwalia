@@ -11,18 +11,16 @@ import {
   type CaptionAiStep,
 } from "@/lib/captions/auto/ai-budget";
 import {
+  MISSING_CUE_RETRY_BATCH_CUES,
   batchCuesBySentence,
   cueRecord,
+  describeCueResponse,
   mergeCueRecords,
   missingCueIds,
 } from "@/lib/captions/auto/batches";
 import { baseCueId, cueEndsOnDanglingWord, enforceTwoLineCues } from "@/lib/captions/auto/cues";
 import { isAnthropicBillingError } from "@/lib/captions/auto/errors";
-import {
-  CaptionCutoffError,
-  completeWithJsonRecovery,
-  extractJsonSafely,
-} from "@/lib/captions/auto/json-recovery";
+import { CaptionCutoffError, completeWithJsonRecovery } from "@/lib/captions/auto/json-recovery";
 import { correctCueNames, knownCaptionNames } from "@/lib/captions/auto/names";
 import type {
   AutoCaptionLanguage,
@@ -206,6 +204,27 @@ const TRANSLATION_SYSTEM_PROMPT = [
   "Keep each speaker-listener pair consistent through the episode unless the story changes the relationship.",
 ].join("\n");
 
+/**
+ * Thrown when some cues still have no translated text after the one targeted retry.
+ * Carries the cues that did translate so the next attempt only fills the gaps.
+ */
+export class TranslationIncompleteError extends Error {
+  readonly partial: Record<string, string>;
+  readonly missing: string[];
+  constructor(params: { missing: string[]; partial: Record<string, string>; detail?: string | null }) {
+    super(
+      `Translation is missing cues: ${params.missing.join(", ")}${params.detail ? ` (${params.detail})` : ""}`
+    );
+    this.name = "TranslationIncompleteError";
+    this.partial = params.partial;
+    this.missing = params.missing;
+  }
+}
+
+export function isTranslationIncompleteError(error: unknown): error is TranslationIncompleteError {
+  return error instanceof TranslationIncompleteError;
+}
+
 export async function translateCaptionCues(params: {
   target: AutoCaptionLanguage;
   sourceLanguage: string;
@@ -218,6 +237,8 @@ export async function translateCaptionCues(params: {
   cast?: CastNote[];
   address?: Record<string, CueAddress>;
   previousErrors?: string[];
+  /** Already-translated text keyed by source cue ID; only the other cues are sent to the model. */
+  existing?: Record<string, string>;
   jobId?: string | null;
   episodeId?: string | null;
 }): Promise<unknown> {
@@ -230,33 +251,42 @@ export async function translateCaptionCues(params: {
     characterNames: params.characterNames,
   });
 
+  const sourceIds = new Set(params.sourceCues.map((cue) => cue.id));
   let merged: Record<string, string> = {};
+  for (const [id, text] of Object.entries(params.existing ?? {})) {
+    if (sourceIds.has(id) && text.trim()) merged[id] = text;
+  }
   let lastError: unknown = null;
+  let lastUnmatchedShape: string | null = null;
 
-  for (const batch of batchCuesBySentence(params.sourceCues)) {
+  const runBatch = async (batch: CaptionCue[], splitDepth: number) => {
     try {
-      merged = mergeCueRecords(merged, await translateCueBatch(params, characters, batch, 0));
+      const result = await translateCueBatch(params, characters, batch, splitDepth);
+      if (!Object.keys(result.cues).length && result.shape) lastUnmatchedShape = result.shape;
+      merged = mergeCueRecords(merged, result.cues);
     } catch (error) {
-      if (isCaptionsPausedError(error)) throw error;
+      if (isCaptionsPausedError(error)) {
+        (error as Error & { partial?: Record<string, string> }).partial = { ...merged };
+        throw error;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       if (isAnthropicBillingError(msg)) throw error;
       lastError = error;
     }
+  };
+
+  const toTranslate = params.sourceCues.filter((cue) => !merged[cue.id]?.trim());
+  for (const batch of batchCuesBySentence(toTranslate)) {
+    await runBatch(batch, 0);
   }
 
-  // At most 1 targeted missing-cue retry pass (never loop).
+  // One targeted retry: only the cue IDs that are still missing, in small batches. Never loops,
+  // and never re-sends cues that already have text.
   let missing = missingCueIds(params.sourceCues, merged);
   if (missing.length) {
     const retryCues = params.sourceCues.filter((cue) => missing.includes(cue.id));
-    for (const batch of batchCuesBySentence(retryCues)) {
-      try {
-        merged = mergeCueRecords(merged, await translateCueBatch(params, characters, batch, 1));
-      } catch (error) {
-        if (isCaptionsPausedError(error)) throw error;
-        const msg = error instanceof Error ? error.message : String(error);
-        if (isAnthropicBillingError(msg)) throw error;
-        lastError = error;
-      }
+    for (const batch of batchCuesBySentence(retryCues, MISSING_CUE_RETRY_BATCH_CUES)) {
+      await runBatch(batch, 1);
     }
     missing = missingCueIds(params.sourceCues, merged);
   }
@@ -265,7 +295,12 @@ export async function translateCaptionCues(params: {
     if (!Object.keys(merged).length && lastError instanceof Error) {
       throw lastError;
     }
-    throw new Error(`Translation is missing cues: ${missing.join(", ")}`);
+    const detail = lastUnmatchedShape
+      ? `AI response did not include text for these cue IDs; response had ${lastUnmatchedShape}`
+      : lastError instanceof Error
+        ? lastError.message.slice(0, 120)
+        : "AI response did not include text for these cue IDs";
+    throw new TranslationIncompleteError({ missing, partial: merged, detail });
   }
 
   const corrected = correctCueNames({
@@ -297,7 +332,7 @@ async function translateCueBatch(
   characters: CaptionCharacter[],
   batch: CaptionCue[],
   splitDepth: number
-): Promise<Record<string, string>> {
+): Promise<{ cues: Record<string, string>; shape: string | null }> {
   const sceneWindow =
     buildCompactSceneWindow(params.sourceCues, batch) || params.transcriptText.slice(0, 1800);
   const scopedAddress = scopeAddressToBatch(params.address, batch);
@@ -335,14 +370,21 @@ async function translateCueBatch(
         .filter(Boolean)
         .join("\n\n"),
     });
-    return cueRecord(raw);
+    const cues = cueRecord(
+      raw,
+      batch.map((cue) => cue.id)
+    );
+    return { cues, shape: Object.keys(cues).length ? null : describeCueResponse(raw) };
   } catch (error) {
     if (isCaptionsPausedError(error)) throw error;
     if (error instanceof CaptionCutoffError && batch.length > 1 && splitDepth < 1) {
       const mid = Math.ceil(batch.length / 2);
       const firstHalf = await translateCueBatch(params, characters, batch.slice(0, mid), splitDepth + 1);
       const secondHalf = await translateCueBatch(params, characters, batch.slice(mid), splitDepth + 1);
-      return mergeCueRecords(firstHalf, secondHalf);
+      return {
+        cues: mergeCueRecords(firstHalf.cues, secondHalf.cues),
+        shape: firstHalf.shape ?? secondHalf.shape,
+      };
     }
     throw error;
   }
@@ -416,18 +458,13 @@ export async function reviewCaptionTranslation(params: {
   });
 
   const record = raw && typeof raw === "object" ? (raw as { cues?: unknown; issues?: unknown }) : {};
-  let parsedCues: unknown = record.cues;
-  if (typeof parsedCues === "string") {
-    try {
-      parsedCues = extractJsonSafely(parsedCues);
-    } catch {
-      parsedCues = null;
-    }
-  }
   const cues =
-    parsedCues && typeof parsedCues === "object" && !Array.isArray(parsedCues)
-      ? (parsedCues as Record<string, string>)
-      : {};
+    record.cues === undefined
+      ? {}
+      : cueRecord(
+          { cues: record.cues },
+          params.translatedCues.map((cue) => cue.id)
+        );
   const issues = Array.isArray(record.issues)
     ? record.issues.map((issue) => String(issue)).filter(Boolean)
     : [];

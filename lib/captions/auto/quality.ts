@@ -172,14 +172,19 @@ export function validateCaptionTrack(params: {
 
 const NEGATION: Record<AutoCaptionLanguage, RegExp> = {
   en: /\b(no|not|never|nobody|nothing|nowhere|neither|n't)\b/i,
-  es: /\b(no|nunca|jamás|nadie|nada|tampoco|ni)\b/i,
-  am: /(አ[ልላይያትታን]|የለ|ሳይ|አይደለ|የለም)/,
-  sw: /(?:^|\s)(?:si|sik|sip|ha|hu|hatu|hau|haku|haw|usi|msi)/i,
+  es: /(?:^|[^a-záéíóúüñ])(no|nunca|jamás|nadie|nada|tampoco|ni|sin|ningún|ninguno|ninguna)(?=$|[^a-záéíóúüñ])/i,
+  am: /(አ[ልላይያትታን]|የለ|ሳይ|አይደለ|የለም|ምንም|በፍጹም|ፈጽሞ|ካል|ያል|ዳይ|ዳያ|ማይ|ማያ)/,
+  sw: /(?:^|\s)(?:si|sik|sip|ha|hu|hatu|hau|haku|haw|usi|msi|la|bila|wala|hapana|sio|siyo|hakuna|kuto|(?:wa|u|a|tu|m|ni|ki|i|zi|li|ya|vi|ku)si[a-z])/i,
 };
 
+/** English phrases that contain "not/no/never" but carry no negated meaning to preserve. */
+const NON_NEGATING_IDIOMS =
+  /\b(if it (?:isn't|ain't|is not)|can't complain|cannot complain|next to (?:near )?nothing|not cool|no way!?|no wonder|no doubt|never mind|nothing but)\b/gi;
+
 export function sourceHasNegation(text: string): boolean {
+  const withoutIdioms = text.replace(/\n/g, " ").replace(NON_NEGATING_IDIOMS, " ");
   return /\b(no|not|never|nobody|nothing|don't|doesn't|didn't|can't|cannot|won't|isn't|aren't|wasn't|weren't)\b/i.test(
-    text.replace(/\n/g, " ")
+    withoutIdioms
   );
 }
 
@@ -378,23 +383,138 @@ export function lowConfidenceAddressFlags(cues: CaptionCue[]): string[] {
  * Style, titles (including royal title flags), formality, and non-fatal source-review
  * notes are warnings that publish with a Suggestions count.
  */
-const BLOCKING_ISSUE =
-  /missing|is empty|expected \d+ cues|source language|wrong language|script|ethiopic|left in the source|negation|reversed|lost meaning|missing meaning|added meaning|meaning moved|glossary name|wrong (character )?name|spoiler|timing|timestamp|duration|overlap|changed timestamps|appears more than once|unknown cue ids|not a json object|more than 2 lines|exceeds 2 lines/i;
+export type CaptionIssueKind =
+  | "missing_cues"
+  | "empty_cues"
+  | "cue_ids"
+  | "timing"
+  | "lines"
+  | "language"
+  | "negation"
+  | "name"
+  | "model_output"
+  | "service"
+  | "meaning"
+  | "spoiler"
+  | "name_question"
+  | "title"
+  | "formality"
+  | "confidence"
+  | "style"
+  | "source_note"
+  | "review_note";
 
-const WARNING_ISSUE =
-  /confidence|formal|informal|formality|masculine ending|feminine ending|glossary title|royal title|title choice|your grace|alteza|gracia|ጌታዬ|እመቤቴ|word choice|tone|style|awkward|phrasing|dangling|short word|longer than about 32|low confidence|published as transcribed|source transcript|incomplete transcription|does not make sense/i;
+export interface ClassifiedCaptionIssue {
+  kind: CaptionIssueKind;
+  severity: "blocking" | "warning";
+  cueIds: string[];
+}
+
+const CUE_ID_PATTERN = /\bc\d+(?:\.\d+)*\b/gi;
+
+export function issueCueIds(issue: string): string[] {
+  return Array.from(new Set((issue.match(CUE_ID_PATTERN) ?? []).map((id) => id.toLowerCase())));
+}
+
+/**
+ * Exact messages written by the deterministic checks in this file and in translate.ts.
+ * Only these can report missing/empty cues, broken timing, or wrong IDs.
+ */
+const CHECK_MESSAGES: Array<{ pattern: RegExp; kind: CaptionIssueKind; severity: "blocking" | "warning" }> = [
+  { pattern: /^Cue \S+ is empty\.$/i, kind: "empty_cues", severity: "blocking" },
+  { pattern: /^Cue \S+ is missing( from the model output)?\.$/i, kind: "missing_cues", severity: "blocking" },
+  { pattern: /^Translation is missing cues: /i, kind: "missing_cues", severity: "blocking" },
+  { pattern: /^Translation is missing one or more cues\.$/i, kind: "missing_cues", severity: "blocking" },
+  { pattern: /^Expected \d+ cues, received \d+\.$/i, kind: "missing_cues", severity: "blocking" },
+  { pattern: /^Cue \S+ appears more than once\.$/i, kind: "cue_ids", severity: "blocking" },
+  { pattern: /^Model output included unknown cue IDs/i, kind: "cue_ids", severity: "warning" },
+  { pattern: /^Model output was not a JSON object/i, kind: "model_output", severity: "blocking" },
+  {
+    pattern: /^Cue \S+ (changed timestamps|has invalid timing|duration must stay|overlaps the previous cue)/i,
+    kind: "timing",
+    severity: "blocking",
+  },
+  { pattern: /^Cue \S+ (has more than 2 lines|exceeds 2 lines on iPhone SE)\.$/i, kind: "lines", severity: "blocking" },
+  {
+    pattern: /^Cue \S+ (has a line longer than about 32 characters|leaves a short word alone on a line|ends on a dangling word)\.$/i,
+    kind: "style",
+    severity: "warning",
+  },
+  {
+    pattern: /^(Amharic captions must be written mostly in Ethiopic script|Captions were left in the source language|Amharic captions were left in the source language)\.$/i,
+    kind: "language",
+    severity: "blocking",
+  },
+  { pattern: /^Cue \S+ dropped a negation\.$/i, kind: "negation", severity: "blocking" },
+  { pattern: /^Cue \S+ must keep the glossary name /i, kind: "name", severity: "blocking" },
+  { pattern: /^Cue \S+ should use the glossary title /i, kind: "title", severity: "warning" },
+  {
+    pattern: /^Cue \S+ (uses (formal|informal) address|uses a (masculine|feminine) ending|switches formality)/i,
+    kind: "formality",
+    severity: "warning",
+  },
+  { pattern: /^Cue \S+ speaker or listener is low confidence\.$/i, kind: "confidence", severity: "warning" },
+  {
+    pattern: /^Cue \S+ (has low transcription confidence|looks like an incomplete transcription|does not make sense in context)\.$/i,
+    kind: "source_note",
+    severity: "warning",
+  },
+  { pattern: /royal title/i, kind: "title", severity: "warning" },
+  {
+    pattern: /published as transcribed|Source transcript AI review failed|^Source review:|Review check note \(/i,
+    kind: "source_note",
+    severity: "warning",
+  },
+  { pattern: /credit balance is too low|plans & billing/i, kind: "service", severity: "blocking" },
+  { pattern: /rate_limit|\b429\b|overloaded|\b529\b/i, kind: "service", severity: "blocking" },
+  { pattern: /not json|output token limit|AI response did not include/i, kind: "model_output", severity: "blocking" },
+];
+
+/** A definite meaning error stated by the AI reviewer. */
+const REVIEW_MEANING_ERROR =
+  /(reversed meaning|meaning (?:is |was )?reversed|opposite meaning|lost meaning|meaning (?:is |was )?lost|missing meaning|wrong meaning|mistranslat\w*|dropped (?:the |a )?negation|missing (?:the )?negati\w+|negation (?:is |was )?(?:dropped|missing|lost)|wrong character name|wrong language)/i;
+const REVIEW_SPOILER = /\bspoiler\b/i;
+/** Hedged or uncertain notes are suggestions for a person to check, never failures. */
+const REVIEW_HEDGE =
+  /\b(may|might|could|consider|verify|unclear|uncertain|unconfirmed|cannot (?:confirm|verify|determine)|can't (?:confirm|verify)|appears?|possibly|perhaps|suggests?|recommend\w*|requires? (?:\w+ )?confirmation|low confidence|acceptable)\b|\?/i;
+/** The reviewer blames the source transcript, which retranslating cannot fix. */
+const SOURCE_PROBLEM =
+  /(source (?:text |line |cue )?(?:is |appears |seems )?(?:severely |heavily )?(?:damaged|garbled|corrupt\w*|truncated|cut off|incomplete)|(?:heavy |severe )?corruption in (?:the )?source|damaged audio)/i;
+const NAME_QUESTION = /nickname|appears to be a name|is (?:this|it) a name|cast note confirmation|\bname\b.*\?|\balias\b/i;
+
+function classifyReviewNote(issue: string): Pick<ClassifiedCaptionIssue, "kind" | "severity"> {
+  if (/corrected to|already corrected|fixed to/i.test(issue)) return { kind: "review_note", severity: "warning" };
+  if (NAME_QUESTION.test(issue)) return { kind: "name_question", severity: "warning" };
+  if (SOURCE_PROBLEM.test(issue)) return { kind: "source_note", severity: "warning" };
+  const hedged = REVIEW_HEDGE.test(issue);
+  if (REVIEW_SPOILER.test(issue)) return { kind: "spoiler", severity: hedged ? "warning" : "blocking" };
+  if (REVIEW_MEANING_ERROR.test(issue)) {
+    const kind = /negati/i.test(issue) ? "negation" : /name/i.test(issue) ? "name" : "meaning";
+    return { kind, severity: hedged ? "warning" : "blocking" };
+  }
+  if (/your grace|alteza|gracia|ጌታዬ|እመቤቴ|title choice/i.test(issue)) return { kind: "title", severity: "warning" };
+  if (/formal|informal|formality|masculine|feminine/i.test(issue)) return { kind: "formality", severity: "warning" };
+  if (/confidence|speaker|listener|attribution/i.test(issue)) return { kind: "confidence", severity: "warning" };
+  return { kind: "review_note", severity: "warning" };
+}
+
+export function classifyCaptionIssue(issue: string): ClassifiedCaptionIssue {
+  const text = issue.trim();
+  const cueIds = issueCueIds(text);
+  for (const check of CHECK_MESSAGES) {
+    if (check.pattern.test(text)) return { kind: check.kind, severity: check.severity, cueIds };
+  }
+  return { ...classifyReviewNote(text.replace(/^AI review:\s*/i, "")), cueIds };
+}
+
+/** True for messages written by the deterministic checks (as opposed to AI review notes). */
+export function isCaptionCheckMessage(issue: string): boolean {
+  const text = issue.trim();
+  return CHECK_MESSAGES.some((check) => check.pattern.test(text));
+}
 
 export function captionIssueSeverity(issue: string): "blocking" | "warning" {
-  if (/corrected to|already corrected|fixed to/i.test(issue)) {
-    return "warning";
-  }
-  if (WARNING_ISSUE.test(issue) && !/missing|is empty|negation|spoiler|glossary name|wrong (character )?name|changed timestamps|invalid timing|overlap|source language|left in the source|ethiopic|more than 2 lines|exceeds 2 lines/i.test(issue)) {
-    return "warning";
-  }
-  if (BLOCKING_ISSUE.test(issue)) return "blocking";
-  if (WARNING_ISSUE.test(issue)) return "warning";
-  if (/^c(?:ue)?\s*\d+(?:\.\d+)?\s*:/i.test(issue) || /review/i.test(issue)) return "warning";
-  return "blocking";
+  return classifyCaptionIssue(issue).severity;
 }
 
 export function warningCaptionIssues(issues: string[]): string[] {
@@ -405,13 +525,82 @@ export function blockingCaptionIssues(issues: string[]): string[] {
   return issues.filter((issue) => captionIssueSeverity(issue) === "blocking");
 }
 
+function listCueIds(ids: string[], max = 6): string {
+  if (!ids.length) return "";
+  const shown = ids.slice(0, max).join(", ");
+  return ids.length > max ? `${shown} (+${ids.length - max} more)` : shown;
+}
+
+function shortNote(issue: string, max = 160): string {
+  const text = issue.replace(/^AI review:\s*/i, "").replace(/\s+/g, " ").trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * One plain-English reason for a failed or flagged track. Uses all issues of that kind so
+ * "missing" and "empty" list every affected cue, and only appear when cues really are missing.
+ */
+export function plainEnglishTrackFailure(issues: string[]): string | null {
+  const blocking = blockingCaptionIssues(issues);
+  if (!blocking.length) return null;
+  const first = classifyCaptionIssue(blocking[0]);
+  const sameKindIds = Array.from(
+    new Set(
+      blocking
+        .map((issue) => classifyCaptionIssue(issue))
+        .filter((item) => item.kind === first.kind)
+        .flatMap((item) => item.cueIds)
+    )
+  );
+  if (first.kind === "missing_cues" || first.kind === "empty_cues") {
+    const emptyIds = blocking
+      .map((issue) => classifyCaptionIssue(issue))
+      .filter((item) => item.kind === "empty_cues")
+      .flatMap((item) => item.cueIds);
+    const missingIds = blocking
+      .map((issue) => classifyCaptionIssue(issue))
+      .filter((item) => item.kind === "missing_cues")
+      .flatMap((item) => item.cueIds);
+    const parts = [
+      missingIds.length ? `missing: ${listCueIds(Array.from(new Set(missingIds)))}` : "",
+      emptyIds.length ? `empty: ${listCueIds(Array.from(new Set(emptyIds)))}` : "",
+    ].filter(Boolean);
+    return parts.length
+      ? `Translated lines are ${parts.join("; ")}.`
+      : "Some translated lines are missing.";
+  }
+  const label = plainEnglishCaptionIssue(blocking[0]);
+  if (sameKindIds.length > 1 && first.kind !== "meaning" && first.kind !== "spoiler") {
+    return `${label.replace(/\s*\((?:c[\d.]+(?:, )?)+\)\.?$/, "").replace(/\.$/, "")} (${listCueIds(sameKindIds)}).`;
+  }
+  return label;
+}
+
 export function plainEnglishCaptionIssue(issue: string): string {
+  const classified = classifyCaptionIssue(issue);
+  const ids = listCueIds(classified.cueIds);
+  const at = ids ? ` (${ids})` : "";
   if (/credit balance is too low|plans & billing/i.test(issue)) {
     return "Anthropic API credit balance is too low — add credits in Anthropic Billing, then retry.";
   }
-  if (/rate_limit|429|overloaded|529/i.test(issue)) {
+  if (classified.kind === "service") {
     return "The AI translation service was temporarily rate-limited.";
   }
+  if (classified.kind === "missing_cues") {
+    return ids ? `Translated lines are missing: ${ids}.` : "Some translated lines are missing.";
+  }
+  if (classified.kind === "empty_cues") return `Translated lines are empty: ${ids}.`;
+  if (classified.kind === "cue_ids") return `Caption line IDs do not match the source${at}.`;
+  if (classified.kind === "model_output") {
+    return "The AI model returned an incomplete response — retry to regenerate.";
+  }
+  if (classified.kind === "name_question") return `Name question for review: ${shortNote(issue)}`;
+  if (classified.kind === "meaning" || (classified.kind === "spoiler" && !/^Cue /.test(issue))) {
+    return classified.severity === "blocking"
+      ? `AI review found a meaning error: ${shortNote(issue)}`
+      : `AI review note: ${shortNote(issue)}`;
+  }
+  if (classified.kind === "review_note") return `AI review note: ${shortNote(issue)}`;
   if (/royal title/i.test(issue)) {
     if (/ጌታዬ/.test(issue)) {
       return "Royal title flagged for review (“Your Grace” → “ጌታዬ” for a man/king).";
@@ -427,25 +616,21 @@ export function plainEnglishCaptionIssue(issue: string): string {
   if (/published as transcribed|source transcript/i.test(issue)) {
     return "Published directly from the transcription (AI review was skipped).";
   }
-  if (/more than 2 lines|exceeds 2 lines/i.test(issue)) {
-    return "A caption exceeded the 2-line mobile limit.";
+  if (classified.kind === "lines") return `A caption exceeded the 2-line mobile limit${at}.`;
+  if (classified.kind === "negation") return `A caption dropped a negation such as “not”${at}.`;
+  if (classified.kind === "language") return "A caption was left in the wrong language or script.";
+  if (classified.kind === "timing") {
+    return /invalid timing/i.test(issue)
+      ? `A caption has zero or negative length${at}.`
+      : `A caption has broken timing${at}.`;
   }
-  if (/missing|empty/i.test(issue)) return "One or more caption lines are missing or empty.";
-  if (/negation/i.test(issue)) return "A caption dropped a negation such as “not”.";
-  if (/source language|script|ethiopic|left in the source/i.test(issue)) {
-    return "A caption was left in the wrong language or script.";
-  }
-  if (/timing|timestamp|duration|overlap/i.test(issue)) return "A caption has broken timing.";
-  if (/glossary name|wrong (character )?name/i.test(issue)) return "A character name does not match the cast list.";
-  if (/spoiler/i.test(issue)) return "A caption uses a later spoiler.";
-  if (/formal|informal|formality|masculine ending|feminine ending/i.test(issue)) {
-    return "A caption has a formality or gender-ending suggestion.";
-  }
-  if (/confidence/i.test(issue)) return "The speaker or listener is uncertain.";
-  if (/not json|output token limit/i.test(issue)) {
-    return "The AI model returned an incomplete response — retry to regenerate.";
-  }
-  return issue;
+  if (classified.kind === "name") return `A character name does not match the cast list${at}.`;
+  if (classified.kind === "spoiler") return `A caption uses a later spoiler${at}.`;
+  if (classified.kind === "formality") return "A caption has a formality or gender-ending suggestion.";
+  if (classified.kind === "confidence") return "The speaker or listener is uncertain.";
+  if (classified.kind === "style") return `Line-break or wording suggestion${at}.`;
+  if (classified.kind === "source_note") return `Source transcript note${at}.`;
+  return shortNote(issue);
 }
 
 export function parseTranslationPayload(

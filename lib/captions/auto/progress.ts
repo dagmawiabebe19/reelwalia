@@ -2,6 +2,7 @@ import { plainEnglishCaptionError } from "@/lib/captions/auto/errors";
 import {
   blockingCaptionIssues,
   plainEnglishCaptionIssue,
+  plainEnglishTrackFailure,
   warningCaptionIssues,
 } from "@/lib/captions/auto/quality";
 import { isUnverifiedNoDialogue } from "@/lib/captions/auto/transcript";
@@ -15,6 +16,18 @@ import {
 } from "@/lib/captions/auto/types";
 
 export const LIVE_POLL_INTERVAL_MS = 3000;
+export const DAILY_BUDGET_PAUSED_LABEL = "Paused: daily budget reached";
+
+export function isDailyBudgetPauseReason(reason: string | null | undefined): boolean {
+  return Boolean(reason) && /daily (?:caption AI )?budget/i.test(String(reason));
+}
+
+/** Step label for a job that is waiting instead of working. */
+export function waitingStepLabel(reason: string): string {
+  if (isDailyBudgetPauseReason(reason)) return DAILY_BUDGET_PAUSED_LABEL;
+  if (/^Paused:/i.test(reason)) return reason;
+  return `Waiting (${reason})`;
+}
 export const FAL_SCRIBE_USD_PER_MIN = 0.008 * 1.3; // $0.0104/min with keyterms
 export const FAL_ISOLATION_USD_PER_MIN = 0.1; // $0.10/min fallback only
 
@@ -244,10 +257,11 @@ export function buildEpisodeProgress(params: {
     }
 
     if (track?.status === "failed" || track?.status === "needs_review") {
-      const rawIssue = blocking[0] ?? issues[0];
-      const explained = rawIssue
-        ? plainEnglishCaptionIssue(rawIssue)
-        : jobPlainError || "Caption check failed.";
+      const explained =
+        plainEnglishTrackFailure(blocking) ??
+        (issues[0]
+          ? `Only suggestions remain (${plainEnglishCaptionIssue(issues[0])}) — Retry this language to publish.`
+          : jobPlainError || "Caption check failed.");
       chips[lang] = {
         language: lang,
         state: "failed",
@@ -351,7 +365,7 @@ export function buildEpisodeProgress(params: {
     const savedStep = job.transcript?.step;
     if (job.transcript?.waiting_reason) {
       step = "queued";
-      stepLabel = `Waiting (${job.transcript.waiting_reason})`;
+      stepLabel = waitingStepLabel(job.transcript.waiting_reason);
       percent = 10;
     } else if (savedStep === "preparing_video") {
       step = "preparing_video";
@@ -397,7 +411,7 @@ export function buildEpisodeProgress(params: {
 
     if (job.transcript?.waiting_reason && !anyProcessing) {
       step = "queued";
-      stepLabel = `Waiting (${job.transcript.waiting_reason})`;
+      stepLabel = waitingStepLabel(job.transcript.waiting_reason);
       percent = 58;
     } else if (stalledWithoutActiveTarget) {
       step = "failed";

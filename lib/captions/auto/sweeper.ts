@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  dailyBudgetPauseMessage,
   getCaptionSpendSummary,
   isCaptionsAiEnabled,
   pauseActiveBulkRuns,
@@ -31,7 +32,7 @@ import {
   buildEpisodeProgress,
   type BulkRunSummary,
 } from "@/lib/captions/auto/progress";
-import { plainEnglishCaptionIssue } from "@/lib/captions/auto/quality";
+import { plainEnglishCaptionIssue, plainEnglishTrackFailure } from "@/lib/captions/auto/quality";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import { hasCompletedScribeTranscript, isUnverifiedNoDialogue } from "@/lib/captions/auto/transcript";
 import {
@@ -90,9 +91,7 @@ export async function sweepCaptionJobs(): Promise<{
   }
   const spend = await getCaptionSpendSummary();
   if (spend.budgetReached) {
-    await pauseActiveBulkRuns(
-      `Daily caption AI budget ($${spend.dailyBudgetUsd.toFixed(2)}) reached ($${spend.todayUsd.toFixed(2)} spent today) — caption work is paused.`
-    );
+    await pauseActiveBulkRuns(dailyBudgetPauseMessage(spend));
     return { checked: 0, recovered: 0, schemaReady: true };
   }
 
@@ -596,6 +595,15 @@ export async function getBulkCaptionRun(): Promise<{
   };
 }
 
+/** Groups failure reasons across episodes by dropping the per-episode cue IDs. */
+export function withoutCueIds(reason: string): string {
+  return reason
+    .replace(/\s*\((?:c\d+(?:\.\d+)*(?:,\s*)?)+(?:\s*\(\+\d+ more\))?\)/gi, "")
+    .replace(/:\s*(?:missing|empty)?\s*(?:c\d+(?:\.\d+)*(?:,\s*)?)+(?:\s*\(\+\d+ more\))?(?=[.;]|$)/gi, "")
+    .replace(/;\s*(?=\.)/g, "")
+    .trim();
+}
+
 export async function buildBulkRunSummary(params: {
   runId: string;
   status: string;
@@ -663,8 +671,11 @@ export async function buildBulkRunSummary(params: {
         const failedTrack = epTracks.find(
           (t) => t.status === "failed" || t.status === "needs_review"
         );
-        const firstIssue = failedTrack?.issues?.[0];
-        reason = firstIssue ? plainEnglishCaptionIssue(String(firstIssue)) : "Captioning failed";
+        const trackIssues = (failedTrack?.issues ?? []).map(String);
+        reason = withoutCueIds(
+          plainEnglishTrackFailure(trackIssues) ??
+            (trackIssues[0] ? plainEnglishCaptionIssue(trackIssues[0]) : "Captioning failed")
+        );
       }
       reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
     }
@@ -714,9 +725,7 @@ export async function advanceBulkRunIfActive(): Promise<void> {
   }
   const spend = await getCaptionSpendSummary();
   if (spend.budgetReached) {
-    await pauseActiveBulkRuns(
-      `Daily caption AI budget ($${spend.dailyBudgetUsd.toFixed(2)}) reached ($${spend.todayUsd.toFixed(2)} spent today) — caption work is paused.`
-    );
+    await pauseActiveBulkRuns(dailyBudgetPauseMessage(spend));
     return;
   }
 

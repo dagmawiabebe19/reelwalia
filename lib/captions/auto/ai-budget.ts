@@ -394,6 +394,10 @@ export async function getCaptionSpendSummary(nowMs = Date.now()): Promise<Captio
   };
 }
 
+export function dailyBudgetPauseMessage(summary: { todayUsd: number; dailyBudgetUsd: number }): string {
+  return `Paused: daily budget reached ($${summary.todayUsd.toFixed(2)} of $${summary.dailyBudgetUsd.toFixed(2)} spent today). Press Resume after the budget resets at midnight UTC or is raised.`;
+}
+
 export async function pauseActiveBulkRuns(reason: string): Promise<void> {
   try {
     const admin = createAdminClient();
@@ -420,7 +424,7 @@ export async function pauseActiveBulkRuns(reason: string): Promise<void> {
 export async function assertCaptionBudgetAvailable(): Promise<CaptionSpendSummary> {
   const summary = await getCaptionSpendSummary();
   if (summary.budgetReached) {
-    const message = `Daily caption AI budget ($${summary.dailyBudgetUsd.toFixed(2)}) reached ($${summary.todayUsd.toFixed(2)} spent today) — caption work is paused.`;
+    const message = dailyBudgetPauseMessage(summary);
     await pauseActiveBulkRuns(message);
     throw new CaptionsPausedError("daily_budget_reached", message);
   }
@@ -534,9 +538,7 @@ export async function recordCaptionUsageEvent(params: {
   // If this call pushed today's spend to or above the daily budget, pause active bulk runs right away.
   const updatedSummary = await getCaptionSpendSummary();
   if (updatedSummary.budgetReached) {
-    await pauseActiveBulkRuns(
-      `Daily caption AI budget ($${updatedSummary.dailyBudgetUsd.toFixed(2)}) reached ($${updatedSummary.todayUsd.toFixed(2)} spent today) — caption work is paused.`
-    );
+    await pauseActiveBulkRuns(dailyBudgetPauseMessage(updatedSummary));
   }
 }
 

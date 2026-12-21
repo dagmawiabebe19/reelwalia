@@ -8,6 +8,7 @@ import {
   type ClientCaptionStatus,
 } from "@/components/admin/CaptionStatusChips";
 import {
+  DAILY_BUDGET_PAUSED_LABEL,
   LIVE_POLL_INTERVAL_MS,
   captionStartDisabledReason,
   formatDurationCompact,
@@ -206,7 +207,7 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
   const spendBlockedReason = aiDisabled
     ? "Caption AI is disabled (CAPTIONS_AI_ENABLED=false) — jobs are waiting without failing."
     : dailyBudgetReached
-      ? `Daily caption AI budget ($${(spend?.dailyBudgetUsd ?? 5).toFixed(2)}) reached ($${(spend?.todayUsd ?? 0).toFixed(2)} spent today) — caption work is paused.`
+      ? `${DAILY_BUDGET_PAUSED_LABEL} ($${(spend?.todayUsd ?? 0).toFixed(2)} of $${(spend?.dailyBudgetUsd ?? 5).toFixed(2)} spent today).`
       : null;
 
   const startDisabledReason = captionStartDisabledReason({
@@ -240,14 +241,16 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
     return null;
   }, [loadingInitial, schemaUnavailable, spendBlockedReason, busy, busyAction, testEpisodeId]);
 
+  // Resume stays enabled while the daily budget is reached: the run continues once spend
+  // is under the budget again, and pauses itself again if it is still over.
   const resumeDisabledReason = useMemo(() => {
-    if (spendBlockedReason) return spendBlockedReason;
+    if (aiDisabled) return spendBlockedReason;
     if (busy) return `Waiting for "${busyAction}"…`;
     if (bulk?.status !== "paused") {
       return "Resume is only enabled when a bulk run is paused.";
     }
     return null;
-  }, [spendBlockedReason, busy, busyAction, bulk?.status]);
+  }, [aiDisabled, spendBlockedReason, busy, busyAction, bulk?.status]);
 
   const cancelDisabledReason = useMemo(() => {
     if (busy) return `Waiting for "${busyAction}"…`;
@@ -354,7 +357,16 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
             className="rounded-md border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
             data-testid="spend-guard-banner"
           >
-            <strong>Paused by spend guard:</strong> {spendBlockedReason}
+            {dailyBudgetReached ? (
+              <>
+                <strong>{spendBlockedReason}</strong>
+                {bulk?.status === "paused" ? " Press Resume to continue once the budget allows." : ""}
+              </>
+            ) : (
+              <>
+                <strong>Paused by spend guard:</strong> {spendBlockedReason}
+              </>
+            )}
           </div>
         )}
 

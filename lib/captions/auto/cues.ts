@@ -81,7 +81,7 @@ const DANGLING = new Set([
 ]);
 
 export function baseCueId(id: string): string {
-  return id.replace(/\.\d+$/, "");
+  return id.replace(/(?:\.\d+)+$/, "");
 }
 
 /**
@@ -373,22 +373,82 @@ function splitSingleCueRecursive(cue: CaptionCue, depth = 0): CaptionCue[] {
  * re-splitting long cues by clause with proportional timing instead of shrinking text.
  */
 export function enforceTwoLineCues(cues: CaptionCue[]): CaptionCue[] {
+  const split = cues.map((cue) => ({ base: baseCueId(cue.id), parts: splitSingleCueRecursive(cue) }));
+  const partsPerBase = new Map<string, number>();
+  for (const { base, parts } of split) {
+    partsPerBase.set(base, (partsPerBase.get(base) ?? 0) + parts.length);
+  }
+  // Part IDs are numbered per source cue across the whole output, so running this
+  // again on already-split cues can never produce duplicate or nested IDs.
+  const nextIndex = new Map<string, number>();
   const result: CaptionCue[] = [];
-  for (const cue of cues) {
-    const base = baseCueId(cue.id);
-    const parts = splitSingleCueRecursive(cue);
-    if (parts.length === 1) {
-      result.push({ ...parts[0], id: cue.id });
-    } else {
-      parts.forEach((part, idx) => {
-        result.push({
-          ...part,
-          id: `${base}.${idx + 1}`,
-        });
-      });
+  for (const { base, parts } of split) {
+    for (const part of parts) {
+      if ((partsPerBase.get(base) ?? 1) === 1) {
+        result.push({ ...part, id: base });
+        continue;
+      }
+      const index = (nextIndex.get(base) ?? 0) + 1;
+      nextIndex.set(base, index);
+      result.push({ ...part, id: `${base}.${index}` });
     }
   }
   return result;
+}
+
+/**
+ * Joins split parts (c5.1, c5.2) back into one cue per source ID, using the source timing.
+ * Translation and review always work on source cue IDs; splitting happens once at the end.
+ */
+export function joinCuesBySourceId(sourceCues: CaptionCue[], cues: CaptionCue[]): CaptionCue[] {
+  const byBase = new Map<string, CaptionCue[]>();
+  for (const cue of cues) {
+    const base = baseCueId(cue.id);
+    byBase.set(base, [...(byBase.get(base) ?? []), cue]);
+  }
+  const joined: CaptionCue[] = [];
+  for (const source of sourceCues) {
+    const parts = byBase.get(source.id);
+    if (!parts?.length) continue;
+    const text = parts
+      .map((part) => part.text.replace(/\s*\n\s*/g, " ").trim())
+      .filter(Boolean)
+      .join(" ");
+    if (!text) continue;
+    joined.push({ ...parts[0], id: source.id, start: source.start, end: source.end, text });
+  }
+  return joined;
+}
+
+/**
+ * Gives zero-length or reversed source cues a readable span without renumbering any cue,
+ * borrowing time from the next cue when they start at the same moment.
+ */
+export function repairZeroLengthCues(cues: CaptionCue[]): CaptionCue[] {
+  const out = cues.map((cue) => ({ ...cue }));
+  for (let i = 0; i < out.length; i++) {
+    const cue = out[i];
+    if (cue.end - cue.start > 0.001) continue;
+    const next = out[i + 1];
+    const wanted = cue.start + 0.6;
+    if (!next) {
+      cue.end = Number((cue.start + MIN_CUE_SECONDS).toFixed(3));
+      continue;
+    }
+    const room = next.start - SILENCE_GAP;
+    if (room - cue.start >= 0.3) {
+      cue.end = Number(Math.min(wanted, room).toFixed(3));
+      continue;
+    }
+    const nextSpan = next.end - next.start;
+    const borrow = Math.max(0.2, Math.min(0.6, nextSpan - 0.4));
+    cue.end = Number((cue.start + borrow).toFixed(3));
+    const shiftedStart = cue.end + SILENCE_GAP;
+    if (next.start < shiftedStart && next.end - shiftedStart >= 0.1) {
+      next.start = Number(shiftedStart.toFixed(3));
+    }
+  }
+  return out;
 }
 
 function cueText(words: CaptionWord[]): string {
@@ -569,7 +629,7 @@ export function buildSourceCues(words: CaptionWord[]): CaptionCue[] {
     };
   });
 
-  return rawCues;
+  return repairZeroLengthCues(rawCues);
 }
 
 export function hasDialogue(words: CaptionWord[] | undefined, text: string | undefined): boolean {

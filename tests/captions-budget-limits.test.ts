@@ -392,9 +392,9 @@ describe("hard caption AI spending limits, caching, model tiering, and test guar
 
     // Budget was reached mid-episode -> remaining target tracks wait ("pending"), bulk run paused!
     expect(mockJob?.status).not.toBe("failed");
-    expect(mockJob?.transcript?.waiting_reason).toContain("Daily caption AI budget");
+    expect(mockJob?.transcript?.waiting_reason).toContain("Paused: daily budget reached");
     expect(mockBulkRuns[0]?.status).toBe("paused");
-    expect(String(mockBulkRuns[0]?.pause_reason)).toContain("Daily caption AI budget");
+    expect(String(mockBulkRuns[0]?.pause_reason)).toContain("Paused: daily budget reached");
 
     const summary = await getCaptionSpendSummary();
     expect(summary.budgetReached).toBe(true);
