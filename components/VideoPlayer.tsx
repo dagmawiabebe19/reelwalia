@@ -17,7 +17,7 @@ import { ReelWaliaLogo } from "@/components/brand/ReelWaliaLogo";
 import { AutoplayOverlay } from "@/components/watch/AutoplayOverlay";
 import { EndOfSeriesOverlay } from "@/components/watch/EndOfSeriesOverlay";
 import { PaywallModal } from "@/components/PaywallModal";
-import { useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
+import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
 import {
   FeedSwipeHint,
   hasLearnedFeedSwipeUp,
@@ -252,6 +252,8 @@ function findSelectedTextTrack(
 }
 
 /** False when the player is display:none (e.g. the other layout's copy). */
+const AUTOPLAY_BLOCKED = Symbol("autoplay-blocked");
+
 function isRendered(el: HTMLElement | null): boolean {
   return Boolean(el && el.getClientRects().length > 0);
 }
@@ -381,12 +383,35 @@ export function VideoPlayer({
       (videoRef.current ? isNativeVideoFullscreen(videoRef.current) : false);
   }, [isFullscreen, cssFullscreen]);
 
+  const { isPaywallOpen } = usePaywallOpen();
+  /** Set when the viewer pauses; nothing automatic may restart playback until they play again. */
+  const userPausedRef = useRef(false);
+  const autoplayEpisodeRef = useRef(episodeId);
+  autoplayEpisodeRef.current = episodeId;
+  const paywallBlocksRef = useRef(false);
+  paywallBlocksRef.current = isPaywallOpen || showEndPaywall || showEndCatalogPaywall;
+
+  const mayAutoPlay = useCallback(
+    (forEpisode: string) =>
+      !userPausedRef.current &&
+      !paywallBlocksRef.current &&
+      autoplayEpisodeRef.current === forEpisode &&
+      isRendered(containerRef.current),
+    []
+  );
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (isPaywallOpen && video && !video.paused) video.pause();
+  }, [isPaywallOpen]);
+
   const attemptAutoPlay = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !autoPlay || loadError || autoPlayStartedRef.current || autoPlayInFlightRef.current) {
       return false;
     }
-    if (!isRendered(containerRef.current)) return false;
+    const forEpisode = autoplayEpisodeRef.current;
+    if (!mayAutoPlay(forEpisode)) return false;
 
     autoPlayInFlightRef.current = true;
 
@@ -395,7 +420,14 @@ export function VideoPlayer({
     setMuted(!preferUnmuted);
     setShowTapForSound(false);
 
-    const tryPlay = () => video.play();
+    const tryPlay = async () => {
+      if (!mayAutoPlay(forEpisode)) throw AUTOPLAY_BLOCKED;
+      await video.play();
+      if (!mayAutoPlay(forEpisode)) {
+        video.pause();
+        throw AUTOPLAY_BLOCKED;
+      }
+    };
 
     try {
       await tryPlay();
@@ -404,7 +436,8 @@ export function VideoPlayer({
       setIsInitialLoad(false);
       autoplayLog("[autoplay] play_succeeded");
       return true;
-    } catch {
+    } catch (firstError) {
+      if (firstError === AUTOPLAY_BLOCKED) return false;
       await new Promise((resolve) => setTimeout(resolve, 100));
       try {
         await tryPlay();
@@ -413,7 +446,8 @@ export function VideoPlayer({
         setIsInitialLoad(false);
         autoplayLog("[autoplay] play_succeeded");
         return true;
-      } catch {
+      } catch (secondError) {
+        if (secondError === AUTOPLAY_BLOCKED) return false;
         try {
           video.muted = true;
           setMuted(true);
@@ -424,8 +458,9 @@ export function VideoPlayer({
           setShowTapForSound(true);
           autoplayLog("[autoplay] play_blocked", { fallback: "muted" });
           return true;
-        } catch {
+        } catch (mutedError) {
           setPlaying(false);
+          if (mutedError === AUTOPLAY_BLOCKED) return false;
           autoplayLog("[autoplay] play_blocked", { fallback: "manual" });
           return false;
         }
@@ -433,7 +468,7 @@ export function VideoPlayer({
     } finally {
       autoPlayInFlightRef.current = false;
     }
-  }, [autoPlay, loadError]);
+  }, [autoPlay, loadError, mayAutoPlay]);
 
   const saveProgress = useCallback(
     async (progressSeconds: number, completed: boolean) => {
@@ -623,11 +658,13 @@ export function VideoPlayer({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPausedRef.current = false;
       void video.play().then(() => {
         setPlaying(true);
         if (!video.muted) persistAudioPreference(true);
       });
     } else {
+      userPausedRef.current = true;
       video.pause();
       setPlaying(false);
     }
@@ -714,7 +751,7 @@ export function VideoPlayer({
       );
     }
     attachUrl(fresh);
-    if (resume) void video.play().catch(() => undefined);
+    if (resume && mayAutoPlay(episodeIdRef.current)) void video.play().catch(() => undefined);
     return true;
   };
 
@@ -903,6 +940,7 @@ export function VideoPlayer({
     countdownStartedRef.current = false;
     autoPlayStartedRef.current = false;
     autoPlayInFlightRef.current = false;
+    userPausedRef.current = false;
     playbackReadyRef.current = false;
     episodeStartedTrackedRef.current = false;
     episodeCompletedTrackedRef.current = false;

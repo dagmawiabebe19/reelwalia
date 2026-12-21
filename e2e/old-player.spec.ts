@@ -16,6 +16,25 @@ test("old phone feed: next episode gets its captions on arrival", async ({ page 
   expect(await page.evaluate(() => document.querySelectorAll("video").length)).toBe(1);
 });
 
+test("old player: a pause sticks — nothing automatic restarts playback", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
+  await page.goto(`/watch/${HORIZONTAL_EP}?player=old`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("video");
+  await expect.poll(() => page.evaluate(() => !document.querySelector("video")!.paused), { timeout: 30_000 }).toBe(true);
+  await page.locator("body").press("Space");
+  await expect.poll(() => page.evaluate(() => document.querySelector("video")!.paused)).toBe(true);
+  // Fire the events the autoplay paths listen to; none may resume a viewer's pause.
+  await page.evaluate(() => {
+    const v = document.querySelector("video")!;
+    v.dispatchEvent(new Event("loadedmetadata"));
+    v.dispatchEvent(new Event("canplay"));
+  });
+  await page.waitForTimeout(10_000);
+  const s = await snapshot(page);
+  expect(s.playing).toBe(0);
+  expect(s.audible).toBe(0);
+});
+
 /** The current (old) player: exactly one mounted player, never a hidden second sound. */
 for (const [shape, id] of [
   ["vertical", VERTICAL_EP],
