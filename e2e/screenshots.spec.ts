@@ -14,7 +14,7 @@ async function idle(page: Page, ms = 3800) {
 }
 
 /**
- * Rollout preview on every device project (needs NEW_PLAYER_ENABLED=true PLAYER_TEST_FIXTURES=1 on the server):
+ * Rollout preview on every device project (needs PLAYER_TEST_FIXTURES=1 on the server):
  *   SCREENSHOTS=rollout npx playwright test e2e/screenshots.spec.ts
  */
 const ROLLOUT_OUT = "e2e/screenshots/rollout";

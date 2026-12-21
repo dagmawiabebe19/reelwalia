@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * New-player end-to-end tests. Run against a server started with the flag on:
- *   NEW_PLAYER_ENABLED=true PLAYER_TEST_FIXTURES=1 npm run dev -- -p 3100
+ * New-player end-to-end tests. Run against a server with the new player on (the default)
+ * and the localhost-only fixture route enabled:
+ *   PLAYER_TEST_FIXTURES=1 npm run dev -- -p 3100
  *   npm run test:e2e
  * Chromium projects use installed Google Chrome (Playwright's Chromium has no H.264).
  */

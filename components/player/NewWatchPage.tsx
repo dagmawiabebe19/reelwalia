@@ -15,7 +15,7 @@ function originOf(url: string | null | undefined): string | null {
   }
 }
 
-/** Server entry for the new player (behind NEW_PLAYER_ENABLED / admin preview). */
+/** Server entry for the new player (default; NEW_PLAYER_ENABLED=false rolls back to the classic one). */
 export async function NewWatchPage({
   episodeId,
   searchParams,
