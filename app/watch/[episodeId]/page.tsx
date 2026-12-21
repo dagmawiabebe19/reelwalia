@@ -59,56 +59,82 @@ async function getWatchData(
   searchParams: { subscribed?: string; session_id?: string; autoplay?: string }
 ) {
   const supabase = createClient();
+  const isBingeNavigation = searchParams.autoplay === "true";
 
-  const { data: episode } = await supabase
-    .from("episodes")
-    .select(
-      "id, episode_number, title, description, thumbnail_url, subtitle_url, view_count, display_view_count, series_id"
-    )
-    .eq("id", episodeId)
-    .maybeSingle();
+  // Stage 1: everything that only needs the URL.
+  const [{ data: episode }, { data: userData }, catalogPosters, { data: recentSeries }] = await Promise.all([
+    supabase
+      .from("episodes")
+      .select(
+        "id, episode_number, title, description, thumbnail_url, subtitle_url, view_count, display_view_count, series_id"
+      )
+      .eq("id", episodeId)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+    listPaywallCatalogPosters(),
+    supabase
+      .from("series")
+      .select("id, title, slug, tagline, poster_url, genre")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(11),
+  ]);
 
   if (!episode) return null;
+  const user = userData.user;
 
-  const { data: series } = await supabase
-    .from("series")
-    .select(
-      "id, title, slug, description, genre, view_count, free_episode_count, status, poster_url, banner_url, orientation"
-    )
-    .eq("id", episode.series_id)
-    .maybeSingle();
+  // Stage 2: needs the episode's series id and the viewer.
+  const [
+    { data: series },
+    { data: allEpisodes },
+    access,
+    history,
+    ,
+    burnedInCaptions,
+    characters,
+  ] = await Promise.all([
+    supabase
+      .from("series")
+      .select(
+        "id, title, slug, description, genre, view_count, free_episode_count, status, poster_url, banner_url, orientation"
+      )
+      .eq("id", episode.series_id)
+      .maybeSingle(),
+    supabase
+      .from("episodes")
+      .select("id, episode_number, title, description, thumbnail_url, display_view_count, view_count")
+      .eq("series_id", episode.series_id)
+      .order("episode_number", { ascending: true }),
+    getViewerAccess(user?.id ?? null),
+    user
+      ? supabase
+          .from("watch_history")
+          .select("progress_seconds, completed")
+          .eq("user_id", user.id)
+          .eq("episode_id", episodeId)
+          .maybeSingle()
+          .then(({ data }) => data)
+      : Promise.resolve(null),
+    resolvePaywallAb({ userId: user?.id ?? null }),
+    (async () => {
+      try {
+        const { data: captionSeries } = await supabase
+          .from("series")
+          .select("has_burned_in_captions")
+          .eq("id", episode.series_id)
+          .maybeSingle();
+        return Boolean((captionSeries as { has_burned_in_captions?: boolean } | null)?.has_burned_in_captions);
+      } catch {
+        return false;
+      }
+    })(),
+    listActiveCharactersForSeries(supabase, episode.series_id),
+  ]);
 
   if (!series || series.status !== "published") return null;
 
-  const { data: allEpisodes } = await supabase
-    .from("episodes")
-    .select(
-      "id, episode_number, title, description, thumbnail_url, display_view_count, view_count"
-    )
-    .eq("series_id", series.id)
-    .order("episode_number", { ascending: true });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let initialProgress = 0;
-  const isBingeNavigation = searchParams.autoplay === "true";
-
-  const access = await getViewerAccess(user?.id ?? null);
+  const initialProgress = user ? resolveInitialProgress(history, isBingeNavigation) : 0;
   const hasAccess = access.active;
-
-  if (user) {
-    const { data: history } = await supabase
-      .from("watch_history")
-      .select("progress_seconds, completed")
-      .eq("user_id", user.id)
-      .eq("episode_id", episodeId)
-      .maybeSingle();
-    initialProgress = resolveInitialProgress(history, isBingeNavigation);
-  }
-
-  await resolvePaywallAb({ userId: user?.id ?? null });
   const freeCount = resolveViewerFreeEpisodeCount();
   const isFreeEpisode = isEpisodeFree(episode.episode_number, freeCount);
 
@@ -127,23 +153,19 @@ async function getWatchData(
   const locked = !isFreeEpisode && !unlocked;
 
   const nextEp = getNextEpisode(allEpisodes ?? [], episodeId);
+  const otherSeries = (recentSeries ?? []).filter((s) => s.id !== series.id).slice(0, 10);
 
-  const { data: otherSeries } = await supabase
-    .from("series")
-    .select("id, title, slug, tagline, poster_url, genre")
-    .eq("status", "published")
-    .neq("id", series.id)
-    .order("created_at", { ascending: false })
-    .limit(10);
-
-  const catalogPosters = await listPaywallCatalogPosters();
-
+  // Stage 3: signed URLs, plus captions for the opening episode only (the feed
+  // fetches other episodes' captions when they become active).
   // Raw Bunny URLs never reach the browser: sign only what this viewer may play.
   const playableIds = (allEpisodes ?? [])
     .filter((ep) => canWatchEpisode(ep.episode_number, freeCount, isSubscribed))
     .map((ep) => ep.id);
   if (unlocked && !playableIds.includes(episode.id)) playableIds.push(episode.id);
-  const signedUrls = await loadSignedStreamUrls(playableIds);
+  const [signedUrls, captionTracks] = await Promise.all([
+    loadSignedStreamUrls(playableIds),
+    unlocked ? getSignedCaptionTracksForEpisode(episodeId) : Promise.resolve([]),
+  ]);
   const thumbs = new Map(
     (allEpisodes ?? []).map((ep) => [ep.id, signThumbnailUrl(ep.thumbnail_url)])
   );
@@ -165,15 +187,6 @@ async function getWatchData(
   }));
 
   // Feed props: never send video_url for locked episodes
-  const feedCaptionEntries = await Promise.all(
-    (allEpisodes ?? []).map(async (ep) => {
-      const canWatch = canWatchEpisode(ep.episode_number, freeCount, isSubscribed);
-      const tracks = canWatch ? await getSignedCaptionTracksForEpisode(ep.id) : [];
-      return [ep.id, tracks] as const;
-    })
-  );
-  const feedCaptions = new Map(feedCaptionEntries);
-
   const feedEpisodes = (allEpisodes ?? []).map((ep) => {
     const canWatch = canWatchEpisode(ep.episode_number, freeCount, isSubscribed);
     return {
@@ -184,7 +197,7 @@ async function getWatchData(
       thumbnailUrl: thumbs.get(ep.id) ?? null,
       locked: !canWatch,
       videoUrl: canWatch ? signedUrls.get(ep.id) ?? null : null,
-      captionTracks: canWatch ? feedCaptions.get(ep.id) ?? [] : [],
+      captionTracks: ep.id === episodeId ? captionTracks : undefined,
     };
   });
 
@@ -203,25 +216,6 @@ async function getWatchData(
     (sum, ep) => sum + (getEpisodeDisplayViewCount(ep) ?? 0),
     0
   );
-
-  const captionTracks =
-    unlocked ? await getSignedCaptionTracksForEpisode(episodeId) : [];
-
-  let burnedInCaptions = false;
-  try {
-    const { data: captionSeries } = await createClient()
-      .from("series")
-      .select("has_burned_in_captions")
-      .eq("id", series.id)
-      .maybeSingle();
-    burnedInCaptions = Boolean(
-      (captionSeries as { has_burned_in_captions?: boolean } | null)?.has_burned_in_captions
-    );
-  } catch {
-    burnedInCaptions = false;
-  }
-
-  const characters = await listActiveCharactersForSeries(supabase, series.id);
 
   return {
     episode: playableEpisode,

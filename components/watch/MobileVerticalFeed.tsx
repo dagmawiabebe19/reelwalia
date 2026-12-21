@@ -114,6 +114,26 @@ export function MobileVerticalFeed({
 
   const active = episodes[activeIndex] ?? episodes[0];
 
+  // Captions ship with the opening episode only; fetch the rest on arrival.
+  const [fetchedCaptions, setFetchedCaptions] = useState<Record<string, CaptionTrack[]>>({});
+  const activeCaptionId =
+    active && !active.locked && active.videoUrl && !active.captionTracks && active.id !== captionEpisodeIdRef.current
+      ? active.id
+      : null;
+  useEffect(() => {
+    if (!activeCaptionId || fetchedCaptions[activeCaptionId]) return;
+    let cancelled = false;
+    fetch(`/api/episodes/${activeCaptionId}/caption-tracks`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { tracks: [] }))
+      .then((body: { tracks?: CaptionTrack[] }) => {
+        if (!cancelled) setFetchedCaptions((prev) => ({ ...prev, [activeCaptionId]: body.tracks ?? [] }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCaptionId, fetchedCaptions]);
+
   const nextUnlocked = useMemo(() => {
     for (let i = activeIndex + 1; i < episodes.length; i++) {
       if (!episodes[i].locked && episodes[i].videoUrl) return episodes[i];
@@ -275,6 +295,7 @@ export function MobileVerticalFeed({
   const playerCaptions =
     active && !active.locked
       ? active.captionTracks ??
+        fetchedCaptions[active.id] ??
         (active.id === captionEpisodeIdRef.current ? captionTracks : [])
       : [];
   const slideHeightClass = "h-[100dvh] max-h-[100dvh]";

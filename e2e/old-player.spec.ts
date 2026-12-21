@@ -1,6 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { HORIZONTAL_EP, VERTICAL_EP, snapshot } from "./helpers";
 
+test("old phone feed: next episode gets its captions on arrival", async ({ page }, info) => {
+  test.skip(info.project.name !== "android");
+  await page.goto(`/watch/${VERTICAL_EP}?player=old`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("video");
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll("video track").length)).toBeGreaterThan(0);
+  const firstSrc = await page.evaluate(() => document.querySelector("video track")?.getAttribute("src"));
+  const captionRequest = page.waitForRequest(/\/api\/episodes\/[^/]+\/caption-tracks/);
+  await page.getByRole("button", { name: "Next episode" }).first().click();
+  await captionRequest;
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector("video track")?.getAttribute("src") ?? null))
+    .not.toBe(firstSrc);
+  expect(await page.evaluate(() => document.querySelectorAll("video").length)).toBe(1);
+});
+
 /** The current (old) player: exactly one mounted player, never a hidden second sound. */
 for (const [shape, id] of [
   ["vertical", VERTICAL_EP],
