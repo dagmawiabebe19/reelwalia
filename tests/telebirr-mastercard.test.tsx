@@ -129,11 +129,11 @@ describe("Ethiopia paywall: telebirr first, card second", () => {
 });
 
 describe("other countries", () => {
-  it("non-Ethiopia: card stays first and selected, telebirr sits beside M-Pesa with an 'In Ethiopia?' cue", () => {
+  it("non-Ethiopia: card stays first and selected, telebirr sits beside M-Pesa labelled 'telebirr (Ethiopia)'", () => {
     const { state, html } = renderPaywall(NO_CHAPA, "US", "stripe");
     expect(state.tabs.map((t) => t.id)).toEqual(["stripe", "telebirr", "mpesa"]);
     expect(state.selected).toBe("stripe");
-    expect(html).toContain("In Ethiopia? Virtual card");
+    expect(html).toContain("telebirr (Ethiopia)");
     expect(html.indexOf('data-provider="telebirr"')).toBeLessThan(html.indexOf('data-provider="mpesa"'));
     expect(html).toContain("Get Full Access");
     expect(html).toContain("Auto-renews at");
@@ -175,7 +175,7 @@ describe("telebirr step", () => {
     const html = render({ initialLanguage: "en" });
     expect(html).toContain("Pay with your telebirr balance");
     expect(html).toContain("Open the telebirr SuperApp and find the virtual Mastercard.");
-    expect(html).toContain("Get your free card. Already have one? Skip this.");
+    expect(html).toContain("Get your card. Already have one? Skip this.");
     expect(html).toContain(
       "Make sure your balance covers the plan. It renews automatically, so keep it topped up."
     );

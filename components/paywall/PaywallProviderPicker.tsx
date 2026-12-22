@@ -9,7 +9,7 @@ const PROVIDER_COPY: Record<PaywallOption, { title: string; caption: string }> =
 
 function copyFor(id: PaywallOption, country: string | null | undefined) {
   if (id === "telebirr" && country !== "ET") {
-    return { title: "Pay with telebirr", caption: "In Ethiopia? Virtual card" };
+    return { title: "Pay with telebirr", caption: "telebirr (Ethiopia)" };
   }
   return PROVIDER_COPY[id];
 }

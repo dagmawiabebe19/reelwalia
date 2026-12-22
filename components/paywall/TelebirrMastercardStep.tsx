@@ -24,8 +24,8 @@ export const TELEBIRR_STEP_COPY: Record<TelebirrStepLanguage, StepCopy> = {
     title: "በቴሌብር ሂሳብዎ ይክፈሉ",
     steps: [
       "የቴሌብር ሱፐር አፕን ከፍተው ቨርቹዋል ማስተርካርድን ይፈልጉ።",
-      "ነፃ ካርድዎን ያውጡ። ካርድ ካለዎት ይህን ይዝለሉ።",
-      "ሂሳብዎ የፕላኑን ዋጋ እንደሚሸፍን ያረጋግጡ። ክፍያው በራሱ ስለሚታደስ ሂሳብዎን ሁልጊዜ ይሙሉ።",
+      "ካርድዎን ያውጡ። ካርድ ካለዎት ይህን ይዝለሉ።",
+      "ሂሳብዎ የፕላኑን ዋጋ እንደሚሸፍን ያረጋግጡ። ክፍያው በራሱ ስለሚታደስ ሂሳብዎ በቂ መሆኑን ያረጋግጡ።",
       "«ወደ ክፍያ ቀጥል»ን ተጭነው የካርድ ቁጥሩን፣ የሚያበቃበትን ቀን እና CVV ያስገቡ። ከተጠየቁ ክፍያውን ያጽድቁ።",
     ],
     note: "ክፍያው ከቴሌብር ካርድዎ በአሜሪካ ዶላር ይቆረጣል። እስኪሰርዙት ድረስ በራሱ ይታደሳል።",
@@ -46,7 +46,7 @@ export const TELEBIRR_STEP_COPY: Record<TelebirrStepLanguage, StepCopy> = {
     title: "Pay with your telebirr balance",
     steps: [
       "Open the telebirr SuperApp and find the virtual Mastercard.",
-      "Get your free card. Already have one? Skip this.",
+      "Get your card. Already have one? Skip this.",
       "Make sure your balance covers the plan. It renews automatically, so keep it topped up.",
       "Tap Continue and enter the card number, expiry date and CVV. Approve the payment if asked.",
     ],
