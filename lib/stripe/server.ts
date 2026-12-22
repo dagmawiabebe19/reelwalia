@@ -8,9 +8,14 @@ import {
   getSubscriptionPeriod,
   unwrapStripeResponse,
 } from "@/lib/stripe/helpers";
-import { MPESA_GLOBALPAY_HINT } from "@/lib/stripe/checkout-hints";
+import {
+  MPESA_GLOBALPAY_HINT,
+  TELEBIRR_MASTERCARD_HINT,
+  checkoutRetryQuery,
+  parseStripePaymentHint,
+} from "@/lib/stripe/checkout-hints";
 
-export { MPESA_GLOBALPAY_HINT };
+export { MPESA_GLOBALPAY_HINT, TELEBIRR_MASTERCARD_HINT };
 
 let stripeSingleton: Stripe | null = null;
 
@@ -79,18 +84,14 @@ export async function createCheckoutSession(params: {
     params.trafficSource && params.trafficSource !== "unknown"
       ? { traffic_source: params.trafficSource }
       : {};
-  const hintMeta: Record<string, string> =
-    params.paymentHint === MPESA_GLOBALPAY_HINT
-      ? { payment_hint: MPESA_GLOBALPAY_HINT }
-      : {};
+  const paymentHint = parseStripePaymentHint(params.paymentHint);
+  const hintMeta: Record<string, string> = paymentHint ? { payment_hint: paymentHint } : {};
 
   const successUrl = params.episodeId
     ? `${params.baseUrl}/watch/${params.episodeId}?subscribed=true`
     : `${params.baseUrl}/account?subscribed=true`;
   const cancelUrl = params.episodeId
-    ? `${params.baseUrl}/watch/${params.episodeId}${
-        params.paymentHint === MPESA_GLOBALPAY_HINT ? "?mpesa_retry=1" : ""
-      }`
+    ? `${params.baseUrl}/watch/${params.episodeId}${checkoutRetryQuery(paymentHint)}`
     : `${params.baseUrl}/`;
 
   return stripe.checkout.sessions.create({
@@ -139,19 +140,15 @@ export async function createGuestCheckoutSession(params: {
     params.trafficSource && params.trafficSource !== "unknown"
       ? { traffic_source: params.trafficSource }
       : {};
-  const hintMeta: Record<string, string> =
-    params.paymentHint === MPESA_GLOBALPAY_HINT
-      ? { payment_hint: MPESA_GLOBALPAY_HINT }
-      : {};
+  const paymentHint = parseStripePaymentHint(params.paymentHint);
+  const hintMeta: Record<string, string> = paymentHint ? { payment_hint: paymentHint } : {};
 
   const episodeQuery = params.episodeId
     ? `&episodeId=${encodeURIComponent(params.episodeId)}`
     : "";
   const successUrl = `${params.baseUrl}/auth/checkout-success?session_id={CHECKOUT_SESSION_ID}${episodeQuery}`;
   const cancelUrl = params.episodeId
-    ? `${params.baseUrl}/watch/${params.episodeId}${
-        params.paymentHint === MPESA_GLOBALPAY_HINT ? "?mpesa_retry=1" : ""
-      }`
+    ? `${params.baseUrl}/watch/${params.episodeId}${checkoutRetryQuery(paymentHint)}`
     : `${params.baseUrl}/`;
 
   return stripe.checkout.sessions.create({

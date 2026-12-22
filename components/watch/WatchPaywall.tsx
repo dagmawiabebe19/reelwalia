@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { PaywallModal } from "@/components/PaywallModal";
 import type { PaywallTrigger } from "@/lib/analytics/funnel";
 import { useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
+import { readCheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
 
 interface WatchPaywallProps {
   episodeId: string;
@@ -27,9 +28,9 @@ function WatchPaywallInner({
 }: WatchPaywallProps) {
   const searchParams = useSearchParams();
   const subscribed = searchParams.get("subscribed") === "true";
-  const mpesaRetry = searchParams.get("mpesa_retry") === "1";
+  const retryGuide = readCheckoutRetryGuide(new URLSearchParams(searchParams.toString()));
   const [modalOpen, setModalOpen] = useState(
-    (showPaywall && !subscribed) || mpesaRetry
+    (showPaywall && !subscribed) || Boolean(retryGuide)
   );
   const [paywallTrigger, setPaywallTrigger] = useState<PaywallTrigger>(
     "direct_navigation"
@@ -40,8 +41,8 @@ function WatchPaywallInner({
   }, [subscribed]);
 
   useEffect(() => {
-    if (mpesaRetry && !subscribed) setModalOpen(true);
-  }, [mpesaRetry, subscribed]);
+    if (retryGuide && !subscribed) setModalOpen(true);
+  }, [retryGuide, subscribed]);
 
   useSyncPaywallOpen(modalOpen);
 
@@ -88,7 +89,7 @@ function WatchPaywallInner({
         seriesSlug={seriesSlug}
         trigger={paywallTrigger}
         isAuthenticated={isAuthenticated}
-        initialMpesaGuide={mpesaRetry}
+        retryGuide={retryGuide}
       />
     </>
   );

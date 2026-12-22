@@ -22,16 +22,16 @@ export function PaywallCheckoutCta({
   const provider = state.selected;
   const stripePlan = getPlanDisplay(plan);
   const chapaPlan = getChapaPlan(plan);
-  // M-Pesa GlobalPay uses the same Stripe USD plan; Chapa keeps ETB.
+  // M-Pesa GlobalPay and telebirr Mastercard use the same Stripe USD plan; Chapa keeps ETB.
   const price =
     provider === "chapa"
       ? formatEtb(chapaPlan.etbAmount)
-      : provider === "stripe" || provider === "mpesa"
+      : provider === "stripe" || provider === "mpesa" || provider === "telebirr"
         ? formatUsd(stripePlan.amount)
         : null;
 
   const ctaLabel =
-    provider === "mpesa"
+    provider === "mpesa" || provider === "telebirr"
       ? `Continue · ${price}`
       : price
         ? `Get Full Access · ${price}`
@@ -69,6 +69,13 @@ export function PaywallCheckoutCta({
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
           Next: create or open your GlobalPay card in M-Pesa, then pay on Stripe. Same plan and
           price as card — renews until you cancel.
+        </p>
+      )}
+
+      {provider === "telebirr" && (
+        <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
+          Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same
+          plan and price as card — renews until you cancel.
         </p>
       )}
 

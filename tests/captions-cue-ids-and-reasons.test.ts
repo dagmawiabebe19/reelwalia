@@ -173,7 +173,10 @@ describe("partial translation merge", () => {
       return { toolInput: { cues: ids.includes("c4") ? [{ id: "c4", text: "Hakuishi." }] : [] } };
     };
 
-    const error = await translateCaptionCues(base).catch((caught) => caught);
+    const error = (await translateCaptionCues(base).catch((caught: unknown) => caught)) as Error & {
+      missing: string[];
+      partial: Record<string, string>;
+    };
     expect(isTranslationIncompleteError(error)).toBe(true);
     expect(translateCalls[0]).toEqual(["c1", "c2", "c3", "c4", "c5"]);
     expect(translateCalls[1]).toEqual(["c4", "c5"]);
@@ -193,7 +196,7 @@ describe("partial translation merge", () => {
   it("explains an unreadable response instead of reporting empty lines", async () => {
     const { translateCaptionCues } = await import("@/lib/captions/auto/translate");
     respond = () => ({ toolInput: { result: 42 } });
-    const error = await translateCaptionCues(base).catch((caught) => caught);
+    const error = (await translateCaptionCues(base).catch((caught: unknown) => caught)) as Error;
     expect(String(error.message)).toContain("AI response did not include text for these cue IDs");
     expect(String(error.message)).toContain("result (number)");
   });

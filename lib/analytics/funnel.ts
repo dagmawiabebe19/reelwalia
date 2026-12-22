@@ -79,3 +79,29 @@ export function trackMpesaGlobalPayContinueTapped(props: {
 }) {
   track("mpesa_globalpay_continue_tapped", props);
 }
+
+/** Ethiopia telebirr virtual Mastercard path (Stripe checkout, payment_hint telebirr_mastercard). */
+export function trackTelebirrMastercardOptionViewed(props: {
+  episode_id: string | undefined;
+  series_slug: string | undefined;
+  payment_hint: string;
+}) {
+  track("telebirr_mastercard_option_viewed", props);
+}
+
+export function trackTelebirrMastercardOptionTapped(props: {
+  episode_id: string | undefined;
+  series_slug: string | undefined;
+  payment_hint: string;
+}) {
+  track("telebirr_mastercard_option_tapped", props);
+}
+
+export function trackTelebirrMastercardContinueTapped(props: {
+  plan: StripePlanKey;
+  episode_id: string | undefined;
+  payment_hint: string;
+  language: "am" | "en";
+}) {
+  track("telebirr_mastercard_continue_tapped", props);
+}

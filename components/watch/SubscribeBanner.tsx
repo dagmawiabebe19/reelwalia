@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PaywallModal } from "@/components/PaywallModal";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
+import { readCheckoutRetryGuide, type CheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
 
 interface SubscribeBannerProps {
   episodeId: string;
@@ -22,14 +23,14 @@ export function SubscribeBanner({
   placement = "viewport",
 }: SubscribeBannerProps) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [mpesaRetry, setMpesaRetry] = useState(false);
+  const [retryGuide, setRetryGuide] = useState<CheckoutRetryGuide | null>(null);
   const { isPaywallOpen } = usePaywallOpen();
   useSyncPaywallOpen(modalOpen);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("mpesa_retry") === "1") {
-      setMpesaRetry(true);
+    const guide = readCheckoutRetryGuide(new URLSearchParams(window.location.search));
+    if (guide) {
+      setRetryGuide(guide);
       setModalOpen(true);
     }
   }, []);
@@ -130,7 +131,7 @@ export function SubscribeBanner({
         seriesSlug={seriesSlug}
         trigger="persistent_cta"
         isAuthenticated={isAuthenticated}
-        initialMpesaGuide={mpesaRetry}
+        retryGuide={retryGuide}
       />
     </>
   );

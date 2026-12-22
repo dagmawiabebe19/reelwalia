@@ -72,14 +72,14 @@ describe("Kenya GlobalPay paywall (independent of MPESA_ENABLED)", () => {
     expect(html.indexOf("M-Pesa")).toBeLessThan(html.indexOf("Pay with card"));
   });
 
-  it("Ethiopia: Telebirr stays first, and M-Pesa is a visible tab", () => {
+  it("Ethiopia: telebirr stays first, and M-Pesa is a visible tab", () => {
     const state = paywallProviderState({
       availability: { stripe: true, chapa: true, mpesa: false },
-      selected: "chapa",
+      selected: "telebirr",
       country: "ET",
     });
-    expect(state.tabs.map((t) => t.id)).toEqual(["chapa", "stripe", "mpesa"]);
-    expect(state.selected).toBe("chapa");
+    expect(state.tabs.map((t) => t.id)).toEqual(["telebirr", "stripe", "chapa", "mpesa"]);
+    expect(state.selected).toBe("telebirr");
     expect(state.tabs.find((t) => t.id === "mpesa")?.disabled).toBe(false);
   });
 
@@ -89,7 +89,7 @@ describe("Kenya GlobalPay paywall (independent of MPESA_ENABLED)", () => {
       selected: "stripe",
       country: "US",
     });
-    expect(state.tabs.map((t) => t.id)).toEqual(["stripe", "chapa", "mpesa"]);
+    expect(state.tabs.map((t) => t.id)).toEqual(["stripe", "chapa", "telebirr", "mpesa"]);
     expect(state.selected).toBe("stripe");
     expect(state.tabs.find((t) => t.id === "mpesa")?.disabled).toBe(false);
 

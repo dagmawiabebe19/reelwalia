@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  checkoutProviderFor,
   NO_PROVIDER_AVAILABLE_REASON,
   paywallProviderState,
   resolveInitialProvider,
@@ -20,7 +21,7 @@ function renderPaywall(availability: PaymentAvailability, preferred: PaymentProv
   const html = renderToStaticMarkup(
     <>
       <PaywallProviderPicker heading="Pay with" tabs={state.tabs} selected={state.selected} onSelect={noop} />
-      <PaywallPlanList provider={state.selected ?? "stripe"} selected={DEFAULT_PAYWALL_PLAN} onSelect={noop} />
+      <PaywallPlanList provider={checkoutProviderFor(state.selected) ?? "stripe"} selected={DEFAULT_PAYWALL_PLAN} onSelect={noop} />
       <PaywallCheckoutCta
         state={state}
         plan={DEFAULT_PAYWALL_PLAN}
@@ -41,7 +42,7 @@ function ctaButton(html: string): string {
   return cta;
 }
 
-function tab(html: string, provider: PaymentProvider): string {
+function tab(html: string, provider: PaymentProvider | "telebirr"): string {
   const m = html.match(new RegExp(`<button[^>]*role="radio"[^>]*data-provider="${provider}"[^>]*>[\\s\\S]*?</button>`));
   if (!m) throw new Error(`tab ${provider} not rendered`);
   return m[0];
@@ -52,14 +53,14 @@ describe("paywall provider availability", () => {
     expect(resolveInitialProvider("chapa", { stripe: true, chapa: false, mpesa: false })).toBe("stripe");
   });
 
-  it("chapa unavailable: Telebirr tab disabled, single note, no actionable ETB CTA", () => {
+  it("chapa unavailable: no dead Telebirr tab, the telebirr card path instead, no ETB CTA", () => {
     const { state, html } = renderPaywall({ stripe: true, chapa: false, mpesa: false }, "chapa");
 
     expect(state.selected).toBe("stripe");
-    expect(tab(html, "chapa")).toMatch(/disabled=""/);
-    expect(tab(html, "chapa")).toContain('aria-checked="false"');
+    expect(html).not.toContain('data-provider="chapa"');
+    expect(html).not.toContain("unavailable right now");
+    expect(tab(html, "telebirr")).not.toMatch(/disabled=""/);
     expect(tab(html, "stripe")).toContain('aria-checked="true"');
-    expect(html.split("Telebirr unavailable right now").length - 1).toBe(1);
 
     const cta = ctaButton(html);
     expect(cta).toContain('data-provider="stripe"');

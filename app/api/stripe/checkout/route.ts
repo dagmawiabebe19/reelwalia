@@ -4,7 +4,7 @@ import {
   createCheckoutSession,
   createGuestCheckoutSession,
 } from "@/lib/stripe/server";
-import { MPESA_GLOBALPAY_HINT } from "@/lib/stripe/checkout-hints";
+import { parseStripePaymentHint } from "@/lib/stripe/checkout-hints";
 import type { StripePlanKey } from "@/lib/stripe/plans";
 import { getStripePriceEnvKeys } from "@/lib/stripe/prices";
 import { isStripeConfigured } from "@/lib/payments/availability";
@@ -33,8 +33,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
 
-    const paymentHint =
-      body.paymentHint === MPESA_GLOBALPAY_HINT ? MPESA_GLOBALPAY_HINT : null;
+    const paymentHint = parseStripePaymentHint(body.paymentHint);
 
     if (process.env.NODE_ENV === "development") {
       console.log(

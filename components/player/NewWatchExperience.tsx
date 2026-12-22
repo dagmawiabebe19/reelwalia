@@ -39,6 +39,7 @@ import {
 } from "@/lib/player/settings";
 import type { NewWatchData, PlayerCaptionTrack, PlayerEpisode } from "@/lib/player/types";
 import { consumeUnmutedIntent, persistAudioPreference } from "@/lib/watch-playback";
+import { readCheckoutRetryGuide, type CheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
 
 const COUNTDOWN_SECONDS = 5;
 const ACCESS_POLL_INTERVAL_MS = 2000;
@@ -132,7 +133,7 @@ export function NewWatchExperience({
   const [videos, setVideos] = useState<Map<string, HTMLVideoElement>>(() => new Map());
   const fullscreenHostRef = useRef<HTMLElement | null>(null);
   const positionsRef = useRef<Record<string, { seconds: number; duration: number }>>({});
-  const [mpesaRetry, setMpesaRetry] = useState(false);
+  const [retryGuide, setRetryGuide] = useState<CheckoutRetryGuide | null>(null);
   const [awaitingAccess, setAwaitingAccess] = useState(false);
 
   const activeVideo = current && !current.locked ? videos.get(current.id) ?? null : null;
@@ -202,9 +203,9 @@ export function NewWatchExperience({
   // Opening episode is locked: same behaviour as the classic page.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const retry = params.get("mpesa_retry") === "1";
+    const retry = readCheckoutRetryGuide(params);
     const pendingCheckout = params.get("subscribed") === "true" || Boolean(params.get("session_id"));
-    setMpesaRetry(retry);
+    setRetryGuide(retry);
     const opening = episodesRef.current[indexRef.current];
     if (!opening?.locked) return;
     if (pendingCheckout && !retry) {
@@ -886,7 +887,7 @@ export function NewWatchExperience({
         trigger={paywall?.trigger}
         copyVariant={paywall?.copyVariant ?? "default"}
         isAuthenticated={isAuthenticated}
-        initialMpesaGuide={mpesaRetry && paywall?.trigger === "direct_navigation"}
+        retryGuide={paywall?.trigger === "direct_navigation" ? retryGuide : null}
       />
     </PlayerContext.Provider>
   );

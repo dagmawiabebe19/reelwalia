@@ -1,32 +1,41 @@
-import type { PaymentProvider } from "@/lib/payments/pricing";
-import type { ProviderTabState } from "@/lib/paywall/provider-state";
+import type { PaywallOption, ProviderTabState } from "@/lib/paywall/provider-state";
 
-const PROVIDER_COPY: Record<PaymentProvider, { title: string; caption: string }> = {
+const PROVIDER_COPY: Record<PaywallOption, { title: string; caption: string }> = {
   stripe: { title: "Pay with card", caption: "International · USD" },
-  chapa: { title: "Telebirr", caption: "Ethiopian payments · ETB" },
+  chapa: { title: "Telebirr one-time", caption: "ETB via Chapa · no auto-renew" },
   mpesa: { title: "M-Pesa", caption: "GlobalPay · auto-renew" },
+  telebirr: { title: "Pay with telebirr", caption: "Virtual Mastercard · auto-renew" },
 };
+
+function copyFor(id: PaywallOption, country: string | null | undefined) {
+  if (id === "telebirr" && country !== "ET") {
+    return { title: "Pay with telebirr", caption: "In Ethiopia? Virtual card" };
+  }
+  return PROVIDER_COPY[id];
+}
 
 export function PaywallProviderPicker({
   heading,
   tabs,
   selected,
   onSelect,
+  country,
 }: {
   heading: string;
   tabs: ProviderTabState[];
-  selected: PaymentProvider | null;
-  onSelect: (provider: PaymentProvider) => void;
+  selected: PaywallOption | null;
+  onSelect: (provider: PaywallOption) => void;
+  country?: string | null;
 }) {
   const cols =
-    tabs.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : tabs.length === 2 ? "grid-cols-2" : "grid-cols-1";
+    tabs.length === 3 ? "grid-cols-1 sm:grid-cols-3" : tabs.length >= 2 ? "grid-cols-2" : "grid-cols-1";
   return (
     <div className="mt-5">
       <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{heading}</p>
       <div className={`mt-2 grid gap-2 ${cols}`} role="radiogroup" aria-label="Payment method">
         {tabs.map((tab) => {
           const active = !tab.disabled && selected === tab.id;
-          const copy = PROVIDER_COPY[tab.id];
+          const copy = copyFor(tab.id, country);
           return (
             <button
               key={tab.id}

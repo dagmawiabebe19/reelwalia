@@ -17,6 +17,9 @@ import {
   trackMpesaGlobalPayOptionTapped,
   trackMpesaGlobalPayOptionViewed,
   trackPaywallViewed,
+  trackTelebirrMastercardContinueTapped,
+  trackTelebirrMastercardOptionTapped,
+  trackTelebirrMastercardOptionViewed,
   trackSubscriptionCheckoutStarted,
   type PaywallTrigger,
 } from "@/lib/analytics/funnel";
@@ -31,12 +34,26 @@ import {
   type PlanKey,
 } from "@/lib/payments/pricing";
 import { startChapaCheckout } from "@/lib/payments/chapa/start-checkout";
-import { MPESA_GLOBALPAY_HINT } from "@/lib/stripe/checkout-hints";
-import { paywallProviderState, resolveInitialProvider } from "@/lib/paywall/provider-state";
+import {
+  MPESA_GLOBALPAY_HINT,
+  TELEBIRR_MASTERCARD_HINT,
+  type CheckoutRetryGuide,
+  type StripePaymentHint,
+} from "@/lib/stripe/checkout-hints";
+import {
+  checkoutProviderFor,
+  paywallProviderState,
+  resolveInitialProvider,
+  type PaywallOption,
+} from "@/lib/paywall/provider-state";
 import { resolvePaywallPromo } from "@/lib/paywall/promo";
 import { PaywallCheckoutCta } from "@/components/paywall/PaywallCheckoutCta";
 import { DEFAULT_PAYWALL_PLAN, PaywallPlanList } from "@/components/paywall/PaywallPlanList";
 import { MpesaGlobalPayStep } from "@/components/paywall/MpesaGlobalPayStep";
+import {
+  TelebirrMastercardStep,
+  type TelebirrStepLanguage,
+} from "@/components/paywall/TelebirrMastercardStep";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
 
@@ -49,8 +66,8 @@ interface PaywallModalProps {
   copyVariant?: PaywallCopyVariant;
   moreEpisodesComingSoon?: boolean;
   isAuthenticated?: boolean;
-  /** Open directly on the M-Pesa GlobalPay guide (e.g. cancel return). */
-  initialMpesaGuide?: boolean;
+  /** Reopen this wallet guide after a cancelled Stripe checkout. */
+  retryGuide?: CheckoutRetryGuide | null;
 }
 
 const MPESA_RETRY_MESSAGE =
@@ -130,16 +147,18 @@ export function PaywallModal({
   copyVariant = "default",
   moreEpisodesComingSoon = false,
   isAuthenticated = false,
-  initialMpesaGuide = false,
+  retryGuide = null,
 }: PaywallModalProps) {
   const [selected, setSelected] = useState<PlanKey>(DEFAULT_PAYWALL_PLAN);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guideError, setGuideError] = useState<string | null>(null);
-  const [step, setStep] = useState<"main" | "mpesa_guide">("main");
+  const [step, setStep] = useState<"main" | "mpesa_guide" | "telebirr_guide">("main");
+  const [telebirrRetry, setTelebirrRetry] = useState(false);
   const [catalogPosters, setCatalogPosters] = useState<PaywallCatalogPoster[]>([]);
   const paywallViewedRef = useRef(false);
   const mpesaOptionViewedRef = useRef(false);
+  const telebirrOptionViewedRef = useRef(false);
   const checkoutStartedRef = useRef(false);
   const catalogFetchedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -158,7 +177,7 @@ export function PaywallModal({
     chapa: paymentAvailability.chapa && !rejected.chapa,
     mpesa: paymentAvailability.mpesa && !rejected.mpesa,
   };
-  const [provider, setProvider] = useState<PaymentProvider | null>(() =>
+  const [provider, setProvider] = useState<PaywallOption | null>(() =>
     resolveInitialProvider(defaultPaymentProvider, paymentAvailability, viewerCountry)
   );
   const providerState = paywallProviderState({
@@ -182,17 +201,24 @@ export function PaywallModal({
     if (!open) {
       paywallViewedRef.current = false;
       mpesaOptionViewedRef.current = false;
+      telebirrOptionViewedRef.current = false;
       checkoutStartedRef.current = false;
       setStep("main");
       setGuideError(null);
+      setTelebirrRetry(false);
       setError(null);
       return;
     }
 
-    if (initialMpesaGuide) {
+    if (retryGuide === "mpesa") {
       setProvider("mpesa");
       setStep("mpesa_guide");
       setGuideError(MPESA_RETRY_MESSAGE);
+    } else if (retryGuide === "telebirr") {
+      setProvider("telebirr");
+      setStep("telebirr_guide");
+      setGuideError(null);
+      setTelebirrRetry(true);
     }
 
     const previousOverflow = document.body.style.overflow;
@@ -207,7 +233,7 @@ export function PaywallModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose, initialMpesaGuide]);
+  }, [open, onClose, retryGuide]);
 
   useEffect(() => {
     if (!open || paywallViewedRef.current || !trigger || !episodeId || !seriesSlug) {
@@ -230,6 +256,18 @@ export function PaywallModal({
     trackMpesaGlobalPayOptionViewed({
       episode_id: episodeId,
       series_slug: seriesSlug,
+    });
+  }, [open, providerState.tabs, episodeId, seriesSlug]);
+
+  useEffect(() => {
+    if (!open || telebirrOptionViewedRef.current) return;
+    const offered = providerState.tabs.some((t) => t.id === "telebirr" && !t.disabled);
+    if (!offered) return;
+    telebirrOptionViewedRef.current = true;
+    trackTelebirrMastercardOptionViewed({
+      episode_id: episodeId,
+      series_slug: seriesSlug,
+      payment_hint: TELEBIRR_MASTERCARD_HINT,
     });
   }, [open, providerState.tabs, episodeId, seriesSlug]);
 
@@ -262,7 +300,7 @@ export function PaywallModal({
   if (!open || !portalTarget) return null;
 
   const promo = resolvePaywallPromo({
-    provider: providerState.selected === "mpesa" ? "stripe" : providerState.selected,
+    provider: checkoutProviderFor(providerState.selected),
     plan: selected,
   });
   const testimonials = publishedPaywallTestimonials();
@@ -280,7 +318,14 @@ export function PaywallModal({
     setRejected((prev) => ({ ...prev, [unavailable]: true }));
   };
 
-  const selectProvider = (next: PaymentProvider) => {
+  const trackTelebirrTapped = () =>
+    trackTelebirrMastercardOptionTapped({
+      episode_id: episodeId,
+      series_slug: seriesSlug,
+      payment_hint: TELEBIRR_MASTERCARD_HINT,
+    });
+
+  const selectProvider = (next: PaywallOption) => {
     setProvider(next);
     setError(null);
     if (next === "mpesa") {
@@ -289,9 +334,12 @@ export function PaywallModal({
         series_slug: seriesSlug,
       });
     }
+    if (next === "telebirr") trackTelebirrTapped();
   };
 
-  const runStripe = async (paymentHint: string | null) => {
+  const inGuide = step === "mpesa_guide" || step === "telebirr_guide";
+
+  const runStripe = async (paymentHint: StripePaymentHint | null) => {
     const plan = getPlanDisplay(selected);
     trackSubscriptionCheckoutStarted({
       plan: selected,
@@ -312,10 +360,10 @@ export function PaywallModal({
     checkoutStartedRef.current = false;
     if (result.providerUnavailable) {
       markProviderUnavailable("stripe");
-      if (step === "mpesa_guide") setStep("main");
+      if (inGuide) setStep("main");
       return;
     }
-    if (step === "mpesa_guide") setGuideError(result.message);
+    if (inGuide) setGuideError(result.message);
     else setError(result.message);
     setLoading(false);
   };
@@ -331,6 +379,14 @@ export function PaywallModal({
       });
       setStep("mpesa_guide");
       setGuideError(null);
+      return;
+    }
+
+    if (checkoutProvider === "telebirr") {
+      trackTelebirrTapped();
+      setStep("telebirr_guide");
+      setGuideError(null);
+      setTelebirrRetry(false);
       return;
     }
 
@@ -382,6 +438,29 @@ export function PaywallModal({
     await runStripe(MPESA_GLOBALPAY_HINT);
   };
 
+  const handleTelebirrContinue = async (language: TelebirrStepLanguage) => {
+    if (checkoutStartedRef.current) return;
+    checkoutStartedRef.current = true;
+    setLoading(true);
+    setGuideError(null);
+    setTelebirrRetry(false);
+    trackTelebirrMastercardContinueTapped({
+      plan: selected,
+      episode_id: episodeId,
+      payment_hint: TELEBIRR_MASTERCARD_HINT,
+      language,
+    });
+    await runStripe(TELEBIRR_MASTERCARD_HINT);
+  };
+
+  const leaveGuide = () => {
+    checkoutStartedRef.current = false;
+    setLoading(false);
+    setGuideError(null);
+    setTelebirrRetry(false);
+    setStep("main");
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-[2147483647] flex items-start justify-center overflow-hidden px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] sm:items-center sm:p-4"
@@ -419,12 +498,16 @@ export function PaywallModal({
             loading={loading}
             error={guideError}
             onContinue={() => void handleMpesaContinue()}
-            onBack={() => {
-              checkoutStartedRef.current = false;
-              setLoading(false);
-              setGuideError(null);
-              setStep("main");
-            }}
+            onBack={leaveGuide}
+          />
+        ) : step === "telebirr_guide" ? (
+          <TelebirrMastercardStep
+            plan={selected}
+            loading={loading}
+            error={guideError}
+            showRetry={telebirrRetry}
+            onContinue={(language) => void handleTelebirrContinue(language)}
+            onBack={leaveGuide}
           />
         ) : (
           <>
@@ -444,12 +527,11 @@ export function PaywallModal({
               tabs={providerState.tabs}
               selected={providerState.selected}
               onSelect={selectProvider}
+              country={viewerCountry}
             />
 
             <PaywallPlanList
-              provider={
-                providerState.selected === "mpesa" ? "stripe" : providerState.selected ?? "stripe"
-              }
+              provider={checkoutProviderFor(providerState.selected) ?? "stripe"}
               selected={selected}
               onSelect={setSelected}
             />
