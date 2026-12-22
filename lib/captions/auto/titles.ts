@@ -41,7 +41,8 @@ export function formatGlossaryLine(term: GlossaryTerm): string {
     .join(" | ");
   const episode = term.revealedInEpisode ? `ep:${term.revealedInEpisode}` : "";
   const source = term.source === "auto" ? "auto" : "";
-  return [term.term, episode, source, spellings].filter(Boolean).join(" | ");
+  const misheard = term.mishearings?.length ? `misheard: ${term.mishearings.join(", ")}` : "";
+  return [term.term, episode, source, spellings, misheard].filter(Boolean).join(" | ");
 }
 
 export function suggestGlossaryTitles(glossary: CaptionGlossary, seriesTitle = ""): CaptionGlossary {

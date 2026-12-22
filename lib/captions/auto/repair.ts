@@ -178,3 +178,38 @@ export function estimateTrackRepairCostUsd(params: {
     worstUsd: Math.round(worstUsd * 10000) / 10000,
   };
 }
+
+/**
+ * Replaces the text of whole source cues inside a saved track, leaving every other cue untouched.
+ * Each replaced cue keeps its source timing, is re-split to two lines under its own base ID,
+ * and keeps the extra fields (speaker, address) of the part it replaces.
+ */
+export function replaceTrackCueText(params: {
+  trackCues: CaptionCue[];
+  sourceCues: CaptionCue[];
+  replacements: Record<string, string>;
+}): CaptionCue[] {
+  const sourceById = new Map(params.sourceCues.map((cue) => [cue.id, cue]));
+  const out: CaptionCue[] = [];
+  const done = new Set<string>();
+  for (const cue of params.trackCues) {
+    const base = baseCueId(cue.id);
+    const text = params.replacements[base];
+    if (text === undefined) {
+      out.push(cue);
+      continue;
+    }
+    if (done.has(base)) continue;
+    done.add(base);
+    const source = sourceById.get(base);
+    const whole: CaptionCue = {
+      ...cue,
+      id: base,
+      start: source?.start ?? cue.start,
+      end: source?.end ?? cue.end,
+      text,
+    };
+    out.push(...enforceTwoLineCues([whole]));
+  }
+  return out;
+}

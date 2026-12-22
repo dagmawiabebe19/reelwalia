@@ -41,8 +41,14 @@ function parseGlossaryInput(raw: string | undefined) {
       const spellings: Record<string, string> = {};
       let revealedInEpisode: number | undefined;
       let source: "auto" | "confirmed" | undefined;
+      let mishearings: string[] = [];
       for (const part of rest) {
         const trimmed = part.trim();
+        const misheard = trimmed.match(/^misheard\s*:\s*(.+)$/i);
+        if (misheard) {
+          mishearings = misheard[1].split(",").map((value) => value.trim()).filter(Boolean);
+          continue;
+        }
         const episode = trimmed.match(/^ep(?:isode)?:?\s*(\d+)$/i);
         if (episode) {
           revealedInEpisode = Number(episode[1]);
@@ -62,6 +68,7 @@ function parseGlossaryInput(raw: string | undefined) {
       return {
         term,
         spellings,
+        ...(mishearings.length ? { mishearings } : {}),
         ...(revealedInEpisode ? { revealedInEpisode } : {}),
         ...(source ? { source } : {}),
       };

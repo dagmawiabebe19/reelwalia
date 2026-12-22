@@ -53,6 +53,7 @@ export interface Series {
     terms?: Array<{
       term: string;
       spellings?: Record<string, string>;
+      mishearings?: string[];
       revealedInEpisode?: number;
       source?: "auto" | "confirmed";
     }>;

@@ -878,6 +878,7 @@ async function beginTranslation(job: CaptionJobRow, seriesId: string): Promise<v
   const sourceCues = correctCueNames({
     cues: builtCues,
     language: mapped ?? "en",
+    fixMishearings: true,
     known: knownCaptionNames({
       glossary: sourceContext.glossary,
       cast: sourceContext.glossary.cast,

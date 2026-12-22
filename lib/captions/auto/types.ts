@@ -170,6 +170,8 @@ export interface CaptionTranscript {
 export interface GlossaryTerm {
   term: string;
   spellings?: Partial<Record<AutoCaptionLanguage, string>>;
+  /** Source-language mishearings of this name (e.g. "Kasi" for "Kassa"); never sent as keyterms. */
+  mishearings?: string[];
   revealedInEpisode?: number;
   source?: "auto" | "confirmed";
 }

@@ -44,6 +44,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
         terms: (initial?.caption_glossary?.terms ?? []).map((item) => ({
           term: item.term,
           spellings: item.spellings,
+          mishearings: item.mishearings,
           revealedInEpisode: item.revealedInEpisode,
           source: item.source,
         })),

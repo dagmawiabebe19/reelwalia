@@ -17,6 +17,10 @@ export function parseGlossary(value: unknown): CaptionGlossary {
         const term = String((item as { term?: unknown }).term ?? "").trim();
         if (!term) return null;
         const spellings = (item as { spellings?: Record<string, string> }).spellings;
+        const rawMishearings = (item as { mishearings?: unknown }).mishearings;
+        const mishearings = Array.isArray(rawMishearings)
+          ? rawMishearings.map((value) => String(value ?? "").trim()).filter(Boolean)
+          : [];
         const revealed = Number((item as { revealedInEpisode?: unknown }).revealedInEpisode);
         const rawSource = (item as { source?: unknown }).source;
         const source: GlossaryTerm["source"] =
@@ -24,6 +28,7 @@ export function parseGlossary(value: unknown): CaptionGlossary {
         return {
           term,
           spellings,
+          ...(mishearings.length ? { mishearings } : {}),
           ...(Number.isFinite(revealed) && revealed >= 1 ? { revealedInEpisode: Math.floor(revealed) } : {}),
           ...(source ? { source } : {}),
         };

@@ -10,6 +10,8 @@ export interface NameCorrection {
 export interface KnownCaptionName {
   latin: string;
   amharic: string;
+  /** Lower-case keys of known source-language mishearings of this name. */
+  mishearings?: string[];
 }
 
 const ORDINARY_WORDS = new Set([
@@ -125,9 +127,11 @@ export function knownCaptionNames(params: {
     if (!latin || seen.has(key)) continue;
     seen.add(key);
     const glossary = (params.glossary.terms ?? []).find((term) => latinKey(term.term) === key);
+    const mishearings = (glossary?.mishearings ?? []).map(latinKey).filter(Boolean);
     known.push({
       latin,
       amharic: canonicalAmharicName(latin, glossary?.spellings?.am),
+      ...(mishearings.length ? { mishearings } : {}),
     });
   }
   return known;
@@ -148,6 +152,13 @@ function closeKnownName(token: string, known: KnownCaptionName[]): KnownCaptionN
   return matches.length === 1 ? matches[0] : null;
 }
 
+function misheardName(token: string, known: KnownCaptionName[]): KnownCaptionName | null {
+  const key = latinKey(token);
+  if (!key) return null;
+  const matches = known.filter((name) => name.mishearings?.includes(key));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function closeAmharicName(token: string, known: KnownCaptionName[]): KnownCaptionName | null {
   const matches = known.filter((name) => {
     if (!name.amharic || name.amharic === name.latin) return false;
@@ -163,11 +174,18 @@ export function correctCaptionNames(params: {
   text: string;
   language: AutoCaptionLanguage;
   known: KnownCaptionName[];
+  /**
+   * Also fix glossary mishearings. Source transcripts only: a mishearing can be a real word in a
+   * target language (Swahili "kasi" means speed).
+   */
+  fixMishearings?: boolean;
 }): { text: string; corrections: NameCorrection[] } {
   const corrections: NameCorrection[] = [];
   const pattern = params.language === "am" ? /[\u1200-\u135A]+|[A-Za-z]+/g : /[A-Za-z\u00C0-\u024F]+/g;
   const text = params.text.replace(pattern, (token) => {
-    const latinMatch = closeKnownName(token, params.known);
+    const misheard = misheardName(token, params.known);
+    if (misheard && !params.fixMishearings) return token;
+    const latinMatch = misheard ?? closeKnownName(token, params.known);
     const amharicMatch = params.language === "am" ? closeAmharicName(token, params.known) : null;
     const match = latinMatch ?? amharicMatch;
     if (!match) return token;
@@ -197,6 +215,7 @@ export function correctCueNames(params: {
   cues: CaptionCue[];
   language: AutoCaptionLanguage;
   known: KnownCaptionName[];
+  fixMishearings?: boolean;
 }): { cues: CaptionCue[]; corrections: NameCorrection[] } {
   const corrections: NameCorrection[] = [];
   const cues = params.cues.map((cue) => {
@@ -205,6 +224,7 @@ export function correctCueNames(params: {
       text: cue.text,
       language: params.language,
       known: params.known,
+      fixMishearings: params.fixMishearings,
     });
     corrections.push(...corrected.corrections);
     return { ...cue, text: corrected.text };
