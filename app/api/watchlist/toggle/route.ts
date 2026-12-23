@@ -33,7 +33,8 @@ export async function POST(request: Request) {
         .eq("id", existing.id);
 
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        console.error("watchlist error:", error.message);
+        return NextResponse.json({ error: "Failed to update your list" }, { status: 500 });
       }
 
       return NextResponse.json({ added: false });
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("watchlist error:", error.message);
+      return NextResponse.json({ error: "Failed to update your list" }, { status: 500 });
     }
 
     return NextResponse.json({ added: true });

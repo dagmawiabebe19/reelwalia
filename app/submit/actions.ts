@@ -2,7 +2,7 @@
 
 import { sendSubmissionNotification } from "@/lib/email/submission-notification";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { headers } from "next/headers";
 import {
   validateCreatorSubmission,
@@ -39,8 +39,8 @@ export async function submitCreatorProject(input: CreatorSubmissionInput) {
   }
 
   const submissionId = crypto.randomUUID();
-  const supabase = createClient();
-  const { error } = await supabase
+  // Service role: direct public inserts would skip the validation and limits above.
+  const { error } = await createAdminClient()
     .from("creator_submissions")
     .insert({ ...validated.data, id: submissionId });
 

@@ -83,7 +83,8 @@ export async function findUserIdByCustomerId(
   return data?.id ?? null;
 }
 
-export async function deactivateSubscription(userId: string) {
+/** Ends one Stripe subscription. Any other subscription the user holds is left alone. */
+export async function deactivateSubscription(userId: string, subscriptionId: string) {
   const admin = createAdminClient();
   await admin
     .from("profiles")
@@ -93,7 +94,8 @@ export async function deactivateSubscription(userId: string) {
       subscription_id: null,
       current_period_end: null,
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .eq("subscription_id", subscriptionId);
 
   // Keep the subscriptions mirror honest; never touch Chapa passes.
   // A paid period stays usable after cancellation (access-rules grants canceled
@@ -103,13 +105,13 @@ export async function deactivateSubscription(userId: string) {
     .from("subscriptions")
     .update({ status: "canceled" })
     .eq("user_id", userId)
-    .not("stripe_subscription_id", "is", null)
+    .eq("stripe_subscription_id", subscriptionId)
     .in("status", ["active", "trialing"]);
   const { error: unpaidError } = await admin
     .from("subscriptions")
     .update({ status: "canceled", current_period_end: new Date().toISOString() })
     .eq("user_id", userId)
-    .not("stripe_subscription_id", "is", null)
+    .eq("stripe_subscription_id", subscriptionId)
     .in("status", ["past_due", "none"]);
   const error = paidError ?? unpaidError;
   if (error) {

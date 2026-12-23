@@ -9,11 +9,7 @@ import { TRAFFIC_SOURCE_COOKIE, parseTrafficSourceCookie } from "@/lib/traffic-s
 import { adoptTrafficCookieOntoNewAccount } from "@/lib/traffic-source-persist";
 import { COUNTRY_GEO_COOKIE, parseCountryGeoCookie } from "@/lib/country-geo";
 import { adoptCountryCookieOntoNewAccount } from "@/lib/country-geo-persist";
-
-function safeRedirectPath(next: string | null): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
-  return next;
-}
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);

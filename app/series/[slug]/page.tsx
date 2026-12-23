@@ -39,7 +39,10 @@ async function getSeries(slug: string) {
 
   const { data: series } = await supabase
     .from("series")
-    .select("*")
+    .select(
+      // Never "*": caption_glossary holds spoilers.
+      "id, title, slug, tagline, description, poster_url, banner_url, genre, tags, status, orientation, total_episodes, free_episode_count, is_featured, featured_order, view_count, created_at, updated_at"
+    )
     .eq("slug", slug)
     .maybeSingle();
 

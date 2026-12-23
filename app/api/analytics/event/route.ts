@@ -3,6 +3,7 @@ import { isInternalUserId } from "@/lib/analytics/internal-users";
 import { logFunnelEvent } from "@/lib/analytics/funnel-event";
 import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
 import { INTERNAL_BROWSER_COOKIE } from "@/lib/analytics/test-traffic";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   logEpisodeEvent,
@@ -18,6 +19,12 @@ type ClientEventType = Extract<EpisodeEventType, "start" | "complete" | "paywall
 const CLIENT_EVENT_TYPES = new Set<ClientEventType>(["start", "complete", "paywall_hit", "view_10s"]);
 
 export async function POST(request: Request) {
+  // Generous: many viewers in Ethiopia and Kenya share one mobile-network address.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!checkRateLimit(`analytics:ip:${ip}`, 300, 60_000).ok) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   try {
     const body = (await request.json()) as {
       eventType?: string;

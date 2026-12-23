@@ -47,14 +47,16 @@ function DetailRow({
   href?: string | null;
 }) {
   if (!value) return null;
+  // Submitted by strangers: never render javascript: or other script links.
+  const safeHref = href && /^(https?:|mailto:|tel:)/i.test(href) ? href : null;
 
   return (
     <div className="grid gap-1 border-b border-white/[0.06] py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
       <dt className="text-xs uppercase tracking-wide text-zinc-500">{label}</dt>
       <dd className="text-sm text-zinc-200">
-        {href ? (
+        {safeHref ? (
           <a
-            href={href}
+            href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
             className="break-all text-obsidian-red hover:underline"

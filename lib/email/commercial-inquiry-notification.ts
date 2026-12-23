@@ -1,14 +1,6 @@
+import { escapeHtml } from "@/lib/escape-html";
 import { COMMERCIAL_INQUIRY_NOTIFY_EMAIL } from "@/lib/commercials/constants";
 import type { CommercialInquiryInput } from "@/lib/commercials/validation";
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function row(label: string, value: string | null | undefined): string {
   if (!value) return "";

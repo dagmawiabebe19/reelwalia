@@ -28,6 +28,7 @@ import {
   getOrCreateConversation,
   getRelationshipScores,
 } from "@/lib/chat/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -113,9 +114,11 @@ export async function POST(request: Request) {
       );
     }
 
+    // Service role: bibles hold spoilers and must not be readable by viewers.
+    const bibles = createAdminClient();
     const [{ data: bible }, { data: world }, { data: series }] = await Promise.all([
-      supabase.from("character_bible").select("*").eq("character_id", character.id).maybeSingle(),
-      supabase.from("world_bible").select("*").eq("series_id", character.series_id).maybeSingle(),
+      bibles.from("character_bible").select("*").eq("character_id", character.id).maybeSingle(),
+      bibles.from("world_bible").select("*").eq("series_id", character.series_id).maybeSingle(),
       supabase.from("series").select("title").eq("id", character.series_id).maybeSingle(),
     ]);
 
@@ -334,7 +337,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("chat error:", err);
-    const message = err instanceof Error ? err.message : "Chat failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Chat failed. Please try again." }, { status: 500 });
   }
 }

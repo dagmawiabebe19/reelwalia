@@ -156,7 +156,7 @@ export async function POST(request: Request) {
           (await findUserIdByCustomerId(customerId));
 
         if (userId) {
-          await deactivateSubscription(userId);
+          await deactivateSubscription(userId, subscription.id);
         }
         break;
       }

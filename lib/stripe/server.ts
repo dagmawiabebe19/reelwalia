@@ -8,6 +8,7 @@ import {
   getSubscriptionPeriod,
   unwrapStripeResponse,
 } from "@/lib/stripe/helpers";
+import { REELWALIA_APP } from "@/lib/stripe/webhook-filter";
 import {
   MPESA_GLOBALPAY_HINT,
   TELEBIRR_MASTERCARD_HINT,
@@ -16,6 +17,9 @@ import {
 } from "@/lib/stripe/checkout-hints";
 
 export { MPESA_GLOBALPAY_HINT, TELEBIRR_MASTERCARD_HINT };
+
+/** Stripe keeps a checkout page open for up to 24h, so allow that plus a day to sign in. */
+const CHECKOUT_SESSION_MAX_AGE_SECONDS = 48 * 60 * 60;
 
 let stripeSingleton: Stripe | null = null;
 
@@ -209,7 +213,12 @@ export async function verifyCheckoutSession(
       expand: ["subscription"],
     });
 
-    if (session.status !== "complete") {
+    if (session.status !== "complete" || session.metadata?.app !== REELWALIA_APP) {
+      return null;
+    }
+    // Only bridges the minutes between paying and signing in. Without a limit a
+    // shared link would be a free pass for as long as the buyer stays subscribed.
+    if (Date.now() / 1000 - session.created > CHECKOUT_SESSION_MAX_AGE_SECONDS) {
       return null;
     }
 

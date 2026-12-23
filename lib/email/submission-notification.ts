@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escape-html";
 import type { CreatorSubmissionRecord } from "@/lib/submissions/validation";
 import { SUBMISSION_NOTIFY_EMAIL } from "@/lib/submissions/constants";
 import { formatSubmissionGenreDisplay } from "@/lib/submissions/genre";
@@ -5,12 +6,12 @@ import { getProjectStageLabel } from "@/lib/submissions/project-stage";
 
 function linkLine(label: string, url: string | null): string {
   if (!url) return "";
-  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;"><a href="${url}" style="color:#E03C2F;">${url}</a></td></tr>`;
+  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;"><a href="${escapeHtml(url)}" style="color:#E03C2F;">${escapeHtml(url)}</a></td></tr>`;
 }
 
 function textRow(label: string, value: string | null | undefined): string {
   if (!value) return "";
-  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;color:#fff;">${value}</td></tr>`;
+  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;color:#fff;">${escapeHtml(value)}</td></tr>`;
 }
 
 function boolLabel(value: boolean): string {
@@ -80,10 +81,10 @@ export async function sendSubmissionNotification(
         ${linkLine("Hero Banner", submission.hero_banner_link)}
       </table>
       <p style="margin:24px 0 8px;color:#a1a1aa;font-size:13px;">Description</p>
-      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${submission.description.replace(/\n/g, "<br>")}</p>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${escapeHtml(submission.description).replace(/\n/g, "<br>")}</p>
       ${
         submission.additional_notes
-          ? `<p style="margin:0 0 8px;color:#a1a1aa;font-size:13px;">Additional Notes</p><p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${submission.additional_notes.replace(/\n/g, "<br>")}</p>`
+          ? `<p style="margin:0 0 8px;color:#a1a1aa;font-size:13px;">Additional Notes</p><p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${escapeHtml(submission.additional_notes).replace(/\n/g, "<br>")}</p>`
           : ""
       }
       <a href="${adminUrl}" style="display:inline-block;background:#E03C2F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-size:14px;font-weight:600;">Review in Admin</a>

@@ -38,7 +38,8 @@ export async function POST(request: Request) {
     );
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("watch progress error:", error.message);
+      return NextResponse.json({ error: "Failed to save progress" }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true });

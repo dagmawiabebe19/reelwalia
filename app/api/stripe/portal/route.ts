@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("portal error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Portal failed" },
+      { error: "Could not open billing. Please try again." },
       { status: 500 }
     );
   }

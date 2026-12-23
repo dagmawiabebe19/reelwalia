@@ -1,5 +1,6 @@
 "use client";
 
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -34,7 +35,7 @@ function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const err = searchParams.get("error");
-  const redirectTo = searchParams.get("redirect") ?? searchParams.get("next") ?? "/";
+  const redirectTo = safeRedirectPath(searchParams.get("redirect") ?? searchParams.get("next"));
 
   const buildCallbackUrl = () =>
     `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`;

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { headers } from "next/headers";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +16,7 @@ export async function sendMagicLinkAction(
     return { error: "Enter a valid email address." };
   }
 
-  const safeRedirect = redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/";
+  const safeRedirect = safeRedirectPath(redirectTo);
 
   const headerStore = await headers();
   const ip =

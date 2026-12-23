@@ -13,6 +13,8 @@ Manual-apply migrations to eyeball carefully:
 - `021_episode_captions.sql` — captions
 - `027_series_analytics_events.sql` — episode_events + billing_events (admin analytics)
 - `028_paywall_ab_variant.sql` — paywall A/B variant column + assignments (after 027)
+- `034_episodes_hide_video_urls.sql` — stops public keys reading paid video addresses
+- `042_security_hardening.sql` — tightens public database access (deploy the matching code first)
 
 ## Production workflow (required)
 
