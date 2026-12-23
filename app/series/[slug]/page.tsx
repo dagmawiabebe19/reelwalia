@@ -226,7 +226,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                 <p className="mt-4 text-sm text-gray-400">{tr("No episodes yet.")}</p>
               ) : (
                 <div className="mt-4 space-y-10">
-                  {groupBySeason(episodes, (ep) => ep.episode_number).map((season) => (
+                  {groupBySeason(episodes, (ep) => ep.episode_number, series.slug).map((season) => (
                     <div key={season.number}>
                       <SeasonHeading season={season} size="lg" />
                       <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">

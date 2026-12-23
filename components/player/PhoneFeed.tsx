@@ -524,7 +524,7 @@ function SlideOverlay({
   const info = (
     <>
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
-      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{episodeLabel(tr, data.series.orientation, player.episodes, episode.number)}</p>
+      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{episodeLabel(tr, data.series, player.episodes, episode.number)}</p>
       {(episode.description || data.series.description) && (
         <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/80">{tr.maybe(episode.description) || tr.maybe(data.series.description)}</p>
       )}
@@ -615,7 +615,7 @@ function Rail({
     },
     {
       key: "episodes",
-      label: `${episode.number}/${lastInSeason(player.episodes, episode.number)}`,
+      label: `${episode.number}/${lastInSeason(player.data.series.slug, player.episodes, episode.number)}`,
       icon: <GridIcon className="h-6 w-6" />,
       onClick: () => onOpenSheet("episodes"),
     },
@@ -773,7 +773,7 @@ function LandscapeControls({
             <BackIcon className="h-6 w-6" />
           </Link>
         )}
-        <p className="min-w-0 truncate text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series.orientation, episodes, current.number)}`}</p>
+        <p className="min-w-0 truncate text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series, episodes, current.number)}`}</p>
       </div>
 
       {!current.locked && !current.unavailable && (

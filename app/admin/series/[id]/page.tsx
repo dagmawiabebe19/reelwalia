@@ -76,6 +76,7 @@ export default async function AdminSeriesEditPage({ params }: AdminSeriesEditPag
       <EpisodeManager
         seriesId={params.id}
         seriesTitle={series.title}
+        seriesSlug={series.slug}
         episodes={(episodes ?? []).map((ep) => ({
           ...ep,
           thumbnail_url: signThumbnailUrl(ep.thumbnail_url),

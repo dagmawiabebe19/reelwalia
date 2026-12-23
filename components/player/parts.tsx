@@ -31,7 +31,7 @@ export function EpisodeGrid({
 
   return (
     <div className="space-y-5" data-episode-grid>
-      {groupBySeason(episodes.map((ep, i) => ({ ep, i })), ({ ep }) => ep.number).map((season) => (
+      {groupBySeason(episodes.map((ep, i) => ({ ep, i })), ({ ep }) => ep.number, data.series.slug).map((season) => (
         <section key={season.number} className="space-y-2">
           {!isStandaloneFilm(data.series.orientation, episodes.length) && <SeasonHeading season={season} />}
           <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>

@@ -23,6 +23,7 @@ export interface AdminEpisode {
 interface EpisodeManagerProps {
   seriesId: string;
   seriesTitle: string;
+  seriesSlug: string;
   episodes: AdminEpisode[];
   nextEpisodeNumber: number;
   bunnyHealthFlags?: Record<string, string>;
@@ -101,6 +102,7 @@ function Modal({
 export function EpisodeManager({
   seriesId,
   seriesTitle,
+  seriesSlug,
   episodes: initialEpisodes,
   nextEpisodeNumber,
   bunnyHealthFlags = {},
@@ -540,7 +542,7 @@ export function EpisodeManager({
         </ul>
       )}
 
-      <p className="text-xs text-gray-500">Next episode number: {nextEpisodeNumber} (Season {seasonOf(nextEpisodeNumber)})</p>
+      <p className="text-xs text-gray-500">Next episode number: {nextEpisodeNumber} (Season {seasonOf(nextEpisodeNumber, seriesSlug)})</p>
 
       {/* Captions Modal */}
       <Modal

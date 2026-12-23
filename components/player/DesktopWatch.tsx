@@ -114,7 +114,7 @@ export function DesktopWatch() {
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
         <h1 className="mt-1 font-display text-xl uppercase leading-tight tracking-wide sm:text-2xl">
-          {episodeLabel(tr, data.series.orientation, episodes, current.number)}
+          {episodeLabel(tr, data.series, episodes, current.number)}
           {current.title && current.title !== `Episode ${current.number}` ? ` · ${current.title}` : ""}
         </h1>
         {current.description && <p className="rw-body mt-2 max-w-3xl">{tr.maybe(current.description)}</p>}
@@ -401,7 +401,7 @@ function Stage({
             controls.visible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <p className="text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series.orientation, episodes, current.number)}`}</p>
+          <p className="text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series, episodes, current.number)}`}</p>
         </div>
       )}
 

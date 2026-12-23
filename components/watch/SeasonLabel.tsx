@@ -1,15 +1,15 @@
 "use client";
 
-import { EPISODES_PER_SEASON, groupBySeason, type Season } from "@/lib/seasons";
+import { groupBySeason, type Season } from "@/lib/seasons";
 import { useT } from "#i18n";
 
-function SeasonStatus({ season }: { season: Pick<Season<unknown>, "episodes" | "complete"> }) {
+function SeasonStatus({ season }: { season: Pick<Season<unknown>, "episodes" | "complete" | "size"> }) {
   const tr = useT();
   return (
     <>
       {season.complete
-        ? tr("All {0} episodes out", [EPISODES_PER_SEASON])
-        : tr("{0} of {1} episodes out so far", [season.episodes.length, EPISODES_PER_SEASON])}
+        ? tr("All {0} episodes out", [season.size])
+        : tr("{0} of {1} episodes out so far", [season.episodes.length, season.size])}
     </>
   );
 }
@@ -34,12 +34,20 @@ export function SeasonHeading({ season, size = "sm" }: { season: Season<unknown>
 }
 
 /** One line per season, so nobody subscribes expecting episodes that are not out. */
-export function SeasonSummary({ episodeNumbers, className = "" }: { episodeNumbers: readonly number[]; className?: string }) {
+export function SeasonSummary({
+  seriesSlug,
+  episodeNumbers,
+  className = "",
+}: {
+  seriesSlug: string;
+  episodeNumbers: readonly number[];
+  className?: string;
+}) {
   const tr = useT();
   if (!episodeNumbers.length) return null;
   return (
     <ul className={`space-y-1 text-sm ${className}`} data-season-summary>
-      {groupBySeason(episodeNumbers, (n) => n).map((season) => (
+      {groupBySeason(episodeNumbers, (n) => n, seriesSlug).map((season) => (
         <li key={season.number} className="flex flex-wrap justify-between gap-x-3">
           <span className="font-semibold text-white">{tr("Season {0}", [season.number])}</span>
           <span className={season.complete ? "text-zinc-300" : "text-amber-300"}>

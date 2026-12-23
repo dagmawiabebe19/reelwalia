@@ -528,7 +528,7 @@ export function PaywallModal({
             </h2>
             <p className="mt-2.5 text-sm font-medium text-zinc-300">{[subhead, note].filter(Boolean).map((line) => tr.maybe(line)).join(" ")}</p>
             {episodeNumbers && (
-              <SeasonSummary episodeNumbers={episodeNumbers} className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" />
+              <SeasonSummary seriesSlug={seriesSlug ?? ""} episodeNumbers={episodeNumbers} className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" />
             )}
             <PaywallPromoBanner promo={promo} />
 

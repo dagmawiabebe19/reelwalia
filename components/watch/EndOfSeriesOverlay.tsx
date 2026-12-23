@@ -44,7 +44,7 @@ export function EndOfSeriesOverlay({
           {tr("You've watched every episode released so far.")}
         </p>
 
-        {episodeNumbers && <SeasonSummary episodeNumbers={episodeNumbers} className="mt-3" />}
+        {episodeNumbers && <SeasonSummary seriesSlug={seriesSlug} episodeNumbers={episodeNumbers} className="mt-3" />}
 
         {next && (
           <Link
