@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isLiveSite } from "@/lib/analytics/test-traffic";
-import { isAdminUserId } from "@/lib/admin-id";
+import { isInternalUserId } from "@/lib/analytics/internal-users";
 import { normalizeCountryCode } from "@/lib/country-geo";
 import { isTrafficSource } from "@/lib/traffic-source";
 
@@ -36,7 +36,7 @@ export type FunnelEvent = {
  * Until 041 is applied the insert fails quietly. No email or card data.
  */
 export async function logFunnelEvent(event: FunnelEvent): Promise<void> {
-  if (!isLiveSite() || isAdminUserId(event.userId)) return;
+  if (!isLiveSite() || isInternalUserId(event.userId)) return;
   try {
     const admin = createAdminClient();
     const row = {

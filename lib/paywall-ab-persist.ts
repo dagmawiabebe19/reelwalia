@@ -1,4 +1,4 @@
-import { isAdminUserId } from "@/lib/admin-id";
+import { isInternalUserId } from "@/lib/analytics/internal-users";
 import { isLiveSite } from "@/lib/analytics/test-traffic";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -24,7 +24,7 @@ export async function persistPaywallAssignment(params: {
   variant: PaywallVariant;
   userId?: string | null;
 }): Promise<void> {
-  if (!isLiveSite() || isAdminUserId(params.userId)) return;
+  if (!isLiveSite() || isInternalUserId(params.userId)) return;
   try {
     const admin = createAdminClient();
     const { data: existing, error: readError } = await admin

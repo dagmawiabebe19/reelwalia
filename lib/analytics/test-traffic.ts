@@ -1,6 +1,6 @@
-import { isAdminUserId } from "@/lib/admin-id";
+import { isInternalUserId } from "@/lib/analytics/internal-users";
 
-/** Set on any browser the admin signs in with, so signed-out visits from it stay excluded. */
+/** Set on any browser the admin or a team account signs in with, so signed-out visits from it stay excluded. */
 export const INTERNAL_BROWSER_COOKIE = "rw_internal";
 
 const BOT_UA =
@@ -26,7 +26,7 @@ export function isTestTraffic(params: {
 }): boolean {
   return (
     !isLiveSite(params.env) ||
-    isAdminUserId(params.userId) ||
+    isInternalUserId(params.userId) ||
     params.internalCookie === "1" ||
     isBotUserAgent(params.userAgent)
   );

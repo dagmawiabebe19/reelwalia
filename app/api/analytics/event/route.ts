@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminUserId } from "@/lib/admin-id";
+import { isInternalUserId } from "@/lib/analytics/internal-users";
 import { logFunnelEvent } from "@/lib/analytics/funnel-event";
 import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
 import { INTERNAL_BROWSER_COOKIE } from "@/lib/analytics/test-traffic";
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
     if (isTestRequest(user?.id)) {
       const response = NextResponse.json({ ok: true, recorded: false });
-      if (isAdminUserId(user?.id)) {
+      if (isInternalUserId(user?.id)) {
         response.cookies.set(INTERNAL_BROWSER_COOKIE, "1", {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
