@@ -121,7 +121,7 @@ export function SiteNavMenu({
       ) : (
         <Link
           href="/auth/sign-in"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white transition duration-200 hover:bg-white/[0.06] hover:text-obsidian-red sm:px-4"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-white transition duration-200 hover:bg-white/[0.06] hover:text-obsidian-red sm:px-4"
         >
           {tr("Sign In")}
         </Link>

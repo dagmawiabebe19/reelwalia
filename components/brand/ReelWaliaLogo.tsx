@@ -20,7 +20,7 @@ export { PremiumReelWaliaMarkSvg, FlatReelWaliaMarkSvg } from "@/components/bran
 export function ReelWaliaWordmark({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`rw-brand-wordmark font-display uppercase leading-[0.92] text-white ${className}`}
+      className={`rw-brand-wordmark whitespace-nowrap font-display uppercase leading-[0.92] text-white ${className}`}
     >
       <span className="tracking-[0.045em]">Reel</span>
       <span className="text-obsidian-red tracking-[0.02em]"> Walia</span>
