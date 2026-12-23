@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CharacterAvatar } from "@/components/chat/CharacterAvatar";
 import { expandStoredBubbleContent, parseBubbles } from "@/lib/chat/bubbles";
+import { useT } from "#i18n";
 
 export type ChatBubble = {
   id: string;
@@ -79,6 +80,7 @@ export function ChatScreen({
   initialMessages: ChatBubble[];
   currentEpisodeNumber: number | null;
 }) {
+  const tr = useT();
   const [messages, setMessages] = useState<ChatBubble[]>(() =>
     expandInitialMessages(initialMessages)
   );
@@ -142,8 +144,8 @@ export function ChatScreen({
   }, []);
 
   const emptyHint = useMemo(
-    () => `Say hi to ${character.name}. They only know up to what you've watched.`,
-    [character.name]
+    () => tr("Say hi to {0}. They only know up to what you've watched.", [character.name]),
+    [character.name, tr]
   );
 
   const send = async (event?: FormEvent) => {
@@ -320,8 +322,8 @@ export function ChatScreen({
         <button
           type="button"
           disabled
-          title="Coming soon"
-          aria-label="Voice message (coming soon)"
+          title={tr("Coming soon")}
+          aria-label={tr("Voice message (coming soon)")}
           className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-zinc-600 opacity-50"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
@@ -331,8 +333,8 @@ export function ChatScreen({
         <button
           type="button"
           disabled
-          title="Coming soon"
-          aria-label="Photo (coming soon)"
+          title={tr("Coming soon")}
+          aria-label={tr("Photo (coming soon)")}
           className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-zinc-600 opacity-50"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
@@ -351,7 +353,7 @@ export function ChatScreen({
             }
           }}
           rows={1}
-          placeholder={`Message ${character.name}…`}
+          placeholder={tr("Message {0}…", [character.name])}
           disabled={sending}
           // text-base (16px) prevents iOS Safari zoom-on-focus; keep 16px on lg too
           className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-white/[0.12] bg-zinc-900/90 px-4 py-2.5 text-base leading-snug text-white placeholder:text-zinc-500 focus:border-obsidian-red/60 focus:outline-none"
@@ -361,7 +363,7 @@ export function ChatScreen({
           disabled={sending || !draft.trim()}
           className="mb-1 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-obsidian-red px-3 text-sm font-semibold text-white shadow-lg shadow-obsidian-red/30 transition hover:bg-obsidian-red-hover disabled:opacity-40"
         >
-          Send
+          {tr("Send")}
         </button>
       </div>
     </form>
@@ -404,7 +406,7 @@ export function ChatScreen({
               <Link
                 href={backHref}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/40 text-zinc-200 backdrop-blur-sm transition hover:bg-black/60 hover:text-white"
-                aria-label="Back"
+                aria-label={tr("Back")}
               >
                 ←
               </Link>
@@ -420,7 +422,7 @@ export function ChatScreen({
               {character.name}
             </p>
             <p className="mt-0.5 text-xs text-amber-100/70">
-              {seriesTitle} · <span className="text-zinc-200">AI character</span>
+              {seriesTitle} · <span className="text-zinc-200">{tr("AI character")}</span>
             </p>
           </div>
         </header>
@@ -438,7 +440,7 @@ export function ChatScreen({
               {character.name}
             </p>
             <p className="truncate text-[11px] text-zinc-500">
-              {seriesTitle} · <span className="text-zinc-200">AI character</span>
+              {seriesTitle} · <span className="text-zinc-200">{tr("AI character")}</span>
             </p>
           </div>
         </div>
@@ -455,7 +457,7 @@ export function ChatScreen({
             role="status"
             className="relative z-10 mx-auto w-full max-w-lg shrink-0 px-3 pb-2 text-center text-xs leading-relaxed text-amber-200/90 lg:max-w-2xl"
           >
-            {error}
+            {tr.maybe(error)}
           </p>
         )}
 
@@ -482,7 +484,7 @@ export function ChatScreen({
             href={backHref}
             className="inline-flex w-fit min-h-11 items-center gap-2 rounded-full bg-black/45 px-4 text-sm text-zinc-200 backdrop-blur-sm transition hover:bg-black/65 hover:text-white"
           >
-            ← Back
+            {tr("← Back")}
           </Link>
 
           <div className="max-w-md space-y-4 pb-4">
@@ -499,11 +501,11 @@ export function ChatScreen({
               <h1 className="mt-2 font-display text-4xl uppercase leading-none tracking-wide text-white drop-shadow-lg xl:text-5xl">
                 {character.name}
               </h1>
-              <p className="mt-2 text-sm text-zinc-300">AI character. Not a real person.</p>
+              <p className="mt-2 text-sm text-zinc-300">{tr("AI character. Not a real person.")}</p>
             </div>
             {character.short_bio && (
               <p className="text-sm leading-relaxed text-zinc-200/90 drop-shadow">
-                {character.short_bio}
+                {tr.maybe(character.short_bio)}
               </p>
             )}
           </div>

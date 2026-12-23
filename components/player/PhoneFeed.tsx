@@ -48,6 +48,7 @@ import { decidePhoneLayout, shapeOf, type PhoneLayout } from "@/lib/player/orien
 import { windowFor, WINDOW_SIZE, type SlotRole } from "@/lib/player/player-window";
 import { decideSnap, dragOffset, settleDurationMs } from "@/lib/player/swipe-physics";
 import type { PlayerEpisode } from "@/lib/player/types";
+import { useT } from "#i18n";
 
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const RAIL_WIDTH = 64;
@@ -58,6 +59,7 @@ function isInteractive(target: EventTarget | null): boolean {
 }
 
 export function PhoneFeed() {
+  const tr = useT();
   const player = usePlayer();
   const { episodes, index, current, data, controller, reducedMotion } = player;
   const { width: W, height: H } = useViewport();
@@ -458,20 +460,20 @@ export function PhoneFeed() {
         )}
 
         {toast && (
-          <div className="pointer-events-none absolute left-1/2 top-1/3 z-40 -translate-x-1/2 rounded-full bg-black/75 px-4 py-2 text-sm">{toast}</div>
+          <div className="pointer-events-none absolute left-1/2 top-1/3 z-40 -translate-x-1/2 rounded-full bg-black/75 px-4 py-2 text-sm">{tr.maybe(toast)}</div>
         )}
       </div>
 
-      <Sheet open={player.sheet === "episodes"} onClose={() => player.setSheet(null)} title={`Episodes · ${data.series.title}`} side={sheetSide}>
+      <Sheet open={player.sheet === "episodes"} onClose={() => player.setSheet(null)} title={tr("Episodes · {0}", [data.series.title])} side={sheetSide}>
         <EpisodeGrid method="sheet" onPicked={() => player.setSheet(null)} columns={landscape ? 4 : 5} />
       </Sheet>
-      <Sheet open={player.sheet === "captions"} onClose={() => player.setSheet(null)} title="Captions" side={sheetSide}>
+      <Sheet open={player.sheet === "captions"} onClose={() => player.setSheet(null)} title={tr("Captions")} side={sheetSide}>
         <CaptionMenu onDone={() => player.setSheet(null)} />
       </Sheet>
-      <Sheet open={player.sheet === "speed"} onClose={() => player.setSheet(null)} title="Playback speed" side={sheetSide}>
+      <Sheet open={player.sheet === "speed"} onClose={() => player.setSheet(null)} title={tr("Playback speed")} side={sheetSide}>
         <SpeedMenu onDone={() => player.setSheet(null)} />
       </Sheet>
-      <Sheet open={player.sheet === "chat"} onClose={() => player.setSheet(null)} title="Chat with the characters" side={sheetSide}>
+      <Sheet open={player.sheet === "chat"} onClose={() => player.setSheet(null)} title={tr("Chat with the characters")} side={sheetSide}>
         <ChatList />
       </Sheet>
       <ShortcutHelp />
@@ -501,6 +503,7 @@ function SlideOverlay({
   onShare: () => void;
   hideChrome: boolean;
 }) {
+  const tr = useT();
   const player = usePlayer();
   const { data } = player;
   const infoRef = useRef<HTMLDivElement>(null);
@@ -524,11 +527,9 @@ function SlideOverlay({
   const info = (
     <>
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
-      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">
-        Episode {episode.number} / {total}
-      </p>
+      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{tr("Episode {0} / {1}", [episode.number, total])}</p>
       {(episode.description || data.series.description) && (
-        <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/80">{episode.description || data.series.description}</p>
+        <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/80">{tr.maybe(episode.description) || tr.maybe(data.series.description)}</p>
       )}
     </>
   );
@@ -544,10 +545,10 @@ function SlideOverlay({
             className="absolute z-20 flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.55)] transition active:scale-95"
             style={{ top: below - 64, right: 10 }}
             data-fullscreen-button
-            aria-label="Full screen"
+            aria-label={tr("Full screen")}
           >
             <FullscreenIcon className="h-5 w-5" />
-            Full screen
+            {tr("Full screen")}
           </button>
         )}
         <div className="absolute inset-x-0 z-10 px-4" style={{ top: below + 10 }}>
@@ -597,6 +598,7 @@ function Rail({
   onOpenSheet: (sheet: "episodes" | "chat" | "captions") => void;
   onShare: () => void;
 }) {
+  const tr = useT();
   const player = usePlayer();
   const liked = player.liked.has(episode.id);
   const hasCaptions = player.captionTracksFor(episode.id).length > 0;
@@ -604,14 +606,14 @@ function Rail({
   const items: Array<{ key: string; label: string; icon: React.ReactNode; onClick: () => void; active?: boolean }> = [
     {
       key: "like",
-      label: "Like",
+      label: tr("Like"),
       icon: <HeartIcon className={`h-7 w-7 ${liked ? "text-obsidian-red" : "text-white"}`} />,
       onClick: () => player.toggleLike(episode.id, "button"),
       active: liked,
     },
     {
       key: "list",
-      label: "My List",
+      label: tr("My List"),
       icon: <BookmarkIcon filled={player.inWatchlist} className={`h-7 w-7 ${player.inWatchlist ? "text-obsidian-red" : "text-white"}`} />,
       onClick: player.toggleWatchlist,
       active: player.inWatchlist,
@@ -626,15 +628,15 @@ function Rail({
   if (hasCaptions) {
     items.push({
       key: "cc",
-      label: captionsOn ? "CC on" : "CC",
+      label: captionsOn ? tr("CC on") : "CC",
       icon: <CcIcon className={`h-7 w-7 ${captionsOn ? "text-obsidian-red" : "text-white"}`} />,
       onClick: () => onOpenSheet("captions"),
       active: captionsOn,
     });
   }
-  items.push({ key: "share", label: "Share", icon: <ShareIcon className="h-6 w-6" />, onClick: onShare });
+  items.push({ key: "share", label: tr("Share"), icon: <ShareIcon className="h-6 w-6" />, onClick: onShare });
   if (player.data.characters.length > 0) {
-    items.push({ key: "chat", label: "Chat", icon: <ChatIcon className="h-6 w-6" />, onClick: () => onOpenSheet("chat") });
+    items.push({ key: "chat", label: tr("Chat"), icon: <ChatIcon className="h-6 w-6" />, onClick: () => onOpenSheet("chat") });
   }
 
   return (
@@ -648,7 +650,7 @@ function Rail({
           type="button"
           onClick={item.onClick}
           aria-pressed={item.active}
-          aria-label={item.key === "episodes" ? "Episodes" : item.label}
+          aria-label={item.key === "episodes" ? tr("Episodes") : item.label}
           data-rail-item={item.key}
           className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] transition active:scale-90"
         >
@@ -674,6 +676,7 @@ function PortraitChrome({
   layout: PhoneLayout;
   onScrub: (on: boolean) => void;
 }) {
+  const tr = useT();
   const player = usePlayer();
   const { current, data } = player;
   const { time, duration } = useMediaTime(player.activeVideo);
@@ -689,7 +692,7 @@ function PortraitChrome({
         <Link
           href={`/series/${data.series.slug}`}
           className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full text-white"
-          aria-label="Back to series"
+          aria-label={tr("Back to series")}
         >
           <BackIcon className="h-6 w-6" />
         </Link>
@@ -736,6 +739,7 @@ function LandscapeControls({
   onPin: (on: boolean) => void;
   onOpenSheet: (sheet: "episodes" | "captions" | "speed") => void;
 }) {
+  const tr = useT();
   const player = usePlayer();
   const { current, data, index, episodes, controller } = player;
   const video = player.activeVideo;
@@ -766,29 +770,27 @@ function LandscapeControls({
         style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}
       >
         {inFullscreen ? (
-          <button type="button" onClick={() => void player.exitFullscreen()} aria-label="Exit full screen" className="rounded-full p-1.5">
+          <button type="button" onClick={() => void player.exitFullscreen()} aria-label={tr("Exit full screen")} className="rounded-full p-1.5">
             <BackIcon className="h-6 w-6" />
           </button>
         ) : (
-          <Link href={`/series/${data.series.slug}`} aria-label="Back to series" className="rounded-full p-1.5">
+          <Link href={`/series/${data.series.slug}`} aria-label={tr("Back to series")} className="rounded-full p-1.5">
             <BackIcon className="h-6 w-6" />
           </Link>
         )}
-        <p className="min-w-0 truncate text-sm font-semibold">
-          {data.series.title} · Episode {current.number} / {episodes.length}
-        </p>
+        <p className="min-w-0 truncate text-sm font-semibold">{tr("{0} · Episode {1} / {2}", [data.series.title, current.number, episodes.length])}</p>
       </div>
 
       {!current.locked && !current.unavailable && (
         <div
           className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-10 ${visible ? "pointer-events-auto" : ""}`}
         >
-          <button type="button" aria-label="Back 10 seconds" onClick={() => skipBy(-10)} className="rounded-full bg-black/40 p-3">
+          <button type="button" aria-label={tr("Back 10 seconds")} onClick={() => skipBy(-10)} className="rounded-full bg-black/40 p-3">
             <SkipBackIcon className="h-7 w-7" />
           </button>
           <button
             type="button"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? tr("Pause") : tr("Play")}
             onClick={() => {
               controller.togglePlay();
               onActivity();
@@ -797,7 +799,7 @@ function LandscapeControls({
           >
             {playing ? <PauseIcon className="h-9 w-9" /> : <PlayIcon className="ml-0.5 h-9 w-9" />}
           </button>
-          <button type="button" aria-label="Forward 10 seconds" onClick={() => skipBy(10)} className="rounded-full bg-black/40 p-3">
+          <button type="button" aria-label={tr("Forward 10 seconds")} onClick={() => skipBy(10)} className="rounded-full bg-black/40 p-3">
             <SkipForwardIcon className="h-7 w-7" />
           </button>
         </div>
@@ -814,10 +816,10 @@ function LandscapeControls({
       >
         {!current.locked && !current.unavailable && <ProgressBar video={video} variant="full" emphasized onScrubChange={onPin} />}
         <div className="flex items-center gap-1 text-white">
-          <button type="button" aria-label="Previous episode" disabled={index === 0} onClick={() => player.goTo(index - 1, "button")} className="rounded-full p-2 disabled:opacity-30">
+          <button type="button" aria-label={tr("Previous episode")} disabled={index === 0} onClick={() => player.goTo(index - 1, "button")} className="rounded-full p-2 disabled:opacity-30">
             <PrevIcon className="h-5 w-5" />
           </button>
-          <button type="button" aria-label="Next episode" disabled={index >= episodes.length - 1} onClick={() => player.goTo(index + 1, "button")} className="rounded-full p-2 disabled:opacity-30">
+          <button type="button" aria-label={tr("Next episode")} disabled={index >= episodes.length - 1} onClick={() => player.goTo(index + 1, "button")} className="rounded-full p-2 disabled:opacity-30">
             <NextIcon className="h-5 w-5" />
           </button>
           <span className="ml-2 text-xs tabular-nums text-white/85">
@@ -825,19 +827,19 @@ function LandscapeControls({
           </span>
           <span className="flex-1" />
           {hasCaptions && (
-            <button type="button" aria-label="Captions" aria-pressed={captionsOn} onClick={() => onOpenSheet("captions")} className={`rounded-full p-2 ${captionsOn ? "text-obsidian-red" : ""}`}>
+            <button type="button" aria-label={tr("Captions")} aria-pressed={captionsOn} onClick={() => onOpenSheet("captions")} className={`rounded-full p-2 ${captionsOn ? "text-obsidian-red" : ""}`}>
               <CcIcon className="h-6 w-6" />
             </button>
           )}
-          <button type="button" aria-label="Playback speed" onClick={() => onOpenSheet("speed")} className="rounded-full px-2 py-1 text-xs font-bold tabular-nums">
+          <button type="button" aria-label={tr("Playback speed")} onClick={() => onOpenSheet("speed")} className="rounded-full px-2 py-1 text-xs font-bold tabular-nums">
             {player.speed}x
           </button>
-          <button type="button" aria-label="Episodes" onClick={() => onOpenSheet("episodes")} className="rounded-full p-2">
+          <button type="button" aria-label={tr("Episodes")} onClick={() => onOpenSheet("episodes")} className="rounded-full p-2">
             <GridIcon className="h-5 w-5" />
           </button>
           <button
             type="button"
-            aria-label={inFullscreen ? "Exit full screen" : "Full screen"}
+            aria-label={inFullscreen ? tr("Exit full screen") : tr("Full screen")}
             onClick={() => void player.toggleFullscreen()}
             className="rounded-full p-2"
           >

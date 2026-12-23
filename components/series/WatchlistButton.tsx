@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useT } from "#i18n";
 
 interface WatchlistButtonProps {
   seriesId: string;
@@ -16,6 +17,7 @@ export function WatchlistButton({
   addLabel = "Add to Watchlist",
   inWatchlistLabel = "In Watchlist",
 }: WatchlistButtonProps) {
+  const tr = useT();
   const [inWatchlist, setInWatchlist] = useState(initialInWatchlist);
   const [loading, setLoading] = useState(false);
 
@@ -45,8 +47,8 @@ export function WatchlistButton({
       onClick={() => void toggle()}
       className="rw-btn-secondary inline-flex items-center gap-2"
     >
-      {loading && <LoadingSpinner className="h-4 w-4" label="Updating watchlist" />}
-      {inWatchlist ? inWatchlistLabel : addLabel}
+      {loading && <LoadingSpinner className="h-4 w-4" label={tr("Updating watchlist")} />}
+      {inWatchlist ? tr.maybe(inWatchlistLabel) : tr.maybe(addLabel)}
     </button>
   );
 }

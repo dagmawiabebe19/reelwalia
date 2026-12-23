@@ -36,6 +36,7 @@ import { listPaywallCatalogPosters } from "@/lib/paywall-catalog-server";
 import { verifyCheckoutSession } from "@/lib/stripe/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadSignedStreamUrls, signThumbnailUrl } from "@/lib/video/stream-urls";
+import { getT } from "@/lib/i18n/server";
 
 interface WatchPageProps {
   params: { episodeId: string };
@@ -243,6 +244,7 @@ async function getWatchData(
 }
 
 export default async function WatchPage({ params, searchParams }: WatchPageProps) {
+  const tr = getT();
   const { episodeId } = params;
   if (await shouldUseNewPlayer(searchParams.player)) {
     return <NewWatchPage episodeId={episodeId} searchParams={searchParams} />;
@@ -328,14 +330,14 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                         key={genre}
                         className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red"
                       >
-                        {genre}
+                        {tr.maybe(genre)}
                       </span>
                     ))}
                   </div>
                 )}
                 {!isLandscapeStandaloneFilm && (
                   <p className="rw-caption">
-                    Episode {episode.episode_number}
+                    {tr("Episode {0}", [episode.episode_number])}
                     <ViewCount
                       count={getEpisodeDisplayViewCount(episode)}
                       inline
@@ -345,7 +347,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                 )}
                 {series.description && (
                   <p className="max-w-2xl text-sm leading-relaxed text-gray-300">
-                    {series.description}
+                    {tr.maybe(series.description)}
                   </p>
                 )}
               </header>
@@ -360,7 +362,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                 <>
                   {justSubscribed && isAuthenticated && (
                     <p className="w-full rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red">
-                      Subscription active — enjoy full access!
+                      {tr("Subscription active — enjoy full access!")}
                     </p>
                   )}
                   <div className="mx-auto flex w-full max-w-[1000px] flex-col">
@@ -471,7 +473,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                 <>
                   {justSubscribed && isAuthenticated && (
                     <p className="w-full max-w-md rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red lg:max-w-none">
-                      Subscription active — enjoy full access!
+                      {tr("Subscription active — enjoy full access!")}
                     </p>
                   )}
                   <ViewportOnly
@@ -532,10 +534,10 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
 
             <div className="w-full max-w-md lg:max-w-none">
               <h1 className="font-display text-xl uppercase leading-tight tracking-wide text-white sm:text-2xl">
-                {episode.title}
+                {tr.maybe(episode.title)}
               </h1>
               <p className="rw-caption mt-1.5">
-                Episode {episode.episode_number}
+                {tr("Episode {0}", [episode.episode_number])}
                 <ViewCount
                   count={getEpisodeDisplayViewCount(episode)}
                   inline
@@ -543,7 +545,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
                 />
               </p>
               {episode.description && (
-                <p className="rw-body mt-4">{episode.description}</p>
+                <p className="rw-body mt-4">{tr.maybe(episode.description)}</p>
               )}
             </div>
           </div>

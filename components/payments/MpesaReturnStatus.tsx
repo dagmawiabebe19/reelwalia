@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "#i18n";
 
 const POLL_INTERVAL_MS = 2500;
 const MAX_ATTEMPTS = 48;
@@ -24,6 +25,7 @@ export function MpesaReturnStatus({
   paymentId: string;
   cancelled?: boolean;
 }) {
+  const tr = useT();
   const router = useRouter();
   const [state, setState] = useState<ViewState>(
     !paymentId ? "not_found" : cancelled ? "cancelled" : "confirming"
@@ -95,15 +97,15 @@ export function MpesaReturnStatus({
         <>
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-obsidian-red" />
           <h1 className="mt-6 font-display text-2xl uppercase">
-            {state === "success" ? "Payment confirmed" : "Confirming payment"}
+            {state === "success" ? tr("Payment confirmed") : tr("Confirming payment")}
           </h1>
           <p className="mt-2 text-sm text-gray-400">
             {state === "success"
-              ? "Taking you back to your show."
-              : "This usually takes a few seconds. Please keep this page open."}
+              ? tr("Taking you back to your show.")
+              : tr("This usually takes a few seconds. Please keep this page open.")}
           </p>
           <p className="mt-3 text-xs text-gray-500">
-            One-time payment. Does not auto-renew.
+            {tr("One-time payment. Does not auto-renew.")}
           </p>
         </>
       )}
@@ -112,46 +114,45 @@ export function MpesaReturnStatus({
         <>
           <h1 className="font-display text-2xl uppercase">
             {state === "cancelled"
-              ? "Payment cancelled"
+              ? tr("Payment cancelled")
               : state === "expired"
-                ? "Payment expired"
-                : "Payment not completed"}
+                ? tr("Payment expired")
+                : tr("Payment not completed")}
           </h1>
           <p className="mt-2 text-sm text-gray-400">
-            Access wasn&apos;t unlocked. You can try M-Pesa again any time.
+            {tr("Access wasn't unlocked. You can try M-Pesa again any time.")}
           </p>
-          <p className="mt-2 text-xs text-gray-500">One-time payment. Does not auto-renew.</p>
+          <p className="mt-2 text-xs text-gray-500">{tr("One-time payment. Does not auto-renew.")}</p>
           <Link
             href="/"
             className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
           >
-            Try again
+            {tr("Try again")}
           </Link>
         </>
       )}
 
       {state === "timeout" && (
         <>
-          <h1 className="font-display text-2xl uppercase">Still confirming</h1>
+          <h1 className="font-display text-2xl uppercase">{tr("Still confirming")}</h1>
           <p className="mt-2 text-sm text-gray-400">
-            We haven&apos;t received confirmation yet. If you completed payment, access will unlock
-            automatically within a few minutes — refresh this page or reopen the episode.
+            {tr("We haven't received confirmation yet. If you completed payment, access will unlock automatically within a few minutes — refresh this page or reopen the episode.")}
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
           >
-            Check again
+            {tr("Check again")}
           </button>
         </>
       )}
 
       {state === "auth_required" && (
         <>
-          <h1 className="font-display text-2xl uppercase">Sign in to confirm</h1>
+          <h1 className="font-display text-2xl uppercase">{tr("Sign in to confirm")}</h1>
           <p className="mt-2 text-sm text-gray-400">
-            Sign in with the same account you used to start checkout.
+            {tr("Sign in with the same account you used to start checkout.")}
           </p>
           <Link
             href={`/auth/sign-in?redirect=${encodeURIComponent(
@@ -159,20 +160,20 @@ export function MpesaReturnStatus({
             )}`}
             className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
           >
-            Sign in
+            {tr("Sign in")}
           </Link>
         </>
       )}
 
       {state === "not_found" && (
         <>
-          <h1 className="font-display text-2xl uppercase">Payment not found</h1>
-          <p className="mt-2 text-sm text-gray-400">This checkout link is invalid or expired.</p>
+          <h1 className="font-display text-2xl uppercase">{tr("Payment not found")}</h1>
+          <p className="mt-2 text-sm text-gray-400">{tr("This checkout link is invalid or expired.")}</p>
           <Link
             href="/"
             className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
           >
-            Back to ReelWalia
+            {tr("Back to ReelWalia")}
           </Link>
         </>
       )}

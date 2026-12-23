@@ -4,8 +4,10 @@ import { CharacterPicker, type PickerCharacter } from "@/components/chat/Charact
 import { Footer } from "@/components/layout/Footer";
 import { TopNav } from "@/components/layout/TopNav";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export default async function ChatPickerPage() {
+  const tr = getT();
   const supabase = createClient();
   const {
     data: { user },
@@ -78,27 +80,26 @@ export default async function ChatPickerPage() {
             href="/"
             className="inline-block text-sm text-zinc-500 transition hover:text-white"
           >
-            ← Back home
+            {tr("← Back home")}
           </Link>
           <h1 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">
-            Chat with the characters
+            {tr("Chat with the characters")}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-zinc-400">
-            These are AI versions of the characters, not real people. They only know what you&apos;ve watched so
-            far — no spoilers ahead.
+            {tr("These are AI versions of the characters, not real people. They only know what you've watched so far — no spoilers ahead.")}
           </p>
         </div>
 
         {!characters.length ? (
           <div className="rounded-2xl border border-white/[0.08] bg-zinc-950/80 px-4 py-8 text-center">
             <p className="text-sm text-zinc-400">
-              No characters are available to chat with yet.
+              {tr("No characters are available to chat with yet.")}
             </p>
             <Link
               href="/"
               className="mt-4 inline-flex text-sm text-obsidian-red hover:underline"
             >
-              Back to home
+              {tr("Back to home")}
             </Link>
           </div>
         ) : (

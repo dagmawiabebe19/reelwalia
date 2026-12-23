@@ -1,5 +1,7 @@
+import type { Translator } from "@/lib/i18n/translate";
 import Link from "next/link";
 import { CharacterAvatar } from "@/components/chat/CharacterAvatar";
+import { useT } from "#i18n";
 
 export type PromoCharacter = {
   id: string;
@@ -15,14 +17,14 @@ function chatHref(character: PromoCharacter): string {
   return `/chat/${character.id}?episode=1&from=${encodeURIComponent(character.seriesSlug)}`;
 }
 
-function attributedWaitingLine(characters: PromoCharacter[]): string {
+function attributedWaitingLine(characters: PromoCharacter[], tr: Translator): string {
   if (characters.length === 1) {
     const c = characters[0];
-    return `${c.name} from ${c.seriesTitle}`;
+    return tr("{0} from {1}", [c.name, c.seriesTitle]);
   }
   const names = characters
     .slice(0, 3)
-    .map((c) => `${c.name} from ${c.seriesTitle}`)
+    .map((c) => tr("{0} from {1}", [c.name, c.seriesTitle]))
     .join(" · ");
   return names;
 }
@@ -37,6 +39,7 @@ export function CharacterChatPromo({
   isAuthenticated: boolean;
   activeCharacterCount?: number;
 }) {
+  const tr = useT();
   if (!characters.length) return null;
 
   const primary = characters[0];
@@ -46,13 +49,13 @@ export function CharacterChatPromo({
     ? browseDest
     : `/auth/sign-in?next=${encodeURIComponent(browseDest)}`;
 
-  const supporting = attributedWaitingLine(characters);
+  const supporting = attributedWaitingLine(characters, tr);
   const teaser = primary.teaser;
 
   return (
     <section
       className="relative overflow-hidden rounded-2xl border border-obsidian-red/25 bg-gradient-to-r from-obsidian-red/15 via-zinc-950 to-black px-4 py-4 sm:px-6 sm:py-5"
-      aria-label="Chat with characters"
+      aria-label={tr("Chat with characters")}
     >
       <div
         className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-obsidian-red/20 blur-3xl"
@@ -75,8 +78,8 @@ export function CharacterChatPromo({
                   style={{ zIndex: 3 - index }}
                   aria-label={
                     totalActive > 1
-                      ? "Choose a character to chat with"
-                      : `Chat with ${character.name}`
+                      ? tr("Choose a character to chat with")
+                      : tr("Chat with {0}", [character.name])
                   }
                 >
                   <CharacterAvatar
@@ -89,21 +92,19 @@ export function CharacterChatPromo({
               ))}
             </div>
             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-              AI chat
+              {tr("AI chat")}
             </span>
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg uppercase leading-tight tracking-wide text-white sm:text-xl">
-              Chat with an AI version of the character
+              {tr("Chat with an AI version of the character")}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-zinc-300">
               {supporting}
             </p>
             {teaser && (
-              <p className="mt-2 max-w-xl border-l-2 border-obsidian-red/50 pl-3 text-sm italic leading-snug text-zinc-400">
-                &ldquo;{teaser}&rdquo;
-              </p>
+              <p className="mt-2 max-w-xl border-l-2 border-obsidian-red/50 pl-3 text-sm italic leading-snug text-zinc-400">“{teaser}”</p>
             )}
           </div>
         </div>
@@ -112,7 +113,7 @@ export function CharacterChatPromo({
           href={startChattingHref}
           className="rw-btn-primary inline-flex w-full shrink-0 justify-center px-5 text-sm sm:w-auto"
         >
-          Start chatting
+          {tr("Start chatting")}
         </Link>
       </div>
     </section>

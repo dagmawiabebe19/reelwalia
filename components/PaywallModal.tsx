@@ -57,6 +57,7 @@ import {
 import { PosterImage } from "@/components/ui/PosterImage";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
+import { useT } from "#i18n";
 
 interface PaywallModalProps {
   open: boolean;
@@ -150,6 +151,7 @@ export function PaywallModal({
   isAuthenticated = false,
   retryGuide = null,
 }: PaywallModalProps) {
+  const tr = useT();
   const [selected, setSelected] = useState<PlanKey>(DEFAULT_PAYWALL_PLAN);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -305,7 +307,7 @@ export function PaywallModal({
     plan: selected,
   });
   const testimonials = publishedPaywallTestimonials();
-  const { headline, subhead } = paywallCopyForVariant(copyVariant, {
+  const { headline, subhead, note } = paywallCopyForVariant(copyVariant, {
     moreEpisodesComingSoon,
   });
   const showSocial =
@@ -472,7 +474,7 @@ export function PaywallModal({
       <button
         type="button"
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-        aria-label="Close paywall backdrop"
+        aria-label={tr("Close paywall backdrop")}
         onClick={onClose}
       />
 
@@ -487,7 +489,7 @@ export function PaywallModal({
             type="button"
             onClick={onClose}
             className="rounded border border-white/20 p-1.5 text-white hover:bg-white/10"
-            aria-label="Close paywall"
+            aria-label={tr("Close paywall")}
           >
             ✕
           </button>
@@ -517,10 +519,10 @@ export function PaywallModal({
               className="font-display text-[1.65rem] font-black leading-[1.08] sm:text-2xl"
             >
               <span className="bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent [text-shadow:0_2px_24px_rgba(255,255,255,0.12)]">
-                {headline}
+                {tr.maybe(headline)}
               </span>
             </h2>
-            <p className="mt-2.5 text-sm font-medium text-zinc-300">{subhead}</p>
+            <p className="mt-2.5 text-sm font-medium text-zinc-300">{[subhead, note].filter(Boolean).map((line) => tr.maybe(line)).join(" ")}</p>
             <PaywallPromoBanner promo={promo} />
 
             <PaywallProviderPicker
@@ -539,13 +541,13 @@ export function PaywallModal({
 
             <div className="mt-6 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-                What&apos;s included
+                {tr("What's included")}
               </p>
               <ul className="space-y-2.5">
                 {PAYWALL_INCLUDED.map((row) => (
                   <li key={row.id} className="flex items-center gap-3 text-sm text-zinc-200">
                     <BenefitIcon id={row.id} />
-                    <span>{row.label}</span>
+                    <span>{tr.maybe(row.label)}</span>
                   </li>
                 ))}
               </ul>
@@ -554,7 +556,7 @@ export function PaywallModal({
             {catalogPosters.length >= 2 && (
               <div className="mt-6 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-                  {PAYWALL_CATALOG_HEADING}
+                  {tr.maybe(PAYWALL_CATALOG_HEADING)}
                 </p>
                 <div className="grid grid-cols-3 gap-2 pb-1">
                   {catalogPosters.map((item) => (
@@ -588,7 +590,7 @@ export function PaywallModal({
                   >
                     {testimonials.map((t) => (
                       <li key={t.quote} className="text-sm text-zinc-300">
-                        <p>&ldquo;{t.quote}&rdquo;</p>
+                        <p>“{t.quote}”</p>
                         {t.attribution.trim() && (
                           <p className="mt-1 text-xs text-zinc-500">{t.attribution}</p>
                         )}

@@ -32,6 +32,8 @@ export type CharacterPromptInput = {
   memorySummary: string | null;
   scores: RelationshipScores;
   seriesTitle: string;
+  /** Site language in English, e.g. "Amharic". Omit for English. */
+  replyLanguage?: string;
 };
 
 function jsonBlock(label: string, value: unknown): string {
@@ -68,7 +70,7 @@ You are chatting with a viewer over text messages (iMessage-style). Stay in char
 - NEVER spoil events beyond episode ${input.unlockedThroughEpisode}.
 - You only know what has happened through episode ${input.unlockedThroughEpisode}.
 - If the user asks "what happens next?", future plot, or later-episode events, deflect in character (tease, refuse, change subject). Do not invent future spoilers.
-- Keep replies short and chatty — like real texting, not essays.
+${input.replyLanguage ? `- The viewer uses the site in ${input.replyLanguage}. Reply in ${input.replyLanguage}, unless they write in another language; then use theirs.\n` : ""}- Keep replies short and chatty — like real texting, not essays.
 - Reply with 1 to 4 short bubbles.
 - Your visible reply MUST be ONLY a JSON array of strings, e.g. ["hey…","what do you want?"] — no other prose outside the JSON.
 - Also call the update_relationship tool every turn with small integer deltas reflecting how this exchange changed how you feel about the user (use 0 if unchanged).

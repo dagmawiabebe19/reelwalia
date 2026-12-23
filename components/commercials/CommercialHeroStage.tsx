@@ -16,6 +16,7 @@ import {
   commercialClientLabel,
   type Commercial,
 } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 const SWIPE_MIN_PX = 48;
 const HINT_MS = 3500;
@@ -57,6 +58,7 @@ export function CommercialHeroStage({
   onIndexChange: (index: number) => void;
   className?: string;
 }) {
+  const tr = useT();
   const count = slides.length;
   const multi = count > 1;
   const active = slides[index] ?? null;
@@ -360,7 +362,7 @@ export function CommercialHeroStage({
           <div
             className="absolute inset-x-3 top-3 z-30 flex gap-1"
             role="tablist"
-            aria-label="Featured advertisements"
+            aria-label={tr("Featured advertisements")}
           >
             {slides.map((slide, i) => {
               const filled = i < index ? 1 : i === index ? progress : 0;
@@ -369,7 +371,7 @@ export function CommercialHeroStage({
                   key={slide.id}
                   type="button"
                   role="tab"
-                  aria-label={`Show ${slide.title}`}
+                  aria-label={tr("Show {0}", [slide.title])}
                   aria-current={i === index ? "true" : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -393,7 +395,7 @@ export function CommercialHeroStage({
             <button
               type="button"
               onClick={onToggleSound}
-              aria-label={unmuted ? `Mute ${active.title}` : `Unmute ${active.title}`}
+              aria-label={unmuted ? tr("Mute {0}", [active.title]) : tr("Unmute {0}", [active.title])}
               aria-pressed={unmuted}
               className={`commercial-sound-toggle absolute right-3 z-30 ${glassHit} ${
                 multi ? "top-8" : "top-3"
@@ -409,7 +411,7 @@ export function CommercialHeroStage({
               } ${hintVisible ? "opacity-100" : "opacity-0"}`}
               aria-hidden
             >
-              Tap for sound
+              {tr("Tap for sound")}
             </span>
           </>
         )}
@@ -423,7 +425,7 @@ export function CommercialHeroStage({
                 e.stopPropagation();
                 goPrev();
               }}
-              aria-label="Previous featured advertisement"
+              aria-label={tr("Previous featured advertisement")}
               className={`absolute left-3 top-1/2 z-30 -translate-y-1/2 ${glassHit}`}
             >
               <span className={glassBtn}>
@@ -436,7 +438,7 @@ export function CommercialHeroStage({
                 e.stopPropagation();
                 goNext();
               }}
-              aria-label="Next featured advertisement"
+              aria-label={tr("Next featured advertisement")}
               className={`absolute right-3 top-1/2 z-30 -translate-y-1/2 ${glassHit}`}
             >
               <span className={glassBtn}>
@@ -452,7 +454,7 @@ export function CommercialHeroStage({
             {active.title}
           </p>
           <p className="mt-0.5 text-[13px] text-white/65">
-            {commercialClientLabel(active)}
+            {tr.maybe(commercialClientLabel(active))}
             {multi ? ` · ${index + 1} / ${count}` : ""}
           </p>
         </div>
@@ -462,7 +464,7 @@ export function CommercialHeroStage({
           <button
             type="button"
             onClick={onVideoClick}
-            aria-label={`Play ${active.title}`}
+            aria-label={tr("Play {0}", [active.title])}
             className="absolute left-1/2 top-1/2 z-30 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-commercial-red text-white shadow-[0_10px_30px_rgba(229,57,53,0.45)] ring-1 ring-white/25"
           >
             <PlayIcon className="ml-0.5 h-6 w-6" />

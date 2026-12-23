@@ -15,6 +15,8 @@ import {
   maybeSummarizeMemory,
   selectRecentMessages,
 } from "@/lib/chat/memory";
+import { DEFAULT_LOCALE, LOCALE_ENGLISH_NAMES } from "@/lib/i18n/config";
+import { getLocale } from "@/lib/i18n/server";
 import { buildCharacterSystemPrompt } from "@/lib/chat/prompt";
 import {
   applyRelationshipDeltas,
@@ -161,7 +163,9 @@ export async function POST(request: Request) {
       .single();
 
     const scores = await getRelationshipScores(supabase, conversation.id);
+    const locale = getLocale();
     const system = buildCharacterSystemPrompt({
+      replyLanguage: locale === DEFAULT_LOCALE ? undefined : LOCALE_ENGLISH_NAMES[locale],
       name: character.name,
       age: character.age,
       role: character.role,

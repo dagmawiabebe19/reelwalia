@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { useT } from "#i18n";
 
 interface WatchPostCheckoutProps {
   unlocked: boolean;
@@ -14,6 +15,7 @@ function WatchPostCheckoutInner({
   locked,
   isAuthenticated,
 }: WatchPostCheckoutProps) {
+  const tr = useT();
   const searchParams = useSearchParams();
   const router = useRouter();
   const refreshed = useRef(false);
@@ -34,7 +36,7 @@ function WatchPostCheckoutInner({
   if (sessionId) {
     return (
       <p className="w-full max-w-md rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-center text-sm text-gray-300 lg:max-w-none">
-        Verifying subscription…
+        {tr("Verifying subscription…")}
       </p>
     );
   }
@@ -42,7 +44,7 @@ function WatchPostCheckoutInner({
   if (subscribed && isAuthenticated) {
     return (
       <p className="w-full max-w-md rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red lg:max-w-none">
-        Activating your subscription…
+        {tr("Activating your subscription…")}
       </p>
     );
   }
@@ -50,7 +52,7 @@ function WatchPostCheckoutInner({
   if (subscribed && !isAuthenticated) {
     return (
       <p className="w-full max-w-md rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-center text-sm text-gray-300 lg:max-w-none">
-        Check your email for a sign-in link, or refresh this page in a moment.
+        {tr("Check your email for a sign-in link, or refresh this page in a moment.")}
       </p>
     );
   }

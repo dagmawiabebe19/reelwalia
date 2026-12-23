@@ -1,4 +1,5 @@
 import { formatKes, type MpesaPlanDisplay, type MpesaPlanKey } from "@/lib/payments/mpesa/plans";
+import { useT } from "#i18n";
 
 function Radio({ checked }: { checked: boolean }) {
   return (
@@ -23,10 +24,11 @@ export function MpesaPlanList({
   selected: MpesaPlanKey;
   onSelect: (plan: MpesaPlanKey) => void;
 }) {
+  const tr = useT();
   if (plans.length === 0) {
     return (
       <p className="mt-4 text-sm text-zinc-400" role="status">
-        M-Pesa plans are unavailable right now.
+        {tr("M-Pesa plans are unavailable right now.")}
       </p>
     );
   }
@@ -35,7 +37,7 @@ export function MpesaPlanList({
   const others = plans.filter((p) => p.planKey !== featured.planKey);
 
   return (
-    <div className="mt-4" role="radiogroup" aria-label="M-Pesa plan">
+    <div className="mt-4" role="radiogroup" aria-label={tr("M-Pesa plan")}>
       <div
         data-plan={featured.planKey}
         data-featured="true"
@@ -46,7 +48,7 @@ export function MpesaPlanList({
         }`}
       >
         <div className="rounded-t-[0.65rem] border-b border-red-900/40 bg-gradient-to-r from-obsidian-red via-red-500 to-obsidian-red px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.22em] text-white">
-          Best value
+          {tr("Best value")}
         </div>
         <button
           type="button"
@@ -58,10 +60,10 @@ export function MpesaPlanList({
           <Radio checked={selected === featured.planKey} />
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-extrabold uppercase tracking-[0.12em] text-white">
-              {featured.label}
+              {tr.maybe(featured.label)}
             </p>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-              One-time · no auto-renew
+              {tr("One-time · no auto-renew")}
             </p>
           </div>
           <p className="font-display text-[1.5rem] font-extrabold text-white">
@@ -87,7 +89,7 @@ export function MpesaPlanList({
           >
             <Radio checked={selected === p.planKey} />
             <span className="min-w-0 flex-1 text-sm font-semibold uppercase tracking-[0.1em] text-zinc-300">
-              {p.label}
+              {tr.maybe(p.label)}
             </span>
             <span className="text-sm font-bold text-white">{formatKes(p.amountKes)}</span>
           </button>

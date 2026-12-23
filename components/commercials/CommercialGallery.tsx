@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CommercialCard } from "@/components/commercials/CommercialCard";
 import { useCommercialPlayback } from "@/components/commercials/CommercialPlayback";
 import { COMMERCIAL_GALLERY_ANCHOR, type Commercial } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 const ALL = "All";
 
@@ -17,6 +18,7 @@ export function commercialCategories(commercials: Commercial[]): string[] {
 }
 
 export function CommercialGallery({ commercials }: { commercials: Commercial[] }) {
+  const tr = useT();
   const [category, setCategory] = useState(ALL);
   const { openPlayer } = useCommercialPlayback();
   const categories = useMemo(() => commercialCategories(commercials), [commercials]);
@@ -29,14 +31,14 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red sm:text-xs sm:tracking-[0.28em]">
-              Our Work
+              {tr("Our Work")}
             </p>
             <h2 className="mt-3 font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
-              Made to be watched
+              {tr("Made to be watched")}
             </h2>
           </div>
           {commercials.length > 0 && categories.length > 1 && (
-            <div className="commercial-chip-row -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Filter by category">
+            <div className="commercial-chip-row -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label={tr("Filter by category")}>
               {categories.map((cat) => {
                 const active = cat === category;
                 return (
@@ -52,7 +54,7 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
                         : "border-white/15 text-zinc-300 hover:border-white/40 hover:text-white"
                     }`}
                   >
-                    {cat}
+                    {tr.maybe(cat)}
                   </button>
                 );
               })}
@@ -72,11 +74,10 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
               ))}
             </div>
             <p className="mt-8 font-display text-3xl uppercase tracking-wide text-white sm:text-4xl">
-              New work dropping soon
+              {tr("New work dropping soon")}
             </p>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-400">
-              We&apos;re putting the finishing touches on our latest advertisements. Tell us about your
-              brand below. Yours could be the first one here.
+              {tr("We're putting the finishing touches on our latest advertisements. Tell us about your brand below. Yours could be the first one here.")}
             </p>
           </div>
         ) : (

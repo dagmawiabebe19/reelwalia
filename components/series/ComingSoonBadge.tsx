@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 interface ComingSoonBadgeProps {
   className?: string;
   size?: "sm" | "md";
@@ -7,6 +8,7 @@ export function ComingSoonBadge({
   className = "",
   size = "sm",
 }: ComingSoonBadgeProps) {
+  const tr = useT();
   const sizeClass =
     size === "md"
       ? "px-3 py-1.5 text-sm"
@@ -16,7 +18,7 @@ export function ComingSoonBadge({
     <span
       className={`font-display uppercase tracking-wide text-white ${sizeClass} rounded-md bg-obsidian-red ${className}`}
     >
-      Coming Soon
+      {tr("Coming Soon")}
     </span>
   );
 }

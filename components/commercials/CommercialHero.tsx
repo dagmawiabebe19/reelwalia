@@ -9,27 +9,32 @@ import {
   COMMERCIAL_GALLERY_ANCHOR,
   type Commercial,
 } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 function HeroCopy() {
+  const tr = useT();
+  // [brackets] mark the red words, wherever they fall in each language.
+  const [before, highlight, after] = tr("We make advertisements that [stop the scroll]").split(/[[\]]/);
   return (
     <>
       <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red lg:hidden">
-        Advertisements
+        {tr("Advertisements")}
       </p>
       <div className="hidden items-center gap-3 lg:flex">
         <ReelWaliaLogo variant="mark" markClassName="h-10 w-10 sm:h-12 sm:w-12" />
         <p className="text-xs font-semibold uppercase tracking-[0.28em] text-commercial-red">
-          ReelWalia Studio · Advertisements
+          {tr("ReelWalia Studio · Advertisements")}
         </p>
       </div>
       <h1 className="commercial-headline mt-2.5 font-display text-[2.25rem] uppercase leading-[0.95] tracking-[0.01em] text-white [text-wrap:balance] sm:mt-4 sm:text-5xl lg:text-[3.5rem] xl:text-6xl">
-        We make advertisements that <span className="text-commercial-red">stop the scroll</span>
+        {before}
+        <span className="text-commercial-red">{highlight}</span>
+        {after}
       </h1>
       <p className="mt-3 max-w-[22rem] text-base leading-snug text-white/70 sm:mt-4 sm:max-w-xl sm:leading-relaxed sm:text-lg sm:text-zinc-300">
-        Story-driven advertisements from the team behind ReelWalia&apos;s dramas.
-        <span className="hidden sm:inline">
-          {" "}
-          We hook viewers in the first second and keep them watching to the end.
+        {tr("Story-driven advertisements from the team behind ReelWalia's dramas.")}
+        <span className="hidden sm:inline">{" "}
+          {tr("We hook viewers in the first second and keep them watching to the end.")}
         </span>
       </p>
       <div id="hero-ctas" className="mt-4 flex flex-row gap-3 sm:mt-7">
@@ -37,13 +42,13 @@ function HeroCopy() {
           href={`#${COMMERCIAL_GALLERY_ANCHOR}`}
           className="commercial-btn-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-4 text-xs font-bold uppercase tracking-[0.08em] text-white shadow-none transition hover:from-commercial-deep hover:to-commercial-deep sm:h-auto sm:flex-none sm:px-7 sm:py-3.5 sm:text-sm sm:tracking-[0.14em] sm:shadow-[0_10px_40px_rgba(229,57,53,0.35)]"
         >
-          See our work
+          {tr("See our work")}
         </a>
         <a
           href={`#${COMMERCIAL_FORM_ANCHOR}`}
           className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.04] px-4 text-xs font-bold uppercase tracking-[0.08em] text-white backdrop-blur transition hover:border-white/50 hover:bg-white/[0.08] sm:h-auto sm:flex-none sm:px-7 sm:py-3.5 sm:text-sm sm:tracking-[0.14em]"
         >
-          Get a quote
+          {tr("Get a quote")}
           <ArrowRightIcon className="hidden h-4 w-4 sm:inline" />
         </a>
       </div>

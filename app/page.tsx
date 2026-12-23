@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { TopNav } from "@/components/layout/TopNav";
 import { ComingSoon } from "@/components/home/ComingSoon";
@@ -12,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isEpisodeFree, resolveViewerFreeEpisodeCount } from "@/lib/access";
 import { loadSignedStreamUrls } from "@/lib/video/stream-urls";
+import { getT, languageAlternates } from "@/lib/i18n/server";
 
 /** Prefer EP1-safe voice lines; skip later-episode name-drops. */
 function pickPromoTeaser(
@@ -243,7 +245,12 @@ async function getCatalog() {
   };
 }
 
+export function generateMetadata(): Metadata {
+  return { alternates: languageAlternates("/") };
+}
+
 export default async function HomePage() {
+  const tr = getT();
   const {
     featuredWithEpisodes,
     fullSeries,
@@ -280,8 +287,8 @@ export default async function HomePage() {
               )}
               <SubtitlesPromoStrip />
             </div>
-            {fullSeries.length > 0 && <SeriesRow title="Full Series" series={fullSeries} />}
-            {earlySeries.length > 0 && <SeriesRow title="First Episodes" series={earlySeries} />}
+            {fullSeries.length > 0 && <SeriesRow title={tr("Full Series")} series={fullSeries} />}
+            {earlySeries.length > 0 && <SeriesRow title={tr("First Episodes")} series={earlySeries} />}
             {promoCharacters.length > 0 && (
               <CharacterChatPromo
                 characters={promoCharacters}

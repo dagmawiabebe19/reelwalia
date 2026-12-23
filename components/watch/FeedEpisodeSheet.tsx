@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#i18n";
 export type FeedNavEpisode = {
   id: string;
   episodeNumber: number;
@@ -26,6 +27,7 @@ export function FeedEpisodeSheet({
   onClose,
   onSelect,
 }: FeedEpisodeSheetProps) {
+  const tr = useT();
   if (!open) return null;
 
   return (
@@ -33,24 +35,24 @@ export function FeedEpisodeSheet({
       <button
         type="button"
         className="absolute inset-0 bg-black/65"
-        aria-label="Close episodes"
+        aria-label={tr("Close episodes")}
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Episodes"
+        aria-label={tr("Episodes")}
         className="relative max-h-[70%] overflow-hidden rounded-t-2xl border border-white/10 bg-zinc-950 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <p className="font-display text-sm uppercase tracking-wide text-white">
-            Episodes
+            {tr("Episodes")}
           </p>
           <button
             type="button"
             onClick={onClose}
             className="flex h-11 min-w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
-            aria-label="Close"
+            aria-label={tr("Close")}
           >
             ✕
           </button>
@@ -86,17 +88,17 @@ export function FeedEpisodeSheet({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
-                      Episode {ep.episodeNumber}
+                      {tr("Episode {0}", [ep.episodeNumber])}
                       {ep.title && ep.title !== `Episode ${ep.episodeNumber}`
                         ? ` · ${ep.title}`
                         : ""}
                     </span>
                     {ep.locked ? (
                       <span className="block text-xs text-white/50">
-                        Unlock with Full Access
+                        {tr("Unlock with Full Access")}
                       </span>
                     ) : active ? (
-                      <span className="block text-xs text-obsidian-red">Now playing</span>
+                      <span className="block text-xs text-obsidian-red">{tr("Now playing")}</span>
                     ) : null}
                   </span>
                 </button>

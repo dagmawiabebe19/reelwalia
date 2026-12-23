@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#i18n";
 /** In-memory session flag — resets on full page reload, not localStorage. */
 let feedSwipeUpLearned = false;
 
@@ -26,6 +27,7 @@ export function FeedSwipeHint({
   visible,
   lockedNext = false,
 }: FeedSwipeHintProps) {
+  const tr = useT();
   return (
     <div
       data-swipe-up-hint
@@ -43,7 +45,7 @@ export function FeedSwipeHint({
           <path d="M12 4l-7 7h4.5v7h5v-7H19l-7-7z" />
         </svg>
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
-          {lockedNext ? "Swipe up for more" : "Swipe up ↑"}
+          {lockedNext ? tr("Swipe up for more") : tr("Swipe up ↑")}
         </p>
       </div>
     </div>

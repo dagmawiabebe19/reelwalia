@@ -6,6 +6,7 @@ import { PaywallModal } from "@/components/PaywallModal";
 import type { PaywallTrigger } from "@/lib/analytics/funnel";
 import { useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
 import { readCheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
+import { useT } from "#i18n";
 
 interface WatchPaywallProps {
   episodeId: string;
@@ -26,6 +27,7 @@ function WatchPaywallInner({
   showPaywall,
   isAuthenticated,
 }: WatchPaywallProps) {
+  const tr = useT();
   const searchParams = useSearchParams();
   const subscribed = searchParams.get("subscribed") === "true";
   const retryGuide = readCheckoutRetryGuide(new URLSearchParams(searchParams.toString()));
@@ -66,7 +68,7 @@ function WatchPaywallInner({
             </svg>
           </div>
           <p className="text-xs uppercase tracking-widest text-gray-400">{seriesTitle}</p>
-          <p className="mt-1 font-display text-lg uppercase">Episode {episodeNumber}</p>
+          <p className="mt-1 font-display text-lg uppercase">{tr("Episode {0}", [episodeNumber])}</p>
           {showPaywall && !modalOpen && (
             <button
               type="button"
@@ -76,7 +78,7 @@ function WatchPaywallInner({
               }}
               className="rw-btn-primary mt-4"
             >
-              Subscribe to watch
+              {tr("Subscribe to watch")}
             </button>
           )}
         </div>

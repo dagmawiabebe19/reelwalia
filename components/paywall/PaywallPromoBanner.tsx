@@ -1,7 +1,9 @@
 import type { PaywallPromoDisplay } from "@/lib/paywall/promo";
+import { useT } from "#i18n";
 
 /** Quiet, substantiated promo line. Renders nothing without real promo/cap data. */
 export function PaywallPromoBanner({ promo }: { promo: PaywallPromoDisplay | null }) {
+  const tr = useT();
   if (!promo) return null;
   return (
     <div
@@ -11,7 +13,7 @@ export function PaywallPromoBanner({ promo }: { promo: PaywallPromoDisplay | nul
       {promo.discount && (
         <span>
           <span className="font-semibold text-white">{promo.discount.label}:</span>{" "}
-          <s className="text-zinc-500" aria-label={`was ${promo.discount.original}`}>
+          <s className="text-zinc-500" aria-label={tr("was {0}", [promo.discount.original])}>
             {promo.discount.original}
           </s>{" "}
           <span className="font-semibold text-white">{promo.discount.current}</span>

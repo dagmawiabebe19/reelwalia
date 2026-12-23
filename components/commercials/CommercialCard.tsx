@@ -3,6 +3,7 @@
 import { CommercialInlineVideo } from "@/components/commercials/CommercialInlineVideo";
 import { PlayIcon } from "@/components/commercials/CommercialIcons";
 import { ASPECT_CSS, commercialClientLabel, type Commercial } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 function formatDuration(seconds: number | null): string | null {
   if (!seconds || seconds <= 0) return null;
@@ -19,6 +20,7 @@ export function CommercialCard({
   commercial: Commercial;
   onOpen: (c: Commercial) => void;
 }) {
+  const tr = useT();
   const vertical = commercial.aspect_ratio === "9:16";
   const duration = formatDuration(commercial.duration_seconds);
 
@@ -35,7 +37,7 @@ export function CommercialCard({
             type="button"
             onClick={() => onOpen(commercial)}
             className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-commercial-red"
-            aria-label={`Play ${commercial.title} — ${commercialClientLabel(commercial)}`}
+            aria-label={tr("Play {0} — {1}", [commercial.title, commercialClientLabel(commercial)])}
           />
 
           {!playing && (
@@ -59,7 +61,7 @@ export function CommercialCard({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 pr-14 sm:p-4 sm:pr-14">
             {commercial.category && (
               <p className={`${vertical ? "" : "hidden sm:block"} text-[10px] font-semibold uppercase tracking-[0.2em] text-commercial-red`}>
-                {commercial.category}
+                {tr.maybe(commercial.category)}
               </p>
             )}
             <p
@@ -69,7 +71,7 @@ export function CommercialCard({
             >
               {commercial.title}
             </p>
-            <p className="mt-0.5 truncate text-[12px] text-zinc-400 sm:text-xs">{commercialClientLabel(commercial)}</p>
+            <p className="mt-0.5 truncate text-[12px] text-zinc-400 sm:text-xs">{tr.maybe(commercialClientLabel(commercial))}</p>
           </div>
         </>
       )}

@@ -6,6 +6,7 @@ import {
   TrophyIcon,
 } from "@/components/commercials/CommercialIcons";
 import { COMMERCIAL_FORM_ANCHOR } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 const VALUE_PROPS: { title: string; body: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   {
@@ -46,12 +47,13 @@ function Eyebrow({ children }: { children: string }) {
 }
 
 export function CommercialValueProps() {
+  const tr = useT();
   return (
     <section className="commercial-why border-t border-white/[0.06] py-8 sm:py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <Eyebrow>Why ReelWalia</Eyebrow>
+        <Eyebrow>{tr("Why ReelWalia")}</Eyebrow>
         <h2 className="mt-3 max-w-2xl font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
-          Storytellers first. Advertisers second.
+          {tr("Storytellers first. Advertisers second.")}
         </h2>
         <div className="mt-8 grid gap-3 sm:mt-12 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {VALUE_PROPS.map(({ title, body, Icon }) => (
@@ -64,10 +66,10 @@ export function CommercialValueProps() {
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="font-display text-base uppercase tracking-wide text-white sm:mt-5 sm:text-xl">
-                  {title}
+                  {tr.maybe(title)}
                 </h3>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400 sm:mt-2">{body}</p>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400 sm:mt-2">{tr.maybe(body)}</p>
             </div>
           ))}
         </div>
@@ -77,12 +79,13 @@ export function CommercialValueProps() {
 }
 
 export function CommercialProcess() {
+  const tr = useT();
   return (
     <section className="commercial-process border-t border-white/[0.06] py-8 sm:py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <Eyebrow>How it works</Eyebrow>
+        <Eyebrow>{tr("How it works")}</Eyebrow>
         <h2 className="mt-3 font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
-          From brief to final cut
+          {tr("From brief to final cut")}
         </h2>
 
         {/* Mobile timeline */}
@@ -97,8 +100,8 @@ export function CommercialProcess() {
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div>
-                <h3 className="font-display text-base uppercase tracking-wide text-white">{step.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{step.body}</p>
+                <h3 className="font-display text-base uppercase tracking-wide text-white">{tr.maybe(step.title)}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{tr.maybe(step.body)}</p>
               </div>
             </li>
           ))}
@@ -111,8 +114,8 @@ export function CommercialProcess() {
               <span className="font-display text-5xl leading-none text-commercial-red/90">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <h3 className="mt-4 font-display text-xl uppercase tracking-wide text-white">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{step.body}</p>
+              <h3 className="mt-4 font-display text-xl uppercase tracking-wide text-white">{tr.maybe(step.title)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{tr.maybe(step.body)}</p>
             </li>
           ))}
         </ol>
@@ -122,17 +125,18 @@ export function CommercialProcess() {
 }
 
 export function CommercialFooterCta() {
+  const tr = useT();
   return (
     <section className="commercial-footer-cta border-t border-white/[0.06] bg-gradient-to-b from-commercial-deep/25 to-transparent py-16 text-center sm:py-20">
       <div className="mx-auto max-w-3xl px-5">
         <h2 className="font-display text-[1.9rem] uppercase leading-tight tracking-wide text-white sm:text-5xl">
-          Your story, told in seconds
+          {tr("Your story, told in seconds")}
         </h2>
         <a
           href={`#${COMMERCIAL_FORM_ANCHOR}`}
           className="mt-8 inline-flex h-12 w-full max-w-sm items-center justify-center rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-white transition hover:from-commercial-deep hover:to-commercial-deep sm:h-auto sm:w-auto sm:py-3.5 sm:tracking-[0.14em]"
         >
-          Get a Quote
+          {tr("Get a Quote")}
         </a>
       </div>
     </section>

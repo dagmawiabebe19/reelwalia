@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import Link from "next/link";
 import { PosterImage } from "@/components/ui/PosterImage";
 import type { Series } from "@/lib/types/database";
@@ -13,6 +14,7 @@ interface SeriesRowProps {
 }
 
 export function SeriesRow({ title, series }: SeriesRowProps) {
+  const tr = useT();
   if (series.length === 0) return null;
 
   return (
@@ -42,7 +44,7 @@ export function SeriesRow({ title, series }: SeriesRowProps) {
               )}
             </div>
             <p className="rw-card-title mt-3">{item.title}</p>
-            {item.tagline && <p className="rw-card-subtitle mt-1">{item.tagline}</p>}
+            {item.tagline && <p className="rw-card-subtitle mt-1">{tr.maybe(item.tagline)}</p>}
           </Link>
         ))}
       </div>

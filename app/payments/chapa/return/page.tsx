@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { ChapaReturnStatus } from "@/components/payments/ChapaReturnStatus";
 
-export const metadata: Metadata = {
-  title: "Confirming payment — ReelWalia",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Metadata {
+  const tr = getT();
+  return {
+    title: `${tr("Confirming payment")} — ReelWalia`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

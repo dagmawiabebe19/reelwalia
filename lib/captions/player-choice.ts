@@ -17,6 +17,14 @@ export function readForceCaptionsParam(search?: string): string | boolean | null
   return value;
 }
 
+/** A site language someone uses comes before the browser's; English is the default, so it says nothing. */
+export function captionPreferences(
+  siteLocale: string,
+  browserLanguages: readonly string[] | undefined
+): string[] {
+  return [...(siteLocale === "en" ? [] : [siteLocale]), ...(browserLanguages ?? [])];
+}
+
 export function resolveCaptionChoice(params: {
   available: string[];
   saved: string | null;

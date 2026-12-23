@@ -1,4 +1,5 @@
 import type { PaywallOption, ProviderTabState } from "@/lib/paywall/provider-state";
+import { useT } from "#i18n";
 
 const PROVIDER_COPY: Record<PaywallOption, { title: string; caption: string }> = {
   stripe: { title: "Pay with card", caption: "International · USD" },
@@ -27,12 +28,13 @@ export function PaywallProviderPicker({
   onSelect: (provider: PaywallOption) => void;
   country?: string | null;
 }) {
+  const tr = useT();
   const cols =
     tabs.length === 3 ? "grid-cols-1 sm:grid-cols-3" : tabs.length >= 2 ? "grid-cols-2" : "grid-cols-1";
   return (
     <div className="mt-5">
-      <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{heading}</p>
-      <div className={`mt-2 grid gap-2 ${cols}`} role="radiogroup" aria-label="Payment method">
+      <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{tr.maybe(heading)}</p>
+      <div className={`mt-2 grid gap-2 ${cols}`} role="radiogroup" aria-label={tr("Payment method")}>
         {tabs.map((tab) => {
           const active = !tab.disabled && selected === tab.id;
           const copy = copyFor(tab.id, country);
@@ -56,9 +58,9 @@ export function PaywallProviderPicker({
                     : "border-white/[0.12] hover:border-white/25"
               }`}
             >
-              <span className="block text-sm font-extrabold leading-tight text-white">{copy.title}</span>
+              <span className="block text-sm font-extrabold leading-tight text-white">{tr.maybe(copy.title)}</span>
               <span className="mt-0.5 block text-[11px] font-medium text-zinc-400">
-                {tab.note ?? copy.caption}
+                {tr.maybe(tab.note ?? copy.caption)}
               </span>
             </button>
           );

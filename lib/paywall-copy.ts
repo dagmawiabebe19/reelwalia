@@ -20,14 +20,12 @@ export type PaywallCopyVariant = "default" | "end_of_final_episode";
 export function paywallCopyForVariant(
   variant: PaywallCopyVariant = "default",
   opts?: { moreEpisodesComingSoon?: boolean }
-): { headline: string; subhead: string } {
+): { headline: string; subhead: string; note?: string } {
   if (variant === "end_of_final_episode") {
-    const subhead = opts?.moreEpisodesComingSoon
-      ? `${PAYWALL_END_OF_SERIES_SUBHEAD} More episodes of this series are coming soon.`
-      : PAYWALL_END_OF_SERIES_SUBHEAD;
     return {
       headline: PAYWALL_END_OF_SERIES_HEADLINE,
-      subhead,
+      subhead: PAYWALL_END_OF_SERIES_SUBHEAD,
+      note: opts?.moreEpisodesComingSoon ? "More episodes of this series are coming soon." : undefined,
     };
   }
 

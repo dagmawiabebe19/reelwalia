@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, ty
 import { PLAY_VISIBILITY, useCommercialPlayback } from "@/components/commercials/CommercialPlayback";
 import { MutedIcon, SoundOnIcon } from "@/components/video/SoundIcons";
 import type { Commercial } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 /** Start fetching a little before the card scrolls into view. */
 const NEAR_MARGIN = "200px 0px";
@@ -43,6 +44,7 @@ export function CommercialInlineVideo({
   toggleClassName?: string;
   overlay?: (state: InlineVideoState) => ReactNode;
 }) {
+  const tr = useT();
   const id = useId();
   const playback = useCommercialPlayback();
   const { autoplay, register, reportVisibility, toggleSound, releaseSound } = playback;
@@ -187,13 +189,13 @@ export function CommercialInlineVideo({
               }`}
               aria-hidden
             >
-              Tap for sound
+              {tr("Tap for sound")}
             </span>
           )}
           <button
             type="button"
             onClick={onToggleSound}
-            aria-label={unmuted ? `Mute ${commercial.title}` : `Unmute ${commercial.title}`}
+            aria-label={unmuted ? tr("Mute {0}", [commercial.title]) : tr("Unmute {0}", [commercial.title])}
             aria-pressed={unmuted}
             className={`commercial-sound-toggle absolute z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)] ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${toggleClassName}`}
           >

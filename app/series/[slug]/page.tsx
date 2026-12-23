@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { PosterImage } from "@/components/ui/PosterImage";
 import { isAiMade } from "@/lib/ai-disclosure";
 import { notFound } from "next/navigation";
@@ -25,6 +26,7 @@ import { isComingSoonSeries } from "@/lib/coming-soon";
 import { getEpisodeDisplayViewCount } from "@/lib/episode-view-count";
 import { normalizeSeriesOrientation } from "@/lib/series-orientation";
 import { createClient } from "@/lib/supabase/server";
+import { getT, languageAlternates } from "@/lib/i18n/server";
 
 interface SeriesPageProps {
   params: { slug: string };
@@ -111,7 +113,12 @@ async function getSeries(slug: string) {
   };
 }
 
+export function generateMetadata({ params }: SeriesPageProps): Metadata {
+  return { alternates: languageAlternates(`/series/${params.slug}`) };
+}
+
 export default async function SeriesPage({ params }: SeriesPageProps) {
+  const tr = getT();
   const { slug } = params;
   const [data, catalogPosters] = await Promise.all([
     getSeries(slug),
@@ -173,18 +180,18 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
 
           <div>
             {series.genre?.length > 0 && (
-              <p className="rw-genre-label">{series.genre.join(" · ")}</p>
+              <p className="rw-genre-label">{series.genre.map((g: string) => tr.maybe(g)).join(" · ")}</p>
             )}
             <h1 className="rw-page-title mt-2">{series.title}</h1>
             {series.tagline && (
               <p className="mt-3 text-base leading-relaxed text-zinc-300 sm:text-lg">
-                {series.tagline}
+                {tr.maybe(series.tagline)}
               </p>
             )}
             {series.description && (
-              <p className="rw-body mt-4 max-w-2xl">{series.description}</p>
+              <p className="rw-body mt-4 max-w-2xl">{tr.maybe(series.description)}</p>
             )}
-            {isAiMade(series.slug) && <p className="mt-3 text-sm text-zinc-400">Made with AI by Walia Studios.</p>}
+            {isAiMade(series.slug) && <p className="mt-3 text-sm text-zinc-400">{tr("Made with AI by Walia Studios.")}</p>}
             <ViewCount count={series.view_count} className="mt-2 text-sm text-gray-500" />
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -193,7 +200,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                   episodeId={firstEpisode.id}
                   className="rw-btn-primary inline-flex items-center justify-center"
                 >
-                  Watch Now
+                  {tr("Watch Now")}
                 </WatchEpisodeLink>
               )}
               <WatchlistButton seriesId={series.id} initialInWatchlist={inWatchlist} />
@@ -212,9 +219,9 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
 
             {!isLandscapeStandaloneFilm && (
             <section className="mt-10 sm:mt-12">
-              <h2 className="rw-section-title">Episodes</h2>
+              <h2 className="rw-section-title">{tr("Episodes")}</h2>
               {!episodes.length ? (
-                <p className="mt-4 text-sm text-gray-400">No episodes yet.</p>
+                <p className="mt-4 text-sm text-gray-400">{tr("No episodes yet.")}</p>
               ) : (
                 <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                   {episodes.map((ep) => (
@@ -230,7 +237,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={ep.thumbnail_url}
-                              alt={`Episode ${ep.episode_number}`}
+                              alt={tr("Episode {0}", [ep.episode_number])}
                               className="h-full w-full object-cover"
                             />
                           ) : (
@@ -243,7 +250,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                           </span>
                           {ep.is_free ? (
                             <span className="absolute right-2 top-2 text-xs font-medium uppercase text-obsidian-red">
-                              Free
+                              {tr("Free")}
                             </span>
                           ) : ep.locked ? (
                             <span className="absolute right-2 top-2 rounded bg-black/70 p-1">
@@ -257,11 +264,9 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                             </span>
                           ) : null}
                         </div>
-                        <p className="rw-caption mt-2">
-                          Episode {ep.episode_number}
-                        </p>
+                        <p className="rw-caption mt-2">{tr("Episode {0}", [ep.episode_number])}</p>
                         <p className="line-clamp-2 text-sm font-semibold tracking-tight text-white">
-                          {ep.title}
+                          {tr.maybe(ep.title)}
                         </p>
                         {ep.duration_seconds != null && ep.duration_seconds > 0 && (
                           <p className="rw-caption mt-0.5">

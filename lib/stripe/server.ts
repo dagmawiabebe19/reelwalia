@@ -73,6 +73,8 @@ export async function createCheckoutSession(params: {
   paymentHint?: string | null;
   /** visitor_id, country, paywall_version: lets webhooks attribute the sale. */
   trackingMeta?: Record<string, string>;
+  /** Language of Stripe's own checkout page. */
+  locale?: Stripe.Checkout.SessionCreateParams.Locale;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -98,6 +100,7 @@ export async function createCheckoutSession(params: {
 
   return stripe.checkout.sessions.create({
     mode: "subscription",
+    ...(params.locale ? { locale: params.locale } : {}),
     customer: customerId,
     line_items: [{ price: priceId, quantity: 1 }],
     subscription_data: {
@@ -134,6 +137,8 @@ export async function createGuestCheckoutSession(params: {
   paymentHint?: string | null;
   /** visitor_id, country, paywall_version: lets webhooks attribute the sale. */
   trackingMeta?: Record<string, string>;
+  /** Language of Stripe's own checkout page. */
+  locale?: Stripe.Checkout.SessionCreateParams.Locale;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -159,6 +164,7 @@ export async function createGuestCheckoutSession(params: {
 
   return stripe.checkout.sessions.create({
     mode: "subscription",
+    ...(params.locale ? { locale: params.locale } : {}),
     line_items: [{ price: priceId, quantity: 1 }],
     subscription_data: {
       metadata: {

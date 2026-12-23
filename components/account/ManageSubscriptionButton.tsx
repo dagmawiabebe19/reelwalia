@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useT } from "#i18n";
 
 export function ManageSubscriptionButton() {
+  const tr = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,10 +33,10 @@ export function ManageSubscriptionButton() {
         onClick={() => void openPortal()}
         className="rw-btn-secondary inline-flex w-full items-center justify-center gap-2 text-sm sm:w-auto"
       >
-        {loading && <LoadingSpinner className="h-4 w-4" label="Opening billing portal" />}
-        {loading ? "Opening…" : "Manage subscription"}
+        {loading && <LoadingSpinner className="h-4 w-4" label={tr("Opening billing portal")} />}
+        {loading ? tr("Opening…") : tr("Manage subscription")}
       </button>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-red-400">{tr.maybe(error)}</p>}
     </div>
   );
 }

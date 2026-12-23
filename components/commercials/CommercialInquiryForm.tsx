@@ -17,6 +17,7 @@ import {
   validateCommercialInquiry,
   type InquiryFieldErrors,
 } from "@/lib/commercials/validation";
+import { useT } from "#i18n";
 
 type ReferenceOption = { id: string; title: string };
 
@@ -60,16 +61,17 @@ function Field({
   optional?: boolean;
   children: ReactNode;
 }) {
+  const tr = useT();
   return (
     <div>
       <label htmlFor={htmlFor} className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-300">
         {label}
-        {optional && <span className="ml-1.5 font-normal normal-case tracking-normal text-zinc-600">optional</span>}
+        {optional && <span className="ml-1.5 font-normal normal-case tracking-normal text-zinc-600">{tr("optional")}</span>}
       </label>
       {children}
       {error && (
         <p className="mt-1.5 text-xs text-red-400" role="alert">
-          {error}
+          {tr.maybe(error)}
         </p>
       )}
     </div>
@@ -86,6 +88,7 @@ function readUtm(): { utm_source: string | null; utm_medium: string | null; utm_
 }
 
 export function CommercialInquiryForm({ references }: { references: ReferenceOption[] }) {
+  const tr = useT();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [honeypot, setHoneypot] = useState("");
   const [errors, setErrors] = useState<InquiryFieldErrors>({});
@@ -148,7 +151,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
       setDone(true);
       setForm(EMPTY);
     } catch {
-      setSubmitError(`Network error. Please try again or email ${COMMERCIAL_CONTACT_EMAIL}.`);
+      setSubmitError(tr("Network error. Please try again or email {0}.", [COMMERCIAL_CONTACT_EMAIL]));
     } finally {
       setSubmitting(false);
     }
@@ -159,14 +162,13 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
       <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red sm:text-xs sm:tracking-[0.28em]">
-            Get a Quote
+            {tr("Get a Quote")}
           </p>
           <h2 className="mt-3 font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
-            Hire us to make your advertisement
+            {tr("Hire us to make your advertisement")}
           </h2>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
-            Tell us about your brand and what you want people to feel. We&apos;ll come back with ideas,
-            a timeline, and a quote within 24 hours.
+            {tr("Tell us about your brand and what you want people to feel. We'll come back with ideas, a timeline, and a quote within 24 hours.")}
           </p>
         </div>
 
@@ -178,14 +180,14 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-commercial-red text-white">
               <CheckIcon className="h-7 w-7" />
             </span>
-            <p className="mt-6 font-display text-3xl uppercase tracking-wide text-white">Thank you!</p>
-            <p className="mt-2 text-sm text-zinc-300">We&apos;ll get back to you within 24 hours.</p>
+            <p className="mt-6 font-display text-3xl uppercase tracking-wide text-white">{tr("Thank you!")}</p>
+            <p className="mt-2 text-sm text-zinc-300">{tr("We'll get back to you within 24 hours.")}</p>
             <button
               type="button"
               onClick={() => setDone(false)}
               className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400 hover:text-white"
             >
-              Send another inquiry
+              {tr("Send another inquiry")}
             </button>
           </div>
         ) : (
@@ -195,7 +197,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             className="commercial-form relative space-y-5 rounded-3xl border border-white/[0.07] bg-white/[0.02] p-5 sm:p-8"
           >
             <div aria-hidden className="absolute -left-[10000px] h-px w-px overflow-hidden">
-              <label htmlFor={`inquiry-${INQUIRY_HONEYPOT_FIELD}`}>Leave this field empty</label>
+              <label htmlFor={`inquiry-${INQUIRY_HONEYPOT_FIELD}`}>{tr("Leave this field empty")}</label>
               <input
                 id={`inquiry-${INQUIRY_HONEYPOT_FIELD}`}
                 name={INQUIRY_HONEYPOT_FIELD}
@@ -210,14 +212,14 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             {reference && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-commercial-red/40 bg-commercial-red/10 px-4 py-3">
                 <p className="min-w-0 text-sm text-zinc-200">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-commercial-red">Like this: </span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-commercial-red">{tr("Like this:")} </span>
                   <span className="font-semibold">{reference.title}</span>
                 </p>
                 <button
                   type="button"
                   onClick={() => set("reference_commercial_id", "")}
                   className="shrink-0 rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
-                  aria-label="Remove reference"
+                  aria-label={tr("Remove reference")}
                 >
                   <CloseIcon className="h-4 w-4" />
                 </button>
@@ -225,7 +227,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             )}
 
             <div className="grid gap-5 md:grid-cols-2">
-              <Field label="Name" htmlFor="inquiry-name" error={errors.name}>
+              <Field label={tr("Name")} htmlFor="inquiry-name" error={errors.name}>
                 <input
                   id="inquiry-name"
                   className={inputClass}
@@ -235,7 +237,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                   onChange={(e) => set("name", e.target.value)}
                 />
               </Field>
-              <Field label="Email" htmlFor="inquiry-email" error={errors.email}>
+              <Field label={tr("Email")} htmlFor="inquiry-email" error={errors.email}>
                 <input
                   id="inquiry-email"
                   type="email"
@@ -247,7 +249,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                   onChange={(e) => set("email", e.target.value)}
                 />
               </Field>
-              <Field label="Company" htmlFor="inquiry-company" optional error={errors.company}>
+              <Field label={tr("Company")} htmlFor="inquiry-company" optional error={errors.company}>
                 <input
                   id="inquiry-company"
                   className={inputClass}
@@ -257,7 +259,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                   onChange={(e) => set("company", e.target.value)}
                 />
               </Field>
-              <Field label="Phone" htmlFor="inquiry-phone" optional error={errors.phone}>
+              <Field label={tr("Phone")} htmlFor="inquiry-phone" optional error={errors.phone}>
                 <input
                   id="inquiry-phone"
                   type="tel"
@@ -269,40 +271,40 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                   onChange={(e) => set("phone", e.target.value)}
                 />
               </Field>
-              <Field label="Budget" htmlFor="inquiry-budget_range" optional error={errors.budget_range}>
+              <Field label={tr("Budget")} htmlFor="inquiry-budget_range" optional error={errors.budget_range}>
                 <select
                   id="inquiry-budget_range"
                   className={`${inputClass} appearance-none`}
                   value={form.budget_range}
                   onChange={(e) => set("budget_range", e.target.value)}
                 >
-                  <option value="">Select a range</option>
+                  <option value="">{tr("Select a range")}</option>
                   {BUDGET_RANGES.map((b) => (
                     <option key={b} value={b}>
-                      {b}
+                      {tr.maybe(b)}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Timeline" htmlFor="inquiry-timeline" optional error={errors.timeline}>
+              <Field label={tr("Timeline")} htmlFor="inquiry-timeline" optional error={errors.timeline}>
                 <select
                   id="inquiry-timeline"
                   className={`${inputClass} appearance-none`}
                   value={form.timeline}
                   onChange={(e) => set("timeline", e.target.value)}
                 >
-                  <option value="">Select a timeline</option>
+                  <option value="">{tr("Select a timeline")}</option>
                   {TIMELINES.map((t) => (
                     <option key={t} value={t}>
-                      {t}
+                      {tr.maybe(t)}
                     </option>
                   ))}
                 </select>
               </Field>
             </div>
 
-            <Field label="Where will it run?" optional error={errors.platforms}>
-              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Platforms">
+            <Field label={tr("Where will it run?")} optional error={errors.platforms}>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={tr("Platforms")}>
                 {PLATFORMS.map((p) => {
                   const active = form.platforms.includes(p);
                   return (
@@ -318,28 +320,28 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                       }`}
                     >
                       {active && <CheckIcon className="-ml-1 mr-1 inline h-3.5 w-3.5" />}
-                      {p}
+                      {tr.maybe(p)}
                     </button>
                   );
                 })}
               </div>
             </Field>
 
-            <Field label="What do you need?" htmlFor="inquiry-message" error={errors.message}>
+            <Field label={tr("What do you need?")} htmlFor="inquiry-message" error={errors.message}>
               <textarea
                 id="inquiry-message"
                 rows={5}
                 className={`${inputClass} h-auto min-h-[8rem] resize-y py-3`}
                 value={form.message}
                 maxLength={INQUIRY_LIMITS.message}
-                placeholder="Your product, audience, the feeling you want to leave people with…"
+                placeholder={tr("Your product, audience, the feeling you want to leave people with…")}
                 onChange={(e) => set("message", e.target.value)}
               />
             </Field>
 
             {submitError && (
               <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300" role="alert">
-                {submitError}
+                {tr.maybe(submitError)}
               </p>
             )}
 
@@ -348,7 +350,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
               disabled={submitting}
               className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-none transition hover:from-commercial-deep hover:to-commercial-deep disabled:cursor-wait disabled:opacity-60 sm:h-auto sm:py-4 sm:tracking-[0.16em] sm:shadow-[0_10px_40px_rgba(229,57,53,0.3)]"
             >
-              {submitting ? "Sending…" : "Send Inquiry"}
+              {submitting ? tr("Sending…") : tr("Send Inquiry")}
             </button>
           </form>
         )}

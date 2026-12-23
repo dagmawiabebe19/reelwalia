@@ -6,6 +6,7 @@ import { ComingSoonPosterArt } from "@/components/series/ComingSoonPosterArt";
 import { WatchlistButton } from "@/components/series/WatchlistButton";
 import { formatGenreLabel } from "@/lib/coming-soon-poster";
 import type { Series } from "@/lib/types/database";
+import { useT } from "#i18n";
 
 interface SeriesComingSoonViewProps {
   series: Pick<
@@ -19,6 +20,7 @@ export function SeriesComingSoonView({
   series,
   inWatchlist,
 }: SeriesComingSoonViewProps) {
+  const tr = useT();
   return (
     <div className="flex min-h-screen flex-col">
       <TopNav />
@@ -50,11 +52,11 @@ export function SeriesComingSoonView({
 
           <div className="text-center lg:text-left">
             {series.genre?.length > 0 && (
-              <p className="rw-genre-label">{formatGenreLabel(series.genre)}</p>
+              <p className="rw-genre-label">{formatGenreLabel(series.genre.map((g) => tr.maybe(g)))}</p>
             )}
             <h1 className="rw-page-title mt-2">{series.title}</h1>
             <p className="mt-2 text-sm text-gray-400">
-              Status: <span className="text-white">Coming Soon</span>
+              {tr("Status:")} <span className="text-white">{tr("Coming Soon")}</span>
             </p>
 
             <div className="mt-4 flex justify-center lg:justify-start">
@@ -62,12 +64,11 @@ export function SeriesComingSoonView({
             </div>
 
             {series.description && (
-              <p className="rw-body mt-6 max-w-2xl">{series.description}</p>
+              <p className="rw-body mt-6 max-w-2xl">{tr.maybe(series.description)}</p>
             )}
 
             <p className="mt-6 text-sm leading-relaxed text-gray-400">
-              Episodes will be released soon. Add to your watchlist to be notified
-              when they go live.
+              {tr("Episodes will be released soon. Add to your watchlist to be notified when they go live.")}
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
@@ -78,7 +79,7 @@ export function SeriesComingSoonView({
                 inWatchlistLabel="You'll Be Notified"
               />
               <Link href="/" className="rw-btn-secondary inline-flex min-h-11 items-center">
-                Back to Home
+                {tr("Back to Home")}
               </Link>
             </div>
           </div>

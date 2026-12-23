@@ -5,6 +5,7 @@ import { PaywallModal } from "@/components/PaywallModal";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
 import { readCheckoutRetryGuide, type CheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
+import { useT } from "#i18n";
 
 interface SubscribeBannerProps {
   episodeId: string;
@@ -14,7 +15,6 @@ interface SubscribeBannerProps {
 }
 
 const weekPlan = getPlanDisplay("1week");
-const fromPriceLabel = `From ${formatUsd(weekPlan.amount)}${weekPlan.priceSuffix}`;
 
 export function SubscribeBanner({
   episodeId,
@@ -22,6 +22,8 @@ export function SubscribeBanner({
   isAuthenticated,
   placement = "viewport",
 }: SubscribeBannerProps) {
+  const tr = useT();
+  const fromPriceLabel = tr("From {0}", [`${formatUsd(weekPlan.amount)}${tr(weekPlan.priceSuffix)}`]);
   const [modalOpen, setModalOpen] = useState(false);
   const [retryGuide, setRetryGuide] = useState<CheckoutRetryGuide | null>(null);
   const { isPaywallOpen } = usePaywallOpen();
@@ -53,22 +55,22 @@ export function SubscribeBanner({
               className="mt-4 w-full animate-subscribe-slide-up rounded-2xl border border-white/15 bg-black/90 p-4 backdrop-blur-md"
               data-subscribe-banner="below-player"
               role="region"
-              aria-label="Subscribe to unlock all episodes"
+              aria-label={tr("Subscribe to unlock all episodes")}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-xs uppercase tracking-wide text-white/70">
-                    UNLOCK ALL EPISODES
+                    {tr("UNLOCK ALL EPISODES")}
                   </p>
                   <p className="text-sm font-semibold text-white">{fromPriceLabel}</p>
                 </div>
                 <button
                   type="button"
                   onClick={openPaywall}
-                  aria-label="Get full access to all episodes"
+                  aria-label={tr("Get full access to all episodes")}
                   className="min-h-11 shrink-0 rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:ml-auto"
                 >
-                  Get Full Access
+                  {tr("Get Full Access")}
                 </button>
               </div>
             </div>
@@ -79,22 +81,22 @@ export function SubscribeBanner({
             className={mobileBarClass}
             data-subscribe-banner="viewport"
             role="region"
-            aria-label="Subscribe to unlock all episodes"
+            aria-label={tr("Subscribe to unlock all episodes")}
           >
             <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-wide text-white/70">
-                  UNLOCK ALL EPISODES
+                  {tr("UNLOCK ALL EPISODES")}
                 </p>
                 <p className="text-sm font-semibold text-white">{fromPriceLabel}</p>
               </div>
               <button
                 type="button"
                 onClick={openPaywall}
-                aria-label="Get full access to all episodes"
+                aria-label={tr("Get full access to all episodes")}
                 className="min-h-11 shrink-0 rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
-                Get Full Access
+                {tr("Get Full Access")}
               </button>
             </div>
           </div>
@@ -104,19 +106,19 @@ export function SubscribeBanner({
             className={desktopPillClass}
             data-subscribe-banner="viewport"
             role="region"
-            aria-label="Subscribe to unlock all episodes"
+            aria-label={tr("Subscribe to unlock all episodes")}
           >
             <p className="text-xs uppercase tracking-wide text-white/70">
-              UNLOCK ALL EPISODES
+              {tr("UNLOCK ALL EPISODES")}
             </p>
             <p className="mt-1 text-sm font-semibold text-white">{fromPriceLabel}</p>
             <button
               type="button"
               onClick={openPaywall}
-              aria-label="Get full access to all episodes"
+              aria-label={tr("Get full access to all episodes")}
               className="mt-3 min-h-11 w-full rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
-              Get Full Access
+              {tr("Get Full Access")}
             </button>
           </div>
             </>

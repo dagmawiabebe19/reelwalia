@@ -4,6 +4,7 @@ import { PaywallModal } from "@/components/PaywallModal";
 import type { PaywallTrigger } from "@/lib/analytics/funnel";
 import { useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
 import { useEffect, useState } from "react";
+import { useT } from "#i18n";
 
 export interface AutoplayNextEpisode {
   id: string;
@@ -34,6 +35,7 @@ export function AutoplayOverlay({
   autoOpenPaywall = false,
   onCancel,
 }: AutoplayOverlayProps) {
+  const tr = useT();
   const [paywallOpen, setPaywallOpen] = useState(autoOpenPaywall);
   const [paywallTrigger, setPaywallTrigger] = useState<PaywallTrigger>(
     autoOpenPaywall ? "end_of_free_trial" : "manual_subscribe_button"
@@ -67,7 +69,7 @@ export function AutoplayOverlay({
           >
             <path d="M11 7V5a3 3 0 00-6 0v2H4a1 1 0 00-1 1v5a1 1 0 001 1h8a1 1 0 001-1V8a1 1 0 00-1-1h-1zm-2 0H7V5a1.5 1.5 0 013 0v2z" />
           </svg>
-          <span className="text-xs font-medium text-white">Subscribe</span>
+          <span className="text-xs font-medium text-white">{tr("Subscribe")}</span>
         </button>
         <PaywallModal
           open={paywallOpen}
@@ -85,7 +87,7 @@ export function AutoplayOverlay({
     <div
       className={`${pillPosition} flex max-w-[120px] items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-3 pr-2 backdrop-blur-md`}
     >
-      <span className="shrink-0 text-xs text-white/70">Next in</span>
+      <span className="shrink-0 text-xs text-white/70">{tr("Next in")}</span>
       <span className="shrink-0 text-sm font-bold tabular-nums text-white">
         {countdownSeconds}
       </span>
@@ -93,7 +95,7 @@ export function AutoplayOverlay({
       <button
         type="button"
         onClick={onCancel}
-        aria-label="Skip autoplay"
+        aria-label={tr("Skip autoplay")}
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/70 transition hover:text-white active:text-white"
       >
         <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden>

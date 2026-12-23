@@ -4,6 +4,7 @@ import type { Series } from "@/lib/types/database";
 import { ComingSoonBadge } from "@/components/series/ComingSoonBadge";
 import { ComingSoonPosterArt } from "@/components/series/ComingSoonPosterArt";
 import { formatGenreLabel } from "@/lib/coming-soon-poster";
+import { useT } from "#i18n";
 
 export type ComingSoonSeriesCard = Pick<
   Series,
@@ -15,14 +16,15 @@ interface ComingSoonRowProps {
 }
 
 export function ComingSoonRow({ series }: ComingSoonRowProps) {
+  const tr = useT();
   if (series.length === 0) return null;
 
   return (
     <section className="space-y-4 sm:space-y-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="rw-section-title">Coming Soon</h2>
+        <h2 className="rw-section-title">{tr("Coming Soon")}</h2>
         <p className="text-xs uppercase tracking-wide text-gray-500">
-          In development
+          {tr("In development")}
         </p>
       </div>
       <div className="rw-scroll-x">
@@ -31,7 +33,7 @@ export function ComingSoonRow({ series }: ComingSoonRowProps) {
             key={item.id}
             href={`/series/${item.slug}`}
             className="group w-[7.5rem] shrink-0 sm:w-36 lg:w-40"
-            aria-label={`${item.title} — coming soon`}
+            aria-label={tr("{0} — coming soon", [item.title])}
           >
             <div className="rw-card relative aspect-[9/16] overflow-hidden rounded-lg border border-white/10">
               {item.poster_url ? (
@@ -56,7 +58,7 @@ export function ComingSoonRow({ series }: ComingSoonRowProps) {
               {item.title}
             </p>
             <p className="mt-1 text-xs uppercase tracking-wide text-obsidian-red/90">
-              {formatGenreLabel(item.genre)}
+              {formatGenreLabel(item.genre.map((g) => tr.maybe(g)))}
             </p>
           </Link>
         ))}

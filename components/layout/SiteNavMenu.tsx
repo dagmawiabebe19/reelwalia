@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LanguagePicker } from "@/components/layout/LanguagePicker";
+import { useT } from "#i18n";
 
 export const COMMERCIALS_NAV_HREF = "/ads";
 
@@ -40,6 +42,7 @@ export function SiteNavMenu({
   avatarUrl: string | null;
   displayName: string | null;
 }) {
+  const tr = useT();
   const pathname = usePathname();
   const commercialsActive = isCommercialsPath(pathname);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -71,7 +74,7 @@ export function SiteNavMenu({
   }, [accountOpen, mobileOpen]);
 
   return (
-    <nav className="flex items-center gap-2 sm:gap-4" aria-label="Main">
+    <nav className="flex items-center gap-2 sm:gap-4" aria-label={tr("Main")}>
       <Link
         href={COMMERCIALS_NAV_HREF}
         aria-current={commercialsActive ? "page" : undefined}
@@ -79,8 +82,10 @@ export function SiteNavMenu({
           commercialsActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
         }`}
       >
-        Advertisements
+        {tr("Advertisements")}
       </Link>
+
+      <LanguagePicker className="hidden w-36 sm:inline-flex" />
 
       {signedIn ? (
         <div ref={accountRef} className="relative hidden sm:block">
@@ -100,14 +105,14 @@ export function SiteNavMenu({
           {accountOpen && (
             <div role="menu" className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-white/10 bg-zinc-950 p-1.5 shadow-2xl">
               <Link role="menuitem" href="/account" className={menuItemClass}>
-                Account
+                {tr("Account")}
               </Link>
               <Link role="menuitem" href={COMMERCIALS_NAV_HREF} className={menuItemClass}>
-                Advertisements
+                {tr("Advertisements")}
               </Link>
               {isAdmin && (
                 <Link role="menuitem" href="/admin" className={`${menuItemClass} text-obsidian-red hover:text-obsidian-red`}>
-                  Admin
+                  {tr("Admin")}
                 </Link>
               )}
             </div>
@@ -118,19 +123,19 @@ export function SiteNavMenu({
           href="/auth/sign-in"
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white transition duration-200 hover:bg-white/[0.06] hover:text-obsidian-red sm:px-4"
         >
-          Sign In
+          {tr("Sign In")}
         </Link>
       )}
 
       {signedIn && (
-        <Link href="/account" aria-label="Account" className="flex min-h-11 items-center sm:hidden">
+        <Link href="/account" aria-label={tr("Account")} className="flex min-h-11 items-center sm:hidden">
           <Avatar avatarUrl={avatarUrl} displayName={displayName} />
         </Link>
       )}
 
       <button
         type="button"
-        aria-label={mobileOpen ? "Close menu" : "Open menu"}
+        aria-label={mobileOpen ? tr("Close menu") : tr("Open menu")}
         aria-expanded={mobileOpen}
         aria-controls="site-mobile-menu"
         onClick={() => setMobileOpen((v) => !v)}
@@ -152,22 +157,23 @@ export function SiteNavMenu({
             aria-current={commercialsActive ? "page" : undefined}
             className={`${menuItemClass} ${commercialsActive ? "text-obsidian-red" : ""}`}
           >
-            Advertisements
+            {tr("Advertisements")}
           </Link>
           {signedIn ? (
             <Link href="/account" className={menuItemClass}>
-              Account
+              {tr("Account")}
             </Link>
           ) : (
             <Link href="/auth/sign-in" className={menuItemClass}>
-              Sign In
+              {tr("Sign In")}
             </Link>
           )}
           {isAdmin && (
             <Link href="/admin" className={`${menuItemClass} text-obsidian-red`}>
-              Admin
+              {tr("Admin")}
             </Link>
           )}
+          <LanguagePicker className="mt-2 w-full" />
         </div>
       )}
     </nav>

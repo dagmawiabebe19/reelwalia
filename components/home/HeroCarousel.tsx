@@ -10,6 +10,7 @@ import { MutedIcon, SoundOnIcon } from "@/components/video/SoundIcons";
 import { WatchEpisodeLink } from "@/components/watch/WatchEpisodeLink";
 import { usePreviewAllowed } from "@/lib/video/use-preview-allowed";
 import type { Series } from "@/lib/types/database";
+import { useT } from "#i18n";
 
 type HeroItem = Pick<
   Series,
@@ -174,6 +175,7 @@ const HERO_SCRIM_BOTTOM_DESKTOP =
   "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.72) 18%, rgba(0,0,0,0.36) 32%, rgba(0,0,0,0.08) 45%, transparent 58%)";
 
 export function HeroCarousel({ items }: HeroCarouselProps) {
+  const tr = useT();
   const [activeIndex, setActiveIndex] = useState(0);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -256,7 +258,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
             <div className="rw-hero-copy-inner">
               {active.genre?.length > 0 && (
                 <p className="rw-genre-label rw-hero-genre mb-1.5 text-[9px] sm:mb-2.5 sm:text-[11px]">
-                  {active.genre.slice(0, 2).join(" · ")}
+                  {active.genre.slice(0, 2).map((g) => tr.maybe(g)).join(" · ")}
                 </p>
               )}
               <h1 className="font-display text-[1.55rem] uppercase leading-[0.94] tracking-[0.015em] text-white sm:text-[2.7rem] lg:text-[3.1rem]">
@@ -264,7 +266,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
               </h1>
               {synopsis && (
                 <p className="mt-1.5 line-clamp-1 max-w-[24rem] text-[11px] leading-relaxed text-zinc-200/92 sm:mt-2 sm:line-clamp-2 sm:max-w-[26rem] sm:text-sm">
-                  {synopsis}
+                  {tr.maybe(synopsis)}
                 </p>
               )}
               <div className="mt-2.5 flex flex-wrap gap-2 sm:mt-4 sm:gap-3">
@@ -273,14 +275,14 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
                     episodeId={active.firstEpisodeId}
                     className="rw-btn-primary min-h-9 min-w-[110px] px-3.5 py-1.5 text-xs sm:min-h-11 sm:min-w-[138px] sm:px-4 sm:py-2 sm:text-sm"
                   >
-                    Watch Now
+                    {tr("Watch Now")}
                   </WatchEpisodeLink>
                 ) : (
                   <Button
                     href={`/series/${active.slug}`}
                     className="min-h-9 min-w-[110px] px-3.5 py-1.5 text-xs sm:min-h-11 sm:min-w-[138px] sm:px-4 sm:py-2 sm:text-sm"
                   >
-                    Watch Now
+                    {tr("Watch Now")}
                   </Button>
                 )}
                 <Button
@@ -288,7 +290,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
                   variant="secondary"
                   className="min-h-9 min-w-[102px] px-3.5 py-1.5 text-xs sm:min-h-11 sm:min-w-[128px] sm:px-4 sm:py-2 sm:text-sm"
                 >
-                  More Info
+                  {tr("More Info")}
                 </Button>
               </div>
             </div>
@@ -301,7 +303,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
           <button
             type="button"
             onClick={goPrev}
-            aria-label="Previous featured series"
+            aria-label={tr("Previous featured series")}
             className="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-sm transition hover:scale-105 hover:bg-black/70 sm:left-4 sm:h-11 sm:w-11"
           >
             <ArrowIcon direction="left" />
@@ -309,7 +311,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
           <button
             type="button"
             onClick={goNext}
-            aria-label="Next featured series"
+            aria-label={tr("Next featured series")}
             className="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-sm transition hover:scale-105 hover:bg-black/70 sm:right-4 sm:h-11 sm:w-11"
           >
             <ArrowIcon direction="right" />
@@ -321,7 +323,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
         <button
           type="button"
           onClick={() => setMuted((m) => !m)}
-          aria-label={muted ? "Unmute preview" : "Mute preview"}
+          aria-label={muted ? tr("Unmute preview") : tr("Mute preview")}
           className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/70 sm:right-6 sm:top-6"
         >
           {muted ? <MutedIcon /> : <SoundOnIcon />}
@@ -334,7 +336,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
             <button
               key={item.id}
               type="button"
-              aria-label={`Show ${item.title}`}
+              aria-label={tr("Show {0}", [item.title])}
               onClick={() => goTo(index)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === activeIndex

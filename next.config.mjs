@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // /terms and /privacy read these at request time now that pages follow the visitor's language.
+    outputFileTracingIncludes: {
+      "/terms": ["./content/**/*"],
+      "/privacy": ["./content/**/*"],
+    },
+  },
   images: {
     // Keep in sync with isOptimizable() in components/ui/PosterImage.tsx.
     remotePatterns: [

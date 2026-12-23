@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "#i18n";
 
 export function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -28,6 +29,7 @@ export function ProgressBar({
   onScrubChange?: (scrubbing: boolean) => void;
   className?: string;
 }) {
+  const tr = useT();
   const trackRef = useRef<HTMLDivElement>(null);
   const playedRef = useRef<HTMLDivElement>(null);
   const bufferedRef = useRef<HTMLDivElement>(null);
@@ -137,7 +139,7 @@ export function ProgressBar({
       onPointerLeave={() => setHover(null)}
       onClick={(e) => e.stopPropagation()}
       role="slider"
-      aria-label="Seek"
+      aria-label={tr("Seek")}
       aria-valuemin={0}
       aria-valuemax={Math.round(duration)}
       aria-valuenow={Math.round((scrub ?? 0) * duration || (video?.currentTime ?? 0))}

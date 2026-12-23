@@ -15,6 +15,7 @@ import { fsLog, isMobileViewport } from "@/lib/landscape-rotate-fullscreen";
 import { markBingeContinuation, watchEpisodeHref } from "@/lib/watch-playback";
 import type { SeriesOrientation } from "@/lib/types/database";
 import { signedUrlExpiresSoon } from "@/lib/video/signed-url";
+import { useT } from "#i18n";
 
 export type FeedEpisode = {
   id: string;
@@ -92,6 +93,7 @@ export function MobileVerticalFeed({
   burnedInCaptions = false,
   otherSeries = [],
 }: FeedProps) {
+  const tr = useT();
   const initialIndex = Math.max(
     0,
     episodes.findIndex((ep) => ep.id === initialEpisodeId)
@@ -321,7 +323,7 @@ export function MobileVerticalFeed({
         href={`/series/${seriesSlug}`}
         data-feed-chrome
         className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm"
-        aria-label="Back to series"
+        aria-label={tr("Back to series")}
       >
         ←
       </Link>

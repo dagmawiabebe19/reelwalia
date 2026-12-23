@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatUsd, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
+import { LOCALE_NAMES, LOCALE_TAGS } from "@/lib/i18n/config";
+import type { Translator } from "@/lib/i18n/translate";
+import { useT } from "#i18n";
 
 export type TelebirrStepLanguage = "am" | "en";
 
@@ -66,6 +69,32 @@ export const TELEBIRR_STEP_COPY: Record<TelebirrStepLanguage, StepCopy> = {
   },
 };
 
+/**
+ * Amharic plus the site's own language. On the Amharic and English sites the second one is
+ * English, as before; elsewhere the English copy is run through the site's translations.
+ */
+function localizeCopy(copy: StepCopy, tr: Translator): StepCopy {
+  if (tr.locale === "am" || tr.locale === "en") return copy;
+  const plan = (p: StepCopy["plans"][StripePlanKey]) => ({
+    label: tr(p.label),
+    suffix: tr(p.suffix),
+    renewal: tr(p.renewal),
+  });
+  const [a, b, c, d] = copy.steps;
+  return {
+    ...copy,
+    title: tr(copy.title),
+    steps: [tr(a), tr(b), tr(c), tr(d)],
+    note: tr(copy.note),
+    continueLabel: tr(copy.continueLabel),
+    redirecting: tr(copy.redirecting),
+    back: tr(copy.back),
+    privacy: tr(copy.privacy),
+    retry: tr(copy.retry),
+    plans: { "1week": plan(copy.plans["1week"]), "2week": plan(copy.plans["2week"]), "1month": plan(copy.plans["1month"]) },
+  };
+}
+
 export function TelebirrMastercardStep({
   plan,
   loading,
@@ -73,7 +102,7 @@ export function TelebirrMastercardStep({
   showRetry,
   onContinue,
   onBack,
-  initialLanguage = "am",
+  initialLanguage,
 }: {
   plan: StripePlanKey;
   loading: boolean;
@@ -85,14 +114,18 @@ export function TelebirrMastercardStep({
   onBack: () => void;
   initialLanguage?: TelebirrStepLanguage;
 }) {
-  const [lang, setLang] = useState<TelebirrStepLanguage>(initialLanguage);
-  const copy = TELEBIRR_STEP_COPY[lang];
+  const tr = useT();
+  const [lang, setLang] = useState<TelebirrStepLanguage>(
+    initialLanguage ?? (tr.locale === "am" || tr.locale === "en" ? "am" : "en")
+  );
+  const siteLocale = tr.locale === "am" ? "en" : tr.locale;
+  const copy = lang === "am" ? TELEBIRR_STEP_COPY.am : localizeCopy(TELEBIRR_STEP_COPY.en, tr);
   const display = getPlanDisplay(plan);
   const planCopy = copy.plans[plan];
   const message = error ?? (showRetry ? copy.retry : null);
 
   return (
-    <div className="mt-1" data-telebirr-step lang={lang}>
+    <div className="mt-1" data-telebirr-step lang={lang === "am" ? "am" : LOCALE_TAGS[siteLocale]}>
       <div className="flex items-start justify-between gap-3">
         <h2
           id="paywall-title"
@@ -105,11 +138,11 @@ export function TelebirrMastercardStep({
         <button
           type="button"
           onClick={() => setLang(lang === "am" ? "en" : "am")}
-          lang={lang === "am" ? "en" : "am"}
+          lang={lang === "am" ? LOCALE_TAGS[siteLocale] : "am"}
           data-telebirr-lang-toggle
           className="mt-1 shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white"
         >
-          {copy.switchTo}
+          {lang === "am" ? LOCALE_NAMES[siteLocale] : copy.switchTo}
         </button>
       </div>
 
@@ -136,7 +169,7 @@ export function TelebirrMastercardStep({
 
       {message && (
         <p className="mt-4 text-sm text-red-400" role="alert">
-          {message}
+          {tr.maybe(message)}
         </p>
       )}
 
@@ -148,7 +181,7 @@ export function TelebirrMastercardStep({
       >
         {loading ? (
           <>
-            <LoadingSpinner className="h-5 w-5" label="Redirecting to checkout" />
+            <LoadingSpinner className="h-5 w-5" label={tr("Redirecting to checkout")} />
             {copy.redirecting}
           </>
         ) : (

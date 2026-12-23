@@ -10,6 +10,7 @@ import { SHORTCUTS } from "@/lib/player/keyboard";
 import { watchedFraction } from "@/lib/player/resume";
 import { PLAYBACK_SPEEDS } from "@/lib/player/settings";
 import { readEpisodePositions } from "@/lib/player/resume";
+import { useT } from "#i18n";
 
 /** Numbered episode grid: locks, current highlighted, watched progress. */
 export function EpisodeGrid({
@@ -21,6 +22,7 @@ export function EpisodeGrid({
   onPicked?: () => void;
   columns?: number;
 }) {
+  const tr = useT();
   const { episodes, current, goTo, openPaywall } = usePlayer();
   const [positions, setPositions] = useState<Record<string, { seconds: number; duration: number }>>({});
   useEffect(() => setPositions(readEpisodePositions()), [current.id]);
@@ -49,7 +51,7 @@ export function EpisodeGrid({
                 onPicked?.();
               }}
               aria-current={isCurrent ? "true" : undefined}
-              aria-label={`Episode ${ep.number}${ep.locked ? " (locked)" : ""}`}
+              aria-label={ep.locked ? tr("Episode {0} (locked)", [ep.number]) : tr("Episode {0}", [ep.number])}
               className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg text-sm font-semibold tabular-nums transition active:scale-95 ${
                 isCurrent
                   ? "bg-obsidian-red text-white ring-2 ring-obsidian-red/60"
@@ -74,17 +76,18 @@ export function EpisodeGrid({
 }
 
 export function CaptionMenu({ onDone }: { onDone?: () => void }) {
+  const tr = useT();
   const { current, captionTracksFor, captionLangFor, setCaptionLang } = usePlayer();
   const tracks = captionTracksFor(current.id);
   const langs = orderedCaptionLanguages(tracks.map((t) => t.languageCode));
   const selected = captionLangFor(current.id);
   const options: Array<{ code: string | null; label: string }> = [
-    { code: null, label: "Off" },
+    { code: null, label: tr("Off") },
     ...langs.map((code) => ({ code, label: tracks.find((t) => t.languageCode === code)?.languageLabel ?? code })),
   ];
   return (
-    <div role="menu" aria-label="Captions" className="min-w-[10rem] py-1" data-caption-menu>
-      {langs.length === 0 && <p className="px-4 py-2 text-xs text-white/60">No captions for this episode</p>}
+    <div role="menu" aria-label={tr("Captions")} className="min-w-[10rem] py-1" data-caption-menu>
+      {langs.length === 0 && <p className="px-4 py-2 text-xs text-white/60">{tr("No captions for this episode")}</p>}
       {options.map((option) => (
         <button
           key={option.code ?? "off"}
@@ -110,9 +113,10 @@ export function CaptionMenu({ onDone }: { onDone?: () => void }) {
 }
 
 export function SpeedMenu({ onDone }: { onDone?: () => void }) {
+  const tr = useT();
   const { speed, setSpeed } = usePlayer();
   return (
-    <div role="menu" aria-label="Playback speed" className="min-w-[8rem] py-1">
+    <div role="menu" aria-label={tr("Playback speed")} className="min-w-[8rem] py-1">
       {PLAYBACK_SPEEDS.map((value) => (
         <button
           key={value}
@@ -127,7 +131,7 @@ export function SpeedMenu({ onDone }: { onDone?: () => void }) {
             speed === value ? "font-semibold text-obsidian-red" : "text-white"
           }`}
         >
-          {value === 1 ? "Normal" : `${value}x`}
+          {value === 1 ? tr("Normal") : `${value}x`}
           {speed === value && <span aria-hidden>✓</span>}
         </button>
       ))}
@@ -136,6 +140,7 @@ export function SpeedMenu({ onDone }: { onDone?: () => void }) {
 }
 
 export function CountdownPill({ className }: { className?: string }) {
+  const tr = useT();
   const { countdown, cancelCountdown, episodes, index, goTo } = usePlayer();
   const next = episodes[index + 1];
   if (countdown == null || !next) return null;
@@ -145,16 +150,14 @@ export function CountdownPill({ className }: { className?: string }) {
       data-next-countdown
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <button type="button" className="font-semibold" onClick={() => goTo(index + 1, "button")}>
-        Next episode in {countdown}s
-      </button>
+      <button type="button" className="font-semibold" onClick={() => goTo(index + 1, "button")}>{tr("Next episode in {0}s", [countdown])}</button>
       <button
         type="button"
         onClick={cancelCountdown}
         className="rounded-full bg-white/15 px-2 py-1 text-[11px] font-semibold"
-        aria-label="Cancel autoplay"
+        aria-label={tr("Cancel autoplay")}
       >
-        Cancel
+        {tr("Cancel")}
       </button>
     </div>
   );
@@ -171,6 +174,7 @@ export function LockedOverlay({
   posterUrl: string | null;
   compact?: boolean;
 }) {
+  const tr = useT();
   const { data, openPaywall, awaitingAccess } = usePlayer();
   return (
     <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center overflow-hidden bg-black p-6 text-center" data-locked-slide>
@@ -184,9 +188,9 @@ export function LockedOverlay({
           <LockIcon className="h-7 w-7 text-obsidian-red" />
         </div>
         <p className="text-xs uppercase tracking-widest text-gray-300">{data.series.title}</p>
-        <p className="mt-1 font-display text-lg uppercase text-white">Episode {episodeNumber}</p>
+        <p className="mt-1 font-display text-lg uppercase text-white">{tr("Episode {0}", [episodeNumber])}</p>
         {awaitingAccess ? (
-          <p className="mt-4 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200">Activating your subscription…</p>
+          <p className="mt-4 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200">{tr("Activating your subscription…")}</p>
         ) : (
           <button
             type="button"
@@ -194,7 +198,7 @@ export function LockedOverlay({
             onClick={() => openPaywall({ episodeId, trigger: "locked_episode_click" })}
             className={`rw-btn-primary mt-4 ${compact ? "text-xs" : ""}`}
           >
-            Unlock episode
+            {tr("Unlock episode")}
           </button>
         )}
       </div>
@@ -203,6 +207,7 @@ export function LockedOverlay({
 }
 
 export function TapForSound({ className }: { className?: string }) {
+  const tr = useT();
   const { ctrl, enableSound, activeVideo } = usePlayer();
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -228,7 +233,7 @@ export function TapForSound({ className }: { className?: string }) {
       className={`pointer-events-auto rounded-full border border-white/15 bg-black/60 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md ${className ?? ""}`}
       data-tap-for-sound
     >
-      🔇 Tap for sound
+      {tr("🔇 Tap for sound")}
     </button>
   );
 }
@@ -310,6 +315,7 @@ export function Sheet({
   side?: "bottom" | "right";
   children: ReactNode;
 }) {
+  const tr = useT();
   const { reducedMotion } = usePlayer();
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
@@ -347,7 +353,7 @@ export function Sheet({
     >
       <button
         type="button"
-        aria-label="Close"
+        aria-label={tr("Close")}
         className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
         onClick={onClose}
       />
@@ -356,7 +362,7 @@ export function Sheet({
       >
         <div className="flex items-center justify-between px-4 pb-2 pt-3">
           <h2 className="font-display text-sm uppercase tracking-wide">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-white/70 hover:text-white">
+          <button type="button" onClick={onClose} aria-label={tr("Close")} className="rounded-full p-2 text-white/70 hover:text-white">
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
@@ -367,6 +373,7 @@ export function Sheet({
 }
 
 export function ShortcutHelp() {
+  const tr = useT();
   const { shortcutsOpen, setShortcutsOpen } = usePlayer();
   if (!shortcutsOpen) return null;
   return (
@@ -374,21 +381,21 @@ export function ShortcutHelp() {
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Keyboard shortcuts"
+      aria-label={tr("Keyboard shortcuts")}
       data-player-dialog
       onClick={() => setShortcutsOpen(false)}
     >
       <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-950 p-5 text-white" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-base uppercase tracking-wide">Keyboard shortcuts</h2>
-          <button type="button" onClick={() => setShortcutsOpen(false)} aria-label="Close" className="text-white/70 hover:text-white">
+          <h2 className="font-display text-base uppercase tracking-wide">{tr("Keyboard shortcuts")}</h2>
+          <button type="button" onClick={() => setShortcutsOpen(false)} aria-label={tr("Close")} className="text-white/70 hover:text-white">
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
         <dl className="space-y-2 text-sm">
           {SHORTCUTS.map((s) => (
             <div key={s.keys} className="flex items-center justify-between gap-4">
-              <dt className="text-white/75">{s.label}</dt>
+              <dt className="text-white/75">{tr.maybe(s.label)}</dt>
               <dd>
                 <kbd className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-xs">{s.keys}</kbd>
               </dd>
@@ -401,6 +408,7 @@ export function ShortcutHelp() {
 }
 
 export function ChatList() {
+  const tr = useT();
   const { data, current } = usePlayer();
   return (
     <ul className="space-y-2">
@@ -413,9 +421,9 @@ export function ChatList() {
               <CharacterAvatar name={character.name} avatarUrl={character.avatar_url} sizeClass="h-12 w-12" textClass="text-lg" />
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm uppercase tracking-wide text-white">{character.name}</p>
-                {character.short_bio && <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{character.short_bio}</p>}
+                {character.short_bio && <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{tr.maybe(character.short_bio)}</p>}
               </div>
-              <span className="rw-btn-primary min-h-9 px-3 text-[11px]">Chat</span>
+              <span className="rw-btn-primary min-h-9 px-3 text-[11px]">{tr("Chat")}</span>
             </Link>
           </li>
         );

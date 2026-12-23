@@ -5,6 +5,7 @@ import {
   VIEWS_PROOF_DISMISS_COOKIE,
   VIEWS_PROOF_LABEL,
 } from "@/lib/social-proof";
+import { useT } from "#i18n";
 
 function readDismissed(): boolean {
   if (typeof document === "undefined") return true;
@@ -22,6 +23,7 @@ function writeDismissed(): void {
  * Slim site-wide trust strip. Dismissible for the browser session only.
  */
 export function SocialProofBanner() {
+  const tr = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function SocialProofBanner() {
           <path d="M8 5v14l11-7z" />
         </svg>
         <p className="truncate text-center text-[11px] font-semibold tracking-wide text-white/90 sm:text-xs">
-          {VIEWS_PROOF_LABEL}
+          {tr.maybe(VIEWS_PROOF_LABEL)}
         </p>
       </div>
       <button
@@ -55,7 +57,7 @@ export function SocialProofBanner() {
           setVisible(false);
         }}
         className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white sm:right-3"
-        aria-label="Dismiss views banner"
+        aria-label={tr("Dismiss views banner")}
       >
         <span className="text-sm leading-none" aria-hidden>
           ×

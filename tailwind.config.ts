@@ -22,8 +22,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        display: ["var(--font-display)", "sans-serif"],
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-caption)", "sans-serif"],
+        sans: ["var(--font-sans)", "var(--font-caption)", "system-ui", "sans-serif"],
       },
       letterSpacing: {
         streaming: "0.06em",

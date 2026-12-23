@@ -1,3 +1,5 @@
+import { stripeLocale } from "@/lib/i18n/config";
+import { getLocale } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -90,6 +92,7 @@ export async function POST(request: Request) {
         trafficSource: traffic.source,
         paymentHint,
         trackingMeta,
+        locale: stripeLocale(getLocale()),
       });
 
       if (!session.url) {
@@ -108,6 +111,7 @@ export async function POST(request: Request) {
       trafficSource: traffic.source,
       paymentHint,
       trackingMeta,
+      locale: stripeLocale(getLocale()),
     });
 
     if (!session.url) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#i18n";
 import { useRouter } from "next/navigation";
 import screenfull from "screenfull";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -22,6 +23,7 @@ import {
   CAPTION_LANG_STORAGE_KEY,
   readForceCaptionsParam,
   resolveCaptionChoice,
+  captionPreferences,
 } from "@/lib/captions/player-choice";
 import { canUseWebkitVideoFullscreen, isIOSDevice, isNativeVideoFullscreen } from "@/lib/landscape-rotate-fullscreen";
 import { resolveEpisodeAspect, shapeOf } from "@/lib/player/orientation";
@@ -97,6 +99,7 @@ export function NewWatchExperience({
   syncUrl = true,
   ...props
 }: NewWatchData & { header?: ReactNode; syncUrl?: boolean }) {
+  const siteLocale = useT().locale;
   const router = useRouter();
   const { series, episodes, isAuthenticated, isSubscribed } = props;
   const [surface, setSurface] = useState<Surface | null>(null);
@@ -554,12 +557,12 @@ export function NewWatchExperience({
       return resolveCaptionChoice({
         available: tracks.map((t) => t.languageCode),
         saved: savedCaptionLang,
-        browserLanguages: typeof navigator !== "undefined" ? [...(navigator.languages ?? [])] : [],
+        browserLanguages: typeof navigator !== "undefined" ? captionPreferences(siteLocale, navigator.languages) : [],
         burnedIn: props.burnedInCaptions,
         forceCaptions,
       });
     },
-    [captions, forceCaptions, props.burnedInCaptions, savedCaptionLang]
+    [captions, forceCaptions, props.burnedInCaptions, savedCaptionLang, siteLocale]
   );
 
   const lastCaptionLang = useRef<string | null>(null);
@@ -583,11 +586,11 @@ export function NewWatchExperience({
       resolveCaptionChoice({
         available,
         saved: null,
-        browserLanguages: [...(navigator.languages ?? [])],
+        browserLanguages: captionPreferences(siteLocale, navigator.languages),
         burnedIn: false,
       });
     if (pick) setCaptionLang(pick);
-  }, [captionLangFor, captions, current.id, setCaptionLang]);
+  }, [captionLangFor, captions, current.id, setCaptionLang, siteLocale]);
 
   // ---- settings ---------------------------------------------------------------
   const setSpeed = useCallback((value: number) => {

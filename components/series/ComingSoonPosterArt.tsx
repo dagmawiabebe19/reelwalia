@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import { ComingSoonBadge } from "@/components/series/ComingSoonBadge";
 import {
   formatGenreLabel,
@@ -20,6 +21,7 @@ export function ComingSoonPosterArt({
   titleClassName = "text-base sm:text-lg",
   badgeClassName = "absolute left-2 top-2 z-10",
 }: ComingSoonPosterArtProps) {
+  const tr = useT();
   return (
     <div
       className={`relative flex h-full w-full flex-col ${getComingSoonPosterClass(genres)}`}
@@ -39,7 +41,7 @@ export function ComingSoonPosterArt({
         <span
           className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${getPrimaryGenrePillClass(genres)}`}
         >
-          {formatGenreLabel(genres)}
+          {formatGenreLabel(genres.map((g) => tr.maybe(g)))}
         </span>
       </div>
     </div>

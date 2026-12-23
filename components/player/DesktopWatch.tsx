@@ -42,12 +42,14 @@ import { trackPlayerEvent } from "@/lib/analytics/player-events";
 import { decideDesktopStage, decideFit, pictureRect, shapeOf } from "@/lib/player/orientation";
 import { windowFor, WINDOW_SIZE, type SlotRole } from "@/lib/player/player-window";
 import { readTheater, saveTheater } from "@/lib/player/settings";
+import { useT } from "#i18n";
 
 const SIDEBAR_WIDTH = 360;
 const WHEEL_THRESHOLD = 60;
 const WHEEL_COOLDOWN_MS = 650;
 
 export function DesktopWatch() {
+  const tr = useT();
   const player = usePlayer();
   const { data, episodes, index, current } = player;
   const viewport = useViewport();
@@ -111,30 +113,30 @@ export function DesktopWatch() {
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
         <h1 className="mt-1 font-display text-xl uppercase leading-tight tracking-wide sm:text-2xl">
-          Episode {current.number} / {episodes.length}
+          {tr("Episode {0} / {1}", [current.number, episodes.length])}
           {current.title && current.title !== `Episode ${current.number}` ? ` · ${current.title}` : ""}
         </h1>
-        {current.description && <p className="rw-body mt-2 max-w-3xl">{current.description}</p>}
+        {current.description && <p className="rw-body mt-2 max-w-3xl">{tr.maybe(current.description)}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <ActionButton label="Previous episode" disabled={index === 0} onClick={() => player.goTo(index - 1, "button")}>
+        <ActionButton label={tr("Previous episode")} disabled={index === 0} onClick={() => player.goTo(index - 1, "button")}>
           <ChevronUpIcon className="h-5 w-5" />
         </ActionButton>
-        <ActionButton label="Next episode" disabled={index >= episodes.length - 1} onClick={() => player.goTo(index + 1, "button")}>
+        <ActionButton label={tr("Next episode")} disabled={index >= episodes.length - 1} onClick={() => player.goTo(index + 1, "button")}>
           <ChevronDownIcon className="h-5 w-5" />
         </ActionButton>
-        <ActionButton label={liked ? "Liked" : "Like"} pressed={liked} onClick={() => player.toggleLike(current.id, "button")}>
+        <ActionButton label={liked ? tr("Liked") : tr("Like")} pressed={liked} onClick={() => player.toggleLike(current.id, "button")}>
           <HeartIcon className={`h-5 w-5 ${liked ? "text-obsidian-red" : ""}`} />
         </ActionButton>
-        <ActionButton label="My List" pressed={player.inWatchlist} onClick={player.toggleWatchlist}>
+        <ActionButton label={tr("My List")} pressed={player.inWatchlist} onClick={player.toggleWatchlist}>
           <BookmarkIcon filled={player.inWatchlist} className={`h-5 w-5 ${player.inWatchlist ? "text-obsidian-red" : ""}`} />
         </ActionButton>
-        <ActionButton label="Share" onClick={() => void onShare()}>
+        <ActionButton label={tr("Share")} onClick={() => void onShare()}>
           <ShareIcon className="h-5 w-5" />
         </ActionButton>
       </div>
       {sideInfo && shape === "vertical" && (
-        <p className="text-xs text-white/50">Scroll over the player or press ↑ / ↓ to change episodes.</p>
+        <p className="text-xs text-white/50">{tr("Scroll over the player or press ↑ / ↓ to change episodes.")}</p>
       )}
     </div>
   );
@@ -178,16 +180,16 @@ export function DesktopWatch() {
               <div className="mt-2 flex flex-wrap gap-2">
                 {data.series.genre.map((genre) => (
                   <span key={genre} className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red">
-                    {genre}
+                    {tr.maybe(genre)}
                   </span>
                 ))}
               </div>
             )}
-            {data.series.description && <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-gray-300">{data.series.description}</p>}
+            {data.series.description && <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-gray-300">{tr.maybe(data.series.description)}</p>}
             <div className="mt-4 flex items-center justify-between">
-              <h3 className="rw-section-title text-sm">Episodes</h3>
+              <h3 className="rw-section-title text-sm">{tr("Episodes")}</h3>
               <span className="text-xs text-white/60">
-                {episodes.filter((e) => e.locked).length > 0 ? "🔒 Subscribe to unlock all" : `${episodes.length} episodes`}
+                {episodes.filter((e) => e.locked).length > 0 ? tr("🔒 Subscribe to unlock all") : tr("{0} episodes", [episodes.length])}
               </span>
             </div>
             <div className="mt-3">
@@ -196,7 +198,7 @@ export function DesktopWatch() {
           </div>
         </aside>
       </main>
-      {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-black/80 px-4 py-2 text-sm">{toast}</div>}
+      {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-black/80 px-4 py-2 text-sm">{tr.maybe(toast)}</div>}
       <ShortcutHelp />
     </div>
   );
@@ -241,6 +243,7 @@ function Stage({
   theater: boolean;
   onToggleTheater: () => void;
 }) {
+  const tr = useT();
   const player = usePlayer();
   const { episodes, index, current, controller, data } = player;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -397,9 +400,7 @@ function Stage({
             controls.visible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <p className="text-sm font-semibold">
-            {data.series.title} · Episode {current.number} / {episodes.length}
-          </p>
+          <p className="text-sm font-semibold">{tr("{0} · Episode {1} / {2}", [data.series.title, current.number, episodes.length])}</p>
         </div>
       )}
 
@@ -412,22 +413,22 @@ function Stage({
       >
         {!current.locked && !current.unavailable && <ProgressBar video={video} variant="full" emphasized={false} onScrubChange={controls.pin} />}
         <div className="flex items-center gap-0.5 text-white">
-          <IconButton label={playing ? "Pause (K)" : "Play (K)"} onClick={togglePlay} disabled={current.locked || current.unavailable}>
+          <IconButton label={playing ? tr("Pause (K)") : tr("Play (K)")} onClick={togglePlay} disabled={current.locked || current.unavailable}>
             {playing ? <PauseIcon className="h-6 w-6" /> : <PlayIcon className="h-6 w-6" />}
           </IconButton>
-          <IconButton label="Previous episode (↑)" onClick={() => player.goTo(index - 1, "button")} disabled={index === 0}>
+          <IconButton label={tr("Previous episode (↑)")} onClick={() => player.goTo(index - 1, "button")} disabled={index === 0}>
             <PrevIcon className="h-5 w-5" />
           </IconButton>
-          <IconButton label="Next episode (↓)" onClick={() => player.goTo(index + 1, "button")} disabled={index >= episodes.length - 1}>
+          <IconButton label={tr("Next episode (↓)")} onClick={() => player.goTo(index + 1, "button")} disabled={index >= episodes.length - 1}>
             <NextIcon className="h-5 w-5" />
           </IconButton>
           {!compact && (
             <>
-              <IconButton label="Back 10 seconds (J)" onClick={() => video && (video.currentTime = Math.max(0, video.currentTime - 10))} disabled={current.locked || current.unavailable}>
+              <IconButton label={tr("Back 10 seconds (J)")} onClick={() => video && (video.currentTime = Math.max(0, video.currentTime - 10))} disabled={current.locked || current.unavailable}>
                 <SkipBackIcon className="h-6 w-6" />
               </IconButton>
               <IconButton
-                label="Forward 10 seconds (L)"
+                label={tr("Forward 10 seconds (L)")}
                 onClick={() => video && (video.currentTime = Math.min((video.duration || 0) - 0.25, video.currentTime + 10))}
                 disabled={current.locked || current.unavailable}
               >
@@ -441,7 +442,7 @@ function Stage({
           {player.captionTracksFor(current.id).length > 0 && (
             <div className="relative">
               <IconButton
-                label="Captions (C)"
+                label={tr("Captions (C)")}
                 pressed={Boolean(player.captionLangFor(current.id))}
                 onClick={() => setMenu(menu === "captions" ? null : "captions")}
               >
@@ -455,7 +456,7 @@ function Stage({
             </div>
           )}
           <div className="relative">
-            <IconButton label="Playback speed" onClick={() => setMenu(menu === "speed" ? null : "speed")}>
+            <IconButton label={tr("Playback speed")} onClick={() => setMenu(menu === "speed" ? null : "speed")}>
               <span className="text-xs font-bold tabular-nums">{player.speed}x</span>
             </IconButton>
             {menu === "speed" && (
@@ -465,16 +466,16 @@ function Stage({
             )}
           </div>
           {shape === "horizontal" && !fullscreen && (
-            <IconButton label={theater ? "Default view" : "Theater mode"} pressed={theater} onClick={onToggleTheater}>
+            <IconButton label={theater ? tr("Default view") : tr("Theater mode")} pressed={theater} onClick={onToggleTheater}>
               <TheaterIcon className="h-6 w-6" />
             </IconButton>
           )}
           {!compact && (
-            <IconButton label="Keyboard shortcuts (?)" onClick={() => player.setShortcutsOpen(true)}>
+            <IconButton label={tr("Keyboard shortcuts (?)")} onClick={() => player.setShortcutsOpen(true)}>
               <KeyboardIcon className="h-5 w-5" />
             </IconButton>
           )}
-          <IconButton label={fullscreen ? "Exit full screen (F)" : "Full screen (F)"} onClick={() => void player.toggleFullscreen()}>
+          <IconButton label={fullscreen ? tr("Exit full screen (F)") : tr("Full screen (F)")} onClick={() => void player.toggleFullscreen()}>
             {fullscreen ? <ExitFullscreenIcon className="h-6 w-6" /> : <FullscreenIcon className="h-6 w-6" />}
           </IconButton>
         </div>
@@ -539,11 +540,12 @@ function Popover({ onClose, children }: { onClose: () => void; children: React.R
 }
 
 function VolumeControl() {
+  const tr = useT();
   const player = usePlayer();
   const muted = !player.ctrl.soundOn;
   return (
     <div className="group/vol flex items-center">
-      <IconButton label={muted ? "Unmute (M)" : "Mute (M)"} onClick={() => player.setMuted(!muted)}>
+      <IconButton label={muted ? tr("Unmute (M)") : tr("Mute (M)")} onClick={() => player.setMuted(!muted)}>
         <VolumeIcon muted={muted} className="h-6 w-6" />
       </IconButton>
       <input
@@ -554,7 +556,7 @@ function VolumeControl() {
         value={muted ? 0 : player.volume}
         onChange={(e) => player.setVolume(Number(e.target.value))}
         onClick={(e) => e.stopPropagation()}
-        aria-label="Volume"
+        aria-label={tr("Volume")}
         className="w-0 cursor-pointer accent-obsidian-red opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100"
       />
     </div>

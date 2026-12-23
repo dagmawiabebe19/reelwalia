@@ -5,8 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ReelWaliaLogo } from "@/components/brand/ReelWaliaLogo";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "#i18n";
 
 function CheckoutSuccessInner() {
+  const tr = useT();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const episodeId = searchParams.get("episodeId");
@@ -86,36 +88,36 @@ function CheckoutSuccessInner() {
         <ReelWaliaLogo variant="stacked" scale="auth" className="mx-auto" />
 
         {loading && (
-          <p className="mt-6 text-sm text-gray-400">Confirming your subscription…</p>
+          <p className="mt-6 text-sm text-gray-400">{tr("Confirming your subscription…")}</p>
         )}
 
         {!loading && error && (
           <>
-            <p className="mt-6 text-sm text-red-400">{error}</p>
+            <p className="mt-6 text-sm text-red-400">{tr.maybe(error)}</p>
             <Link href="/" className="mt-4 inline-block text-sm text-obsidian-red hover:underline">
-              Back to home
+              {tr("Back to home")}
             </Link>
           </>
         )}
 
         {!loading && !error && email && (
           <>
-            <h1 className="mt-6 font-display text-2xl uppercase">Welcome!</h1>
+            <h1 className="mt-6 font-display text-2xl uppercase">{tr("Welcome!")}</h1>
             <p className="mt-3 text-sm text-gray-400">
               {otpSent
-                ? `We sent a sign-in link to ${email}. Check your inbox to access your account anytime.`
-                : `Your subscription is active for ${email}.`}
+                ? tr("We sent a sign-in link to {0}. Check your inbox to access your account anytime.", [email])
+                : tr("Your subscription is active for {0}.", [email])}
             </p>
             {episodeId && sessionId && (
               <Link
                 href={`/watch/${episodeId}?session_id=${sessionId}`}
                 className="rw-btn-primary mt-6 inline-flex w-full justify-center"
               >
-                Continue watching
+                {tr("Continue watching")}
               </Link>
             )}
             <p className="mt-4 text-xs text-gray-500">
-              Cancel anytime in account settings after you sign in.
+              {tr("Cancel anytime in account settings after you sign in.")}
             </p>
           </>
         )}
@@ -125,11 +127,12 @@ function CheckoutSuccessInner() {
 }
 
 export default function CheckoutSuccessPage() {
+  const tr = useT();
   return (
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-black text-sm text-gray-400">
-          Loading…
+          {tr("Loading…")}
         </div>
       }
     >

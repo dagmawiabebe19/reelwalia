@@ -1,4 +1,5 @@
 import { formatViewCount } from "@/lib/format";
+import { useT } from "#i18n";
 
 interface WatchSeriesInfoProps {
   title: string;
@@ -15,6 +16,7 @@ export function WatchSeriesInfo({
   description,
   className = "",
 }: WatchSeriesInfoProps) {
+  const tr = useT();
   const formattedTotal = formatViewCount(totalViews);
 
   return (
@@ -30,19 +32,19 @@ export function WatchSeriesInfo({
               key={genre}
               className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red"
             >
-              {genre}
+              {tr.maybe(genre)}
             </span>
           ))}
         </div>
       )}
 
       {formattedTotal && (
-        <p className="text-sm text-gray-400">{formattedTotal} views</p>
+        <p className="text-sm text-gray-400">{tr("{0} views", [formattedTotal])}</p>
       )}
 
       {description && (
         <p className="max-w-2xl text-sm leading-relaxed text-gray-300">
-          {description}
+          {tr.maybe(description)}
         </p>
       )}
     </section>

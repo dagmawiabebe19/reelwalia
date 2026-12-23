@@ -4,8 +4,10 @@ import { useState } from "react";
 import { PLAN_KEYS, formatEtb, getChapaPlan, type PlanKey } from "@/lib/payments/pricing";
 import { getPlanDisplay } from "@/lib/stripe/plans";
 import { startChapaCheckout } from "@/lib/payments/chapa/start-checkout";
+import { useT } from "#i18n";
 
 export function ChapaRenewButtons({ label }: { label: string }) {
+  const tr = useT();
   const [loading, setLoading] = useState<PlanKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export function ChapaRenewButtons({ label }: { label: string }) {
 
   return (
     <div className="mt-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{tr.maybe(label)}</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {PLAN_KEYS.map((plan) => {
           const cfg = getChapaPlan(plan);
@@ -40,12 +42,12 @@ export function ChapaRenewButtons({ label }: { label: string }) {
               onClick={() => handle(plan)}
               className="min-h-[48px] rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold text-white transition hover:border-obsidian-red/60 disabled:opacity-60"
             >
-              {loading === plan ? "Redirecting…" : `${label} · ${formatEtb(cfg.etbAmount)}`}
+              {loading === plan ? tr("Redirecting…") : `${label} · ${formatEtb(cfg.etbAmount)}`}
             </button>
           );
         })}
       </div>
-      {error && <p className="mt-2 text-xs text-obsidian-red">{error}</p>}
+      {error && <p className="mt-2 text-xs text-obsidian-red">{tr.maybe(error)}</p>}
     </div>
   );
 }

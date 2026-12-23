@@ -3,6 +3,9 @@ import { Anton, Inter, Noto_Sans_Ethiopic } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { getSiteUrlFromEnv } from "@/lib/site-url";
 import { BRAND_TAGLINE } from "@/lib/brand";
+import { I18nProvider } from "@/lib/i18n/client";
+import { LOCALE_TAGS } from "@/lib/i18n/config";
+import { getLocale, getMessages, getT } from "@/lib/i18n/server";
 import "./globals.css";
 
 const inter = Inter({
@@ -24,8 +27,6 @@ const ethiopic = Noto_Sans_Ethiopic({
 });
 
 const siteUrl = getSiteUrlFromEnv();
-const defaultTitle = "ReelWalia — Stories That Move You";
-const defaultDescription = BRAND_TAGLINE;
 const ogImage = {
   url: "/opengraph-image",
   width: 1200,
@@ -39,7 +40,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export const metadata: Metadata = {
+export function generateMetadata(): Metadata {
+  const defaultDescription = getT()(BRAND_TAGLINE);
+  const defaultTitle = `ReelWalia — ${defaultDescription}`;
+  return {
   metadataBase: new URL(siteUrl),
   title: defaultTitle,
   description: defaultDescription,
@@ -68,19 +72,23 @@ export const metadata: Metadata = {
     description: defaultDescription,
     images: [ogImage],
   },
-};
+  };
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = getLocale();
   return (
-    <html lang="en" className="bg-black">
+    <html lang={LOCALE_TAGS[locale]} className="bg-black">
       <body
         className={`${inter.variable} ${anton.variable} ${ethiopic.variable} min-h-screen overflow-x-hidden bg-black text-base text-white`}
       >
-        {children}
+        <I18nProvider locale={locale} messages={getMessages(locale)}>
+          {children}
+        </I18nProvider>
         <Analytics />
       </body>
     </html>

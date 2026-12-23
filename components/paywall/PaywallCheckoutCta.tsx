@@ -2,6 +2,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatEtb, getChapaPlan, type PlanKey } from "@/lib/payments/pricing";
 import type { PaywallProviderState } from "@/lib/paywall/provider-state";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
+import { useT } from "#i18n";
 
 /** Primary CTA + terms line. Always reflects a usable provider, or is disabled with the reason. */
 export function PaywallCheckoutCta({
@@ -19,6 +20,7 @@ export function PaywallCheckoutCta({
   isAuthenticated: boolean;
   onCheckout: () => void;
 }) {
+  const tr = useT();
   const provider = state.selected;
   const stripePlan = getPlanDisplay(plan);
   const chapaPlan = getChapaPlan(plan);
@@ -32,14 +34,14 @@ export function PaywallCheckoutCta({
 
   const ctaLabel =
     provider === "mpesa" || provider === "telebirr"
-      ? `Continue · ${price}`
+      ? `${tr("Continue")} · ${price}`
       : price
-        ? `Get Full Access · ${price}`
-        : "Get Full Access";
+        ? `${tr("Get Full Access")} · ${price}`
+        : tr("Get Full Access");
 
   return (
     <>
-      {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-4 text-sm text-red-400">{tr.maybe(error)}</p>}
 
       <button
         type="button"
@@ -51,8 +53,8 @@ export function PaywallCheckoutCta({
       >
         {loading ? (
           <>
-            <LoadingSpinner className="h-5 w-5" label="Redirecting to checkout" />
-            Redirecting…
+            <LoadingSpinner className="h-5 w-5" label={tr("Redirecting to checkout")} />
+            {tr("Redirecting…")}
           </>
         ) : (
           ctaLabel
@@ -61,36 +63,31 @@ export function PaywallCheckoutCta({
 
       {!state.cta.enabled && state.cta.disabledReason && (
         <p className="mt-3 text-center text-sm text-zinc-400" role="status">
-          {state.cta.disabledReason}
+          {tr.maybe(state.cta.disabledReason)}
         </p>
       )}
 
       {provider === "mpesa" && (
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-          Next: create or open your GlobalPay card in M-Pesa, then pay on Stripe. Same plan and
-          price as card — renews until you cancel.
+          {tr("Next: create or open your GlobalPay card in M-Pesa, then pay on Stripe. Same plan and price as card — renews until you cancel.")}
         </p>
       )}
 
       {provider === "telebirr" && (
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-          Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same
-          plan and price as card — renews until you cancel.
+          {tr("Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same plan and price as card — renews until you cancel.")}
         </p>
       )}
 
       {provider === "chapa" && (
         <>
-          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-            One-time payment of {formatEtb(chapaPlan.etbAmount)} for {chapaPlan.periodDays} days. No
-            auto-renewal — top up anytime from your account.
-          </p>
+          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">{tr("One-time payment of {0} for {1} days. No auto-renewal — top up anytime from your account.", [formatEtb(chapaPlan.etbAmount), chapaPlan.periodDays])}</p>
           <p className="mt-2 text-center text-xs text-zinc-500">
-            Pay with Telebirr, CBE Birr, M-Pesa or Ethiopian bank cards via Chapa.
+            {tr("Pay with Telebirr, CBE Birr, M-Pesa or Ethiopian bank cards via Chapa.")}
           </p>
           {!isAuthenticated && (
             <p className="mt-2 text-center text-sm text-zinc-400">
-              You&apos;ll sign in first so your pass is saved to your account.
+              {tr("You'll sign in first so your pass is saved to your account.")}
             </p>
           )}
         </>
@@ -98,14 +95,10 @@ export function PaywallCheckoutCta({
 
       {provider === "stripe" && (
         <>
-          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-            Auto-renews at {formatUsd(stripePlan.amount)}
-            {stripePlan.priceSuffix} ({stripePlan.renewalLabel.toLowerCase()}). Cancel anytime in your
-            account.
-          </p>
+          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">{tr("Auto-renews at {0}{1} ({2}). Cancel anytime in your account.", [formatUsd(stripePlan.amount), tr(stripePlan.priceSuffix), tr(stripePlan.renewalLabel).toLowerCase()])}</p>
           {!isAuthenticated && (
             <p className="mt-2 text-center text-sm text-zinc-400">
-              Enter your email in Stripe Checkout — we&apos;ll create your account automatically.
+              {tr("Enter your email in Stripe Checkout — we'll create your account automatically.")}
             </p>
           )}
         </>

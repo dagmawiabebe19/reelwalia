@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { Footer } from "@/components/layout/Footer";
 import { TopNav } from "@/components/layout/TopNav";
 import { MpesaReturnStatus } from "@/components/payments/MpesaReturnStatus";
 
-export const metadata: Metadata = {
-  title: "Confirming M-Pesa payment — ReelWalia",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Metadata {
+  const tr = getT();
+  return {
+    title: `${tr("Confirming M-Pesa payment")} — ReelWalia`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function MpesaReturnPage({
   searchParams,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CharacterAvatar } from "@/components/chat/CharacterAvatar";
+import { useT } from "#i18n";
 
 export type CharacterCardData = {
   id: string;
@@ -26,14 +27,15 @@ export function MeetTheCharacters({
   episodeNumber: number;
   isAuthenticated: boolean;
 }) {
+  const tr = useT();
   if (!characters.length) return null;
 
   return (
     <section className="w-full space-y-4">
       <div>
-        <h2 className="rw-section-title text-base sm:text-sm">Meet the Characters</h2>
+        <h2 className="rw-section-title text-base sm:text-sm">{tr("Meet the Characters")}</h2>
         <p className="mt-1 text-sm text-zinc-400">
-          Chat with them about what you&apos;ve watched so far — no spoilers ahead.
+          {tr("Chat with them about what you've watched so far — no spoilers ahead.")}
         </p>
       </div>
 
@@ -82,17 +84,15 @@ export function MeetTheCharacters({
                   </p>
                   {character.short_bio && (
                     <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-300">
-                      {character.short_bio}
+                      {tr.maybe(character.short_bio)}
                     </p>
                   )}
-                  {character.personality_summary && (
+                  {tr.locale === "en" && character.personality_summary && (
                     <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-500">
-                      {character.personality_summary}
+                      {tr.maybe(character.personality_summary)}
                     </p>
                   )}
-                  <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-obsidian-red/25 transition group-hover:brightness-110">
-                    Chat with {character.name}
-                  </span>
+                  <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-obsidian-red/25 transition group-hover:brightness-110">{tr("Chat with {0}", [character.name])}</span>
                 </div>
               </Link>
             </li>

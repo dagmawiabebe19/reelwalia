@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CharacterAvatar } from "@/components/chat/CharacterAvatar";
+import { useT } from "#i18n";
 
 export type PickerCharacter = {
   id: string;
@@ -22,6 +23,7 @@ export function CharacterPicker({
 }: {
   characters: PickerCharacter[];
 }) {
+  const tr = useT();
   const bySeries = new Map<string, PickerCharacter[]>();
   for (const character of characters) {
     const key = character.seriesId;
@@ -44,7 +46,7 @@ export function CharacterPicker({
         <section key={group.seriesId} className="space-y-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian-red">
-              From the series
+              {tr("From the series")}
             </p>
             <h2 className="mt-1 font-display text-lg uppercase tracking-wide text-white">
               {group.seriesTitle}
@@ -87,11 +89,11 @@ export function CharacterPicker({
                     </p>
                     {character.short_bio && (
                       <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-300">
-                        {character.short_bio}
+                        {tr.maybe(character.short_bio)}
                       </p>
                     )}
                     <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-obsidian-red/25 transition group-hover:brightness-110">
-                      Chat
+                      {tr("Chat")}
                     </span>
                   </div>
                 </Link>

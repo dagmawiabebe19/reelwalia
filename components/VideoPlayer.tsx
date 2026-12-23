@@ -24,7 +24,7 @@ import {
 } from "@/components/watch/FeedSwipeHint";
 import { FeedEpisodeSheet } from "@/components/watch/FeedEpisodeSheet";
 import type { Series } from "@/lib/types/database";
-import { readForceCaptionsParam, resolveCaptionChoice } from "@/lib/captions/player-choice";
+import { captionPreferences, readForceCaptionsParam, resolveCaptionChoice } from "@/lib/captions/player-choice";
 import { captionBottomOffset } from "@/lib/captions/player-layout";
 import { signedUrlExpiresAt, signedUrlExpiresSoon } from "@/lib/video/signed-url";
 import { fetchFreshStreamUrl } from "@/lib/video/stream-client";
@@ -65,6 +65,7 @@ import {
   togglePlayerFullscreen,
   tryEnterNativeVideoFullscreen,
 } from "@/lib/landscape-rotate-fullscreen";
+import { useT } from "#i18n";
 
 const autoplayLog = (...args: unknown[]) => {
   if (process.env.NODE_ENV === "development") {
@@ -317,6 +318,8 @@ export function VideoPlayer({
   feedEpisodeIndex = 0,
   fillContainer = false,
 }: VideoPlayerProps) {
+  const tr = useT();
+  const siteLocale = tr.locale;
   const isLandscapeSeries = seriesOrientation === "landscape";
   const tracks = useMemo(
     () => buildCaptionTracks(captionTracks, subtitleUrl),
@@ -580,12 +583,12 @@ export function VideoPlayer({
     const initial = resolveCaptionChoice({
       available: tracks.map((track) => track.languageCode),
       saved: stored,
-      browserLanguages,
+      browserLanguages: captionPreferences(siteLocale, browserLanguages),
       burnedIn: burnedInCaptions,
       forceCaptions: readForceCaptionsParam(),
     });
     setSelectedCaptionLang(initial);
-  }, [episodeId, tracks, burnedInCaptions]);
+  }, [episodeId, tracks, burnedInCaptions, siteLocale]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -1895,10 +1898,10 @@ export function VideoPlayer({
       {loadError ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black p-6 text-center">
           <p className="text-base text-gray-300">
-            Connection issue. Tap to retry.
+            {tr("Connection issue. Tap to retry.")}
           </p>
           <button type="button" onClick={retryLoad} className="rw-btn-primary min-h-11 px-6 text-sm">
-            Try again
+            {tr("Try again")}
           </button>
         </div>
       ) : (
@@ -1917,7 +1920,7 @@ export function VideoPlayer({
                 onClick={() => void requestFeedNavigate(-1, "prev-button")}
                 disabled={feedEpisodeIndex <= 0}
                 className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-sm transition enabled:active:scale-95 disabled:opacity-30"
-                aria-label="Previous episode"
+                aria-label={tr("Previous episode")}
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
                   <path d="M12 8l6 6H6l6-6z" />
@@ -1928,7 +1931,7 @@ export function VideoPlayer({
                 onClick={() => void requestFeedNavigate(1, "next-button")}
                 disabled={feedEpisodeIndex >= Math.max(feedEpisodes.length - 1, 0)}
                 className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-sm transition enabled:active:scale-95 disabled:opacity-30"
-                aria-label="Next episode"
+                aria-label={tr("Next episode")}
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
                   <path d="M12 16l-6-6h12l-6 6z" />
@@ -1939,9 +1942,9 @@ export function VideoPlayer({
                   type="button"
                   onClick={() => setShowFeedEpisodeSheet(true)}
                   className="pointer-events-auto mt-1 flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-black/55 px-3 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm transition active:scale-95"
-                  aria-label="Episodes list"
+                  aria-label={tr("Episodes list")}
                 >
-                  Eps
+                  {tr("Eps")}
                 </button>
               )}
             </div>
@@ -1993,7 +1996,7 @@ export function VideoPlayer({
           {(isInitialLoad || isBuffering) && (
             <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-black/50">
               <ReelWaliaLogo variant="lockup" scale="loading" className="animate-pulse" />
-              <LoadingSpinner className="h-7 w-7" label="Loading video" />
+              <LoadingSpinner className="h-7 w-7" label={tr("Loading video")} />
             </div>
           )}
 
@@ -2003,7 +2006,7 @@ export function VideoPlayer({
               onClick={unmuteFromTap}
               className="pointer-events-auto absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-40 -translate-x-1/2 rounded-full border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white backdrop-blur-md"
             >
-              Tap for sound
+              {tr("Tap for sound")}
             </button>
           )}
 
@@ -2012,7 +2015,7 @@ export function VideoPlayer({
               type="button"
               onClick={togglePlay}
               className="absolute inset-0 z-20 flex items-center justify-center"
-              aria-label="Play episode"
+              aria-label={tr("Play episode")}
             >
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 ring-2 ring-white/30">
                 <svg viewBox="0 0 24 24" className="ml-1 h-8 w-8 fill-white">
@@ -2103,12 +2106,12 @@ export function VideoPlayer({
                 value={currentTime}
                 onChange={(e) => handleSeek(Number(e.target.value))}
                 className="rw-player-progress mb-3 w-full"
-                aria-label="Seek"
+                aria-label={tr("Seek")}
               />
 
               <div className="flex items-center justify-between gap-1 text-white">
                 <div className="flex items-center gap-0.5">
-                  <ControlButton label={playing ? "Pause" : "Play"} onClick={togglePlay}>
+                  <ControlButton label={playing ? tr("Pause") : tr("Play")} onClick={togglePlay}>
                     {playing ? (
                       <svg viewBox="0 0 24 24" className={iconClass}>
                         <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
@@ -2120,20 +2123,20 @@ export function VideoPlayer({
                     )}
                   </ControlButton>
 
-                  <ControlButton label="Skip back 10 seconds" onClick={() => skip(-10)}>
+                  <ControlButton label={tr("Skip back 10 seconds")} onClick={() => skip(-10)}>
                     <svg viewBox="0 0 24 24" className={iconClass}>
                       <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
                     </svg>
                   </ControlButton>
 
-                  <ControlButton label="Skip forward 10 seconds" onClick={() => skip(10)}>
+                  <ControlButton label={tr("Skip forward 10 seconds")} onClick={() => skip(10)}>
                     <svg viewBox="0 0 24 24" className={iconClass}>
                       <path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z" />
                     </svg>
                   </ControlButton>
 
                   <ControlButton
-                    label={muted ? "Unmute" : "Mute"}
+                    label={muted ? tr("Unmute") : tr("Mute")}
                     onClick={toggleMute}
                   >
                     {muted ? (
@@ -2178,23 +2181,23 @@ export function VideoPlayer({
                         }
                       }}
                       className="rw-player-progress w-20"
-                      aria-label="Volume"
+                      aria-label={tr("Volume")}
                     />
                   </div>
 
                   {isLandscapeMobile && !isLandscapeSeries && (
                     <ControlButton
-                      label={fitToScreen ? "Fit video" : "Fill screen"}
+                      label={fitToScreen ? tr("Fit video") : tr("Fill screen")}
                       onClick={() => setFitToScreen((v) => !v)}
                       active={fitToScreen}
                     >
-                      <span className="text-xs font-bold">{fitToScreen ? "FIT" : "FILL"}</span>
+                      <span className="text-xs font-bold">{fitToScreen ? tr("FIT") : tr("FILL")}</span>
                     </ControlButton>
                   )}
 
                   <div className="relative">
                     <ControlButton
-                      label="Playback speed"
+                      label={tr("Playback speed")}
                       onClick={() => setShowSpeedMenu((v) => !v)}
                       active={playbackRate !== 1}
                     >
@@ -2224,7 +2227,7 @@ export function VideoPlayer({
                   {tracks.length > 0 && (
                     <div className="relative">
                       <ControlButton
-                        label="Subtitles"
+                        label={tr("Subtitles")}
                         onClick={() => {
                           setShowCaptionMenu((v) => !v);
                           setShowSpeedMenu(false);
@@ -2242,7 +2245,7 @@ export function VideoPlayer({
                               !selectedCaptionLang ? "text-obsidian-red" : "text-white"
                             }`}
                           >
-                            Off
+                            {tr("Off")}
                           </button>
                           {tracks.map((track) => (
                             <button
@@ -2264,7 +2267,7 @@ export function VideoPlayer({
                   )}
 
                   <ControlButton
-                    label="Fullscreen"
+                    label={tr("Fullscreen")}
                     onClick={(event) => {
                       event.stopPropagation();
                       toggleFullscreen();

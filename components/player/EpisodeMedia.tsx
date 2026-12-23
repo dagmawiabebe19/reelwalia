@@ -6,6 +6,7 @@ import { usePlayer } from "@/components/player/PlayerContext";
 import { EpisodeUnavailable } from "@/components/watch/EpisodeUnavailable";
 import type { FitMode, Rect } from "@/lib/player/orientation";
 import type { PlayerEpisode } from "@/lib/player/types";
+import { useT } from "#i18n";
 
 export interface EpisodeMediaProps {
   episode: PlayerEpisode | null;
@@ -26,6 +27,7 @@ const BACKDROP_INTERVAL_MS = 250;
  * changing `episode` swaps its source (and destroys the previous hls.js).
  */
 export function EpisodeMedia({ episode, role, fit, picture, className, style, backdrop = true, children }: EpisodeMediaProps) {
+  const tr = useT();
   const player = usePlayer();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -261,12 +263,12 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
       )}
       {active && (buffering || !ready) && !failed && !episode?.unavailable && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/25 border-t-white/90" aria-label="Loading video" />
+          <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/25 border-t-white/90" aria-label={tr("Loading video")} />
         </div>
       )}
       {active && failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-center text-sm text-white">
-          <p>This episode could not be loaded.</p>
+          <p>{tr("This episode could not be loaded.")}</p>
           <button
             type="button"
             className="rounded-full bg-white/15 px-4 py-2 text-xs font-semibold"
@@ -277,7 +279,7 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
               if (episodeId && videoUrl) void managerRef.current?.load(episodeId, videoUrl, role, resumeAt);
             }}
           >
-            Try again
+            {tr("Try again")}
           </button>
         </div>
       )}

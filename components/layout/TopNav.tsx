@@ -4,8 +4,10 @@ import { SiteNavMenu } from "@/components/layout/SiteNavMenu";
 import { SocialProofBanner } from "@/components/layout/SocialProofBanner";
 import { isAdminUserId } from "@/lib/admin-id";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export async function TopNav() {
+  const tr = getT();
   const supabase = createClient();
   const {
     data: { user },
@@ -26,7 +28,7 @@ export async function TopNav() {
       profile?.display_name ??
       user.user_metadata?.full_name ??
       user.email?.split("@")[0] ??
-      "Account";
+      tr("Account");
   }
 
   return (
@@ -39,7 +41,7 @@ export async function TopNav() {
         <Link
           href="/"
           className="transition duration-200 hover:opacity-90 active:opacity-80"
-          aria-label="Reel Walia home"
+          aria-label={tr("Reel Walia home")}
         >
           <ReelWaliaLogo variant="lockup" scale="nav" />
         </Link>

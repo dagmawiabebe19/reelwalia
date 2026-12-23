@@ -5,6 +5,7 @@ import { WatchEpisodeLink } from "@/components/watch/WatchEpisodeLink";
 import { ViewCount } from "@/components/ui/ViewCount";
 import { trackEpisodeAdvanced } from "@/lib/analytics/funnel";
 import { getEpisodeDisplayViewCount } from "@/lib/episode-view-count";
+import { useT } from "#i18n";
 
 export interface EpisodePickerItem {
   id: string;
@@ -27,6 +28,7 @@ export function EpisodePicker({
   currentEpisodeId,
   seriesSlug,
 }: EpisodePickerProps) {
+  const tr = useT();
   const currentEpisode = episodes.find((ep) => ep.id === currentEpisodeId);
   const currentEpisodeNumber = currentEpisode?.episode_number ?? 0;
 
@@ -63,7 +65,7 @@ export function EpisodePicker({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={ep.thumbnail_url}
-                alt={`Episode ${ep.episode_number}`}
+                alt={tr("Episode {0}", [ep.episode_number])}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -98,9 +100,9 @@ export function EpisodePicker({
           href={`/series/${seriesSlug}`}
           className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-obsidian-red"
         >
-          &larr; Series page
+          {tr("← Series page")}
         </Link>
-        <h3 className="rw-section-title mt-3 text-base sm:mt-4 sm:text-sm">Episodes</h3>
+        <h3 className="rw-section-title mt-3 text-base sm:mt-4 sm:text-sm">{tr("Episodes")}</h3>
         <div className="mt-3">{grid}</div>
       </aside>
 
@@ -111,9 +113,9 @@ export function EpisodePicker({
             href={`/series/${seriesSlug}`}
             className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-obsidian-red"
           >
-            &larr; Series page
+            {tr("← Series page")}
           </Link>
-          <h3 className="rw-section-title text-sm">Episodes</h3>
+          <h3 className="rw-section-title text-sm">{tr("Episodes")}</h3>
           {grid}
         </div>
       </aside>

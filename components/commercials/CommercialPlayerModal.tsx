@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightIcon, CloseIcon } from "@/components/commercials/CommercialIcons";
 import { ASPECT_CSS, commercialClientLabel, type Commercial } from "@/lib/commercials/constants";
+import { useT } from "#i18n";
 
 const VIDEO_SIZE: Record<Commercial["aspect_ratio"], string> = {
   "9:16": "h-[min(60dvh,calc(92vw*16/9))] lg:h-[86dvh]",
@@ -20,6 +21,7 @@ export function CommercialPlayerModal({
   onClose: () => void;
   onWantOne: (c: Commercial) => void;
 }) {
+  const tr = useT();
   const closeRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const wide = commercial.aspect_ratio === "16:9";
@@ -66,7 +68,7 @@ export function CommercialPlayerModal({
         type="button"
         onClick={onClose}
         className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition hover:bg-white/20"
-        aria-label="Close"
+        aria-label={tr("Close")}
       >
         <CloseIcon className="h-5 w-5" />
       </button>
@@ -96,16 +98,16 @@ export function CommercialPlayerModal({
         <div className={`w-full max-w-md text-center ${wide ? "" : "lg:text-left"}`}>
           {commercial.category && (
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-commercial-red">
-              {commercial.category}
+              {tr.maybe(commercial.category)}
             </p>
           )}
           <h2 className="mt-2 font-display text-2xl uppercase leading-tight tracking-wide text-white sm:text-3xl">
             {commercial.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">{commercialClientLabel(commercial)}</p>
+          <p className="mt-1 text-sm text-zinc-400">{tr.maybe(commercialClientLabel(commercial))}</p>
           {commercial.description && (
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-zinc-300">
-              {commercial.description}
+              {tr.maybe(commercial.description)}
             </p>
           )}
           <button
@@ -113,7 +115,7 @@ export function CommercialPlayerModal({
             onClick={() => onWantOne(commercial)}
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white shadow-[0_10px_36px_rgba(229,57,53,0.35)] transition hover:from-commercial-deep hover:to-commercial-deep"
           >
-            Want one like this?
+            {tr("Want one like this?")}
             <ArrowRightIcon className="h-4 w-4" />
           </button>
         </div>
