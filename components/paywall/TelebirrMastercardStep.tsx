@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { SEASON_PASS_PRICE_LABEL } from "@/lib/paywall/season-pass";
 import { formatUsd, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 
 export type TelebirrStepLanguage = "am" | "en";
@@ -67,18 +66,8 @@ export const TELEBIRR_STEP_COPY: Record<TelebirrStepLanguage, StepCopy> = {
   },
 };
 
-/**
- * Season pass wording. English only until a native speaker writes the Amharic:
- * the existing Amharic says the payment renews, which is false for a pass.
- */
-const PASS_COPY = {
-  balanceStep: "Make sure your balance covers $2.99.",
-  note: "Charged once in US dollars to your telebirr card. It does not renew.",
-};
-
 export function TelebirrMastercardStep({
   plan,
-  pass = false,
   loading,
   error,
   showRetry,
@@ -87,8 +76,6 @@ export function TelebirrMastercardStep({
   initialLanguage = "am",
 }: {
   plan: StripePlanKey;
-  /** One-time season pass instead of `plan`. */
-  pass?: boolean;
   loading: boolean;
   /** Checkout error from the server, shown as-is. */
   error: string | null;
@@ -98,15 +85,8 @@ export function TelebirrMastercardStep({
   onBack: () => void;
   initialLanguage?: TelebirrStepLanguage;
 }) {
-  const [lang, setLang] = useState<TelebirrStepLanguage>(pass ? "en" : initialLanguage);
-  const base = TELEBIRR_STEP_COPY[lang];
-  const copy = pass
-    ? {
-        ...base,
-        steps: base.steps.map((text, i) => (i === 2 ? PASS_COPY.balanceStep : text)),
-        note: PASS_COPY.note,
-      }
-    : base;
+  const [lang, setLang] = useState<TelebirrStepLanguage>(initialLanguage);
+  const copy = TELEBIRR_STEP_COPY[lang];
   const display = getPlanDisplay(plan);
   const planCopy = copy.plans[plan];
   const message = error ?? (showRetry ? copy.retry : null);
@@ -122,25 +102,22 @@ export function TelebirrMastercardStep({
             {copy.title}
           </span>
         </h2>
-        {!pass && (
-          <button
-            type="button"
-            onClick={() => setLang(lang === "am" ? "en" : "am")}
-            lang={lang === "am" ? "en" : "am"}
-            data-telebirr-lang-toggle
-            className="mt-1 shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white"
-          >
-            {copy.switchTo}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setLang(lang === "am" ? "en" : "am")}
+          lang={lang === "am" ? "en" : "am"}
+          data-telebirr-lang-toggle
+          className="mt-1 shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white"
+        >
+          {copy.switchTo}
+        </button>
       </div>
 
       <p className="mt-3 text-sm font-semibold text-white" data-telebirr-price>
-        {pass
-          ? `Season 1 · ${SEASON_PASS_PRICE_LABEL}`
-          : `${planCopy.label} · ${formatUsd(display.amount)}${planCopy.suffix}`}
+        {planCopy.label} · {formatUsd(display.amount)}
+        {planCopy.suffix}
       </p>
-      <p className="mt-1 text-xs text-zinc-400">{pass ? "One payment. No renewal." : planCopy.renewal}</p>
+      <p className="mt-1 text-xs text-zinc-400">{planCopy.renewal}</p>
 
       <ol className="mt-5 space-y-3">
         {copy.steps.map((text, i) => (

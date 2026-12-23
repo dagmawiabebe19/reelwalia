@@ -54,8 +54,6 @@ import {
   TelebirrMastercardStep,
   type TelebirrStepLanguage,
 } from "@/components/paywall/TelebirrMastercardStep";
-import { SeasonPassOptions } from "@/components/paywall/SeasonPassOptions";
-import { SEASON_PASS_CENTS, SEASON_PASS_PLAN, type PaywallVersion } from "@/lib/paywall/season-pass";
 import { PosterImage } from "@/components/ui/PosterImage";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
@@ -114,8 +112,7 @@ function BenefitIcon({ id }: { id: string }) {
 }
 
 async function startStripeCheckout(input: {
-  plan: PlanKey | typeof SEASON_PASS_PLAN;
-  paywallVersion?: PaywallVersion;
+  plan: PlanKey;
   episodeId?: string;
   paymentHint?: string | null;
 }): Promise<{ ok: true; url: string } | { ok: false; message: string; providerUnavailable?: boolean }> {
@@ -124,7 +121,6 @@ async function startStripeCheckout(input: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       plan: input.plan,
-      ...(input.paywallVersion ? { paywallVersion: input.paywallVersion } : {}),
       episodeId: input.episodeId,
       ...(input.paymentHint ? { paymentHint: input.paymentHint } : {}),
     }),
@@ -173,17 +169,13 @@ export function PaywallModal({
     defaultPaymentProvider,
     paymentAvailability,
     viewerCountry,
-    experiment,
   } = usePaywallOpen();
-  const passOffer = experiment?.pass ?? null;
-  const [passSelected, setPassSelected] = useState(true);
-  const buyingPass = Boolean(passOffer) && passSelected;
 
   const [rejected, setRejected] = useState<Partial<Record<PaymentProvider, true>>>({});
   // dLocal availability stays in paymentAvailability.mpesa but GlobalPay does not use it.
   const availability: PaymentAvailability = {
     stripe: paymentAvailability.stripe && !rejected.stripe,
-    chapa: paymentAvailability.chapa && !rejected.chapa && !passOffer,
+    chapa: paymentAvailability.chapa && !rejected.chapa,
     mpesa: paymentAvailability.mpesa && !rejected.mpesa,
   };
   const [provider, setProvider] = useState<PaywallOption | null>(() =>
@@ -254,12 +246,8 @@ export function PaywallModal({
       series_slug: seriesSlug,
       trigger,
     });
-    reportAnalyticsEvent({
-      eventType: "paywall_hit",
-      episodeId,
-      paywallVersion: experiment?.version,
-    });
-  }, [open, trigger, episodeId, seriesSlug, experiment]);
+    reportAnalyticsEvent({ eventType: "paywall_hit", episodeId });
+  }, [open, trigger, episodeId, seriesSlug]);
 
   useEffect(() => {
     if (!open || mpesaOptionViewedRef.current) return;
@@ -317,11 +305,9 @@ export function PaywallModal({
     plan: selected,
   });
   const testimonials = publishedPaywallTestimonials();
-  const { headline, subhead } =
-    passOffer ??
-    paywallCopyForVariant(copyVariant, {
-      moreEpisodesComingSoon,
-    });
+  const { headline, subhead } = paywallCopyForVariant(copyVariant, {
+    moreEpisodesComingSoon,
+  });
   const showSocial =
     PAYWALL_SOCIAL_PROOF.enabled &&
     (PAYWALL_SOCIAL_PROOF.rating != null || testimonials.length > 0);
@@ -357,15 +343,14 @@ export function PaywallModal({
   const runStripe = async (paymentHint: StripePaymentHint | null) => {
     const plan = getPlanDisplay(selected);
     trackSubscriptionCheckoutStarted({
-      plan: buyingPass ? SEASON_PASS_PLAN : selected,
-      price_amount: buyingPass ? SEASON_PASS_CENTS / 100 : plan.amount,
+      plan: selected,
+      price_amount: plan.amount,
       currency: "usd",
       episode_id: episodeId,
       ...(paymentHint ? { payment_hint: paymentHint } : {}),
     });
     const result = await startStripeCheckout({
-      plan: buyingPass ? SEASON_PASS_PLAN : selected,
-      paywallVersion: experiment?.version,
+      plan: selected,
       episodeId,
       paymentHint,
     });
@@ -511,7 +496,6 @@ export function PaywallModal({
         {step === "mpesa_guide" ? (
           <MpesaGlobalPayStep
             plan={selected}
-            pass={buyingPass}
             loading={loading}
             error={guideError}
             onContinue={() => void handleMpesaContinue()}
@@ -519,9 +503,7 @@ export function PaywallModal({
           />
         ) : step === "telebirr_guide" ? (
           <TelebirrMastercardStep
-            key={buyingPass ? "pass" : "plan"}
             plan={selected}
-            pass={buyingPass}
             loading={loading}
             error={guideError}
             showRetry={telebirrRetry}
@@ -539,17 +521,7 @@ export function PaywallModal({
               </span>
             </h2>
             <p className="mt-2.5 text-sm font-medium text-zinc-300">{subhead}</p>
-            {passOffer ? (
-              <SeasonPassOptions
-                passSelected={passSelected}
-                onSelect={(pass) => {
-                  setPassSelected(pass);
-                  if (!pass) setSelected(DEFAULT_PAYWALL_PLAN);
-                }}
-              />
-            ) : (
-              <PaywallPromoBanner promo={promo} />
-            )}
+            <PaywallPromoBanner promo={promo} />
 
             <PaywallProviderPicker
               heading={PAYWALL_PROVIDER_HEADING}
@@ -557,34 +529,29 @@ export function PaywallModal({
               selected={providerState.selected}
               onSelect={selectProvider}
               country={viewerCountry}
-              oneTime={buyingPass}
             />
 
-            {!passOffer && (
-              <PaywallPlanList
-                provider={checkoutProviderFor(providerState.selected) ?? "stripe"}
-                selected={selected}
-                onSelect={setSelected}
-              />
-            )}
+            <PaywallPlanList
+              provider={checkoutProviderFor(providerState.selected) ?? "stripe"}
+              selected={selected}
+              onSelect={setSelected}
+            />
 
-            {!passOffer && (
-              <div className="mt-6 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-                  What&apos;s included
-                </p>
-                <ul className="space-y-2.5">
-                  {PAYWALL_INCLUDED.map((row) => (
-                    <li key={row.id} className="flex items-center gap-3 text-sm text-zinc-200">
-                      <BenefitIcon id={row.id} />
-                      <span>{row.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <div className="mt-6 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
+                What&apos;s included
+              </p>
+              <ul className="space-y-2.5">
+                {PAYWALL_INCLUDED.map((row) => (
+                  <li key={row.id} className="flex items-center gap-3 text-sm text-zinc-200">
+                    <BenefitIcon id={row.id} />
+                    <span>{row.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-            {!passOffer && catalogPosters.length >= 2 && (
+            {catalogPosters.length >= 2 && (
               <div className="mt-6 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
                   {PAYWALL_CATALOG_HEADING}
@@ -635,7 +602,6 @@ export function PaywallModal({
             <PaywallCheckoutCta
               state={providerState}
               plan={selected}
-              pass={buyingPass}
               loading={loading}
               error={error}
               isAuthenticated={isAuthenticated}

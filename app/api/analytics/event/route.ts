@@ -3,7 +3,6 @@ import { isAdminUserId } from "@/lib/admin-id";
 import { logFunnelEvent } from "@/lib/analytics/funnel-event";
 import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
 import { INTERNAL_BROWSER_COOKIE } from "@/lib/analytics/test-traffic";
-import { isPaywallVersion } from "@/lib/paywall/season-pass";
 import { createClient } from "@/lib/supabase/server";
 import {
   logEpisodeEvent,
@@ -25,7 +24,6 @@ export async function POST(request: Request) {
       episodeId?: string;
       seriesId?: string;
       playerVersion?: string;
-      paywallVersion?: string;
     };
 
     const eventType = body.eventType as ClientEventType | undefined;
@@ -78,7 +76,6 @@ export async function POST(request: Request) {
         episodeId,
         country: geo.country,
         trafficSource: traffic.source,
-        paywallVersion: isPaywallVersion(body.paywallVersion) ? body.paywallVersion : null,
         playerVersion:
           body.playerVersion === "new" || body.playerVersion === "old" ? body.playerVersion : null,
       });

@@ -11,7 +11,6 @@ import {
 } from "react";
 import type { PaywallCatalogPoster } from "@/lib/paywall-catalog";
 import type { PaymentAvailability, PaymentProvider } from "@/lib/payments/pricing";
-import type { PaywallExperiment } from "@/lib/paywall/season-pass";
 import type { MpesaPlanDisplay } from "@/lib/payments/mpesa/plans";
 
 interface PaywallOpenContextValue {
@@ -22,7 +21,6 @@ interface PaywallOpenContextValue {
   paymentAvailability: PaymentAvailability;
   viewerCountry: string | null;
   mpesaPlans: MpesaPlanDisplay[];
-  experiment: PaywallExperiment | null;
 }
 
 /** Outside a provider nothing server-side vouched for prepaid — offer card only. */
@@ -37,7 +35,6 @@ export function PaywallOpenProvider({
   paymentAvailability = FALLBACK_AVAILABILITY,
   viewerCountry = null,
   mpesaPlans = [],
-  experiment = null,
 }: {
   children: ReactNode;
   catalogPosters?: PaywallCatalogPoster[];
@@ -45,7 +42,6 @@ export function PaywallOpenProvider({
   paymentAvailability?: PaymentAvailability;
   viewerCountry?: string | null;
   mpesaPlans?: MpesaPlanDisplay[];
-  experiment?: PaywallExperiment | null;
 }) {
   const openCountRef = useRef(0);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
@@ -69,7 +65,6 @@ export function PaywallOpenProvider({
         paymentAvailability,
         viewerCountry,
         mpesaPlans,
-        experiment,
       }}
     >
       {children}
@@ -88,7 +83,6 @@ export function usePaywallOpen() {
       paymentAvailability: FALLBACK_AVAILABILITY,
       viewerCountry: null as string | null,
       mpesaPlans: [] as MpesaPlanDisplay[],
-      experiment: null as PaywallExperiment | null,
     };
   }
   return ctx;

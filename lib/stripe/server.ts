@@ -3,8 +3,6 @@ import { resolveSeriesIdFromEpisode } from "@/lib/analytics/log-event";
 import type { TrafficSource } from "@/lib/traffic-source";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { type StripePlanKey } from "@/lib/stripe/plans";
-import { SEASON_PASS_PLAN } from "@/lib/paywall/season-pass";
-import { isSeasonPassSession, verifySeasonPassPrice } from "@/lib/payments/season-pass";
 import { getPlanPriceIds, resolveVerifiedCheckoutPrice } from "@/lib/stripe/prices";
 import {
   getSubscriptionPeriod,
@@ -186,52 +184,8 @@ export async function createGuestCheckoutSession(params: {
   });
 }
 
-/** One-time Season 1 Pass. Signed-in buyers return straight to the episode. */
-export async function createSeasonPassCheckoutSession(params: {
-  priceId: string;
-  seriesId: string;
-  episodeId: string;
-  baseUrl: string;
-  user?: { id: string; email: string } | null;
-  trafficSource?: TrafficSource | null;
-  paymentHint?: string | null;
-  trackingMeta?: Record<string, string>;
-}): Promise<Stripe.Checkout.Session> {
-  const stripe = getStripe();
-  await verifySeasonPassPrice(stripe, params.priceId);
-  const paymentHint = parseStripePaymentHint(params.paymentHint);
-  const watchUrl = `${params.baseUrl}/watch/${params.episodeId}`;
-  const metadata: Record<string, string> = {
-    app: "reelwalia",
-    plan: SEASON_PASS_PLAN,
-    series_id: params.seriesId,
-    episode_id: params.episodeId,
-    ...(params.user ? { user_id: params.user.id } : {}),
-    ...(params.trafficSource && params.trafficSource !== "unknown"
-      ? { traffic_source: params.trafficSource }
-      : {}),
-    ...(paymentHint ? { payment_hint: paymentHint } : {}),
-    ...params.trackingMeta,
-  };
-  return stripe.checkout.sessions.create({
-    mode: "payment",
-    ...(params.user
-      ? { customer: await getOrCreateCustomer(params.user.id, params.user.email) }
-      : {}),
-    line_items: [{ price: params.priceId, quantity: 1 }],
-    payment_intent_data: { metadata },
-    metadata,
-    success_url: params.user
-      ? `${watchUrl}?session_id={CHECKOUT_SESSION_ID}`
-      : `${params.baseUrl}/auth/checkout-success?session_id={CHECKOUT_SESSION_ID}&episodeId=${params.episodeId}`,
-    cancel_url: `${watchUrl}${checkoutRetryQuery(paymentHint)}`,
-  });
-}
-
 export interface VerifiedCheckoutSession {
   active: boolean;
-  /** Set for a season pass: the session unlocks this series only. Null = every series. */
-  seriesId: string | null;
   email: string | null;
   episodeId: string | null;
   customerId: string | null;
@@ -246,24 +200,11 @@ export async function verifyCheckoutSession(
     const stripe = getStripe();
 
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ["subscription", "payment_intent.latest_charge"],
+      expand: ["subscription"],
     });
 
     if (session.status !== "complete") {
       return null;
-    }
-
-    if (session.mode === "payment") {
-      const intent = session.payment_intent;
-      const charge = intent && typeof intent === "object" ? intent.latest_charge : null;
-      const refunded = charge && typeof charge === "object" ? charge.refunded : false;
-      return {
-        active: isSeasonPassSession(session) && session.payment_status === "paid" && !refunded,
-        seriesId: session.metadata?.series_id ?? "",
-        email: session.customer_details?.email ?? null,
-        episodeId: session.metadata?.episode_id ?? null,
-        customerId: null,
-      };
     }
 
     const subscription =
@@ -286,7 +227,6 @@ export async function verifyCheckoutSession(
 
     return {
       active,
-      seriesId: null,
       email: session.customer_details?.email ?? null,
       episodeId: session.metadata?.episode_id ?? null,
       customerId,
@@ -295,14 +235,6 @@ export async function verifyCheckoutSession(
     console.error("verifyCheckoutSession failed:", err);
     return null;
   }
-}
-
-/** Whether a just-paid checkout link opens this series. */
-export function sessionUnlocksSeries(
-  verified: VerifiedCheckoutSession | null,
-  seriesId: string
-): boolean {
-  return verified?.active === true && (verified.seriesId === null || verified.seriesId === seriesId);
 }
 
 export async function createPortalSession(params: {

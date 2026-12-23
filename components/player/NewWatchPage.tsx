@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { TopNav } from "@/components/layout/TopNav";
 import { NewWatchExperience } from "@/components/player/NewWatchExperience";
 import { PaywallOpenProvider } from "@/components/watch/PaywallOpenContext";
-import { resolvePaywallExperiment } from "@/lib/payments/season-pass";
 import { resolvePaywallPayments } from "@/lib/payments/availability";
 import { listPaywallCatalogPosters } from "@/lib/paywall-catalog-server";
 import { getNewWatchData } from "@/lib/player/watch-data";
@@ -31,14 +30,6 @@ export async function NewWatchPage({
   if (!data) notFound();
 
   const { defaultPaymentProvider, paymentAvailability, viewerCountry, mpesaPlans } = resolvePaywallPayments();
-  const experiment = await resolvePaywallExperiment({
-    slug: data.series.slug,
-    hasAccess: data.isSubscribed,
-    episodes: data.episodes.map((ep) => ({
-      episode_number: ep.number,
-      duration_seconds: ep.durationSeconds,
-    })),
-  });
   const opening = data.episodes.find((ep) => ep.id === data.initialEpisodeId);
   const origins = Array.from(
     new Set(
@@ -55,7 +46,6 @@ export async function NewWatchPage({
       paymentAvailability={paymentAvailability}
       viewerCountry={viewerCountry}
       mpesaPlans={mpesaPlans}
-      experiment={experiment}
     >
       {origins.map((origin) => (
         <link key={origin} rel="preconnect" href={origin} crossOrigin="anonymous" />

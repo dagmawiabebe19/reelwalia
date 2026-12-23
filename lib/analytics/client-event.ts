@@ -6,7 +6,6 @@ export function reportAnalyticsEvent(params: {
   episodeId?: string;
   seriesId?: string;
   playerVersion?: "old" | "new";
-  paywallVersion?: "standard" | "season_pass";
 }): void {
   try {
     void fetch("/api/analytics/event", {

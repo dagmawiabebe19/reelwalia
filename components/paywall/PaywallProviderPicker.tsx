@@ -7,12 +7,11 @@ const PROVIDER_COPY: Record<PaywallOption, { title: string; caption: string }> =
   telebirr: { title: "Pay with telebirr", caption: "Virtual Mastercard · auto-renew" },
 };
 
-function copyFor(id: PaywallOption, country: string | null | undefined, oneTime: boolean) {
+function copyFor(id: PaywallOption, country: string | null | undefined) {
   if (id === "telebirr" && country !== "ET") {
     return { title: "Pay with telebirr", caption: "telebirr (Ethiopia)" };
   }
-  const copy = PROVIDER_COPY[id];
-  return oneTime ? { ...copy, caption: copy.caption.replace(/ · auto-renew$/, "") } : copy;
+  return PROVIDER_COPY[id];
 }
 
 export function PaywallProviderPicker({
@@ -21,15 +20,12 @@ export function PaywallProviderPicker({
   selected,
   onSelect,
   country,
-  oneTime = false,
 }: {
   heading: string;
   tabs: ProviderTabState[];
   selected: PaywallOption | null;
   onSelect: (provider: PaywallOption) => void;
   country?: string | null;
-  /** The chosen plan is a single payment, so nothing renews. */
-  oneTime?: boolean;
 }) {
   const cols =
     tabs.length === 3 ? "grid-cols-1 sm:grid-cols-3" : tabs.length >= 2 ? "grid-cols-2" : "grid-cols-1";
@@ -39,7 +35,7 @@ export function PaywallProviderPicker({
       <div className={`mt-2 grid gap-2 ${cols}`} role="radiogroup" aria-label="Payment method">
         {tabs.map((tab) => {
           const active = !tab.disabled && selected === tab.id;
-          const copy = copyFor(tab.id, country, oneTime);
+          const copy = copyFor(tab.id, country);
           return (
             <button
               key={tab.id}

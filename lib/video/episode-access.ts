@@ -2,8 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isEpisodeFree, resolveViewerFreeEpisodeCount } from "@/lib/access";
 import { hasActiveAccess } from "@/lib/payments/access";
-import { hasSeriesPass } from "@/lib/payments/season-pass";
-import { sessionUnlocksSeries, verifyCheckoutSession } from "@/lib/stripe/server";
+import { verifyCheckoutSession } from "@/lib/stripe/server";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,16 +46,14 @@ export async function resolveEpisodePlaybackAccess(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    allowed =
-      (await hasActiveAccess(user?.id ?? null)) ||
-      (await hasSeriesPass(user?.id, episode.series_id));
+    allowed = await hasActiveAccess(user?.id ?? null);
   }
 
   if (!allowed) {
     const sessionId = new URL(request.url).searchParams.get("session_id");
     if (sessionId) {
       const verified = await verifyCheckoutSession(sessionId);
-      allowed = sessionUnlocksSeries(verified, episode.series_id);
+      allowed = verified?.active === true;
     }
   }
 

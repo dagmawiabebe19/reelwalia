@@ -43,10 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: currentUser } }) } }),
 }));
 vi.mock("@/lib/payments/access", () => ({ hasActiveAccess: (id: string | null) => hasActiveAccess(id) }));
-vi.mock("@/lib/stripe/server", async (original) => ({
-  ...(await original<typeof import("@/lib/stripe/server")>()),
-  verifyCheckoutSession: (id: string) => verifyCheckoutSession(id),
-}));
+vi.mock("@/lib/stripe/server", () => ({ verifyCheckoutSession: (id: string) => verifyCheckoutSession(id) }));
 
 
 async function call(id: string, query = "") {
@@ -91,7 +88,7 @@ describe("GET /api/episodes/[id]/stream", () => {
   });
 
   it("locked episode with a completed Stripe guest checkout → signed URL", async () => {
-    verifyCheckoutSession.mockResolvedValue({ active: true, seriesId: null });
+    verifyCheckoutSession.mockResolvedValue({ active: true });
     const { status } = await call(EP_LOCKED, "?session_id=cs_test_123");
     expect(status).toBe(200);
   });

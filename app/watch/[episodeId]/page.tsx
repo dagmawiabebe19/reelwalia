@@ -33,8 +33,7 @@ import { resolveInitialProgress } from "@/lib/watch-progress";
 import { shouldAutoStartWatch } from "@/lib/watch-playback";
 import { resolvePaywallAb } from "@/lib/paywall-ab-server";
 import { listPaywallCatalogPosters } from "@/lib/paywall-catalog-server";
-import { hasSeriesPass } from "@/lib/payments/season-pass";
-import { sessionUnlocksSeries, verifyCheckoutSession } from "@/lib/stripe/server";
+import { verifyCheckoutSession } from "@/lib/stripe/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadSignedStreamUrls, signThumbnailUrl } from "@/lib/video/stream-urls";
 
@@ -107,10 +106,7 @@ async function getWatchData(
       .select("id, episode_number, title, description, thumbnail_url, display_view_count, view_count")
       .eq("series_id", episode.series_id)
       .order("episode_number", { ascending: true }),
-    Promise.all([
-      getViewerAccess(user?.id ?? null),
-      hasSeriesPass(user?.id, episode.series_id),
-    ]).then(([viewer, pass]) => ({ active: viewer.active || pass })),
+    getViewerAccess(user?.id ?? null),
     user
       ? supabase
           .from("watch_history")
@@ -146,7 +142,7 @@ async function getWatchData(
   let guestSessionUnlock = false;
   if (!isFreeEpisode && searchParams.session_id) {
     const verified = await verifyCheckoutSession(searchParams.session_id);
-    guestSessionUnlock = sessionUnlocksSeries(verified, episode.series_id);
+    guestSessionUnlock = verified?.active === true;
   }
 
   const unlocked =

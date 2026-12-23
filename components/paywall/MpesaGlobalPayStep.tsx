@@ -1,7 +1,6 @@
 "use client";
 
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { SEASON_PASS_PRICE_LABEL } from "@/lib/paywall/season-pass";
 import { formatUsd, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 
 const STEPS = [
@@ -13,15 +12,12 @@ const STEPS = [
 
 export function MpesaGlobalPayStep({
   plan,
-  pass = false,
   loading,
   error,
   onContinue,
   onBack,
 }: {
   plan: StripePlanKey;
-  /** One-time season pass instead of `plan`. */
-  pass?: boolean;
   loading: boolean;
   error: string | null;
   onContinue: () => void;
@@ -41,11 +37,10 @@ export function MpesaGlobalPayStep({
       </h2>
 
       <p className="mt-3 text-sm font-semibold text-white">
-        {pass
-          ? `Season 1 · ${SEASON_PASS_PRICE_LABEL}`
-          : `${display.label} · ${formatUsd(display.amount)}${display.priceSuffix}`}
+        {display.label} · {formatUsd(display.amount)}
+        {display.priceSuffix}
       </p>
-      <p className="mt-1 text-xs text-zinc-400">{pass ? "One payment. No renewal." : display.renewalLabel}</p>
+      <p className="mt-1 text-xs text-zinc-400">{display.renewalLabel}</p>
 
       <ol className="mt-5 space-y-3">
         {STEPS.map((text, i) => (
@@ -62,7 +57,7 @@ export function MpesaGlobalPayStep({
         The CVV expires after 30 minutes, so get it right before you pay.
       </p>
       <p className="mt-2 text-[12px] leading-snug text-zinc-400">
-        {pass ? "" : "Renews automatically until you cancel. "}Safaricom adds a 3.5% currency markup.
+        Renews automatically until you cancel. Safaricom adds a 3.5% currency markup.
       </p>
 
       {error && (

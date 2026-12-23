@@ -49,7 +49,7 @@ export function trackPaywallViewed(props: {
 }
 
 export function trackSubscriptionCheckoutStarted(props: {
-  plan: StripePlanKey | "season_pass";
+  plan: StripePlanKey;
   price_amount: number;
   currency: string;
   episode_id: string | undefined;
