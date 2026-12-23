@@ -8,6 +8,7 @@ import {
 import { trackSubscriptionCompleted } from "@/lib/analytics/funnel-server";
 import { logCheckoutWebhookEvent } from "@/lib/analytics/funnel-event";
 import { recordChargeRefund, recordInvoicePayment } from "@/lib/analytics/stripe-ledger";
+import { fulfillSeasonPass, revokeRefundedSeasonPass } from "@/lib/payments/season-pass";
 import { unwrapStripeResponse } from "@/lib/stripe/helpers";
 import { isForThisApp } from "@/lib/stripe/webhook-filter";
 import {
@@ -50,14 +51,26 @@ export async function POST(request: Request) {
       } catch (err) {
         console.error("[analytics] refund ledger failed:", err);
       }
+      try {
+        await revokeRefundedSeasonPass(event.data.object as Stripe.Charge);
+      } catch (err) {
+        console.error("[season-pass] refund failed:", err);
+        return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 });
+      }
     }
     return new Response("OK - not for this app", { status: 200 });
   }
 
   try {
     switch (event.type) {
+      case "checkout.session.async_payment_succeeded":
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "payment") {
+          const buyerId = await fulfillSeasonPass(stripe, session);
+          if (buyerId) await logCheckoutWebhookEvent("checkout_completed", session, buyerId);
+          break;
+        }
         if (session.mode !== "subscription" || !session.subscription) break;
 
         const subscriptionId =
@@ -258,6 +271,7 @@ export async function POST(request: Request) {
       }
 
       case "charge.refunded": {
+        await revokeRefundedSeasonPass(event.data.object as Stripe.Charge);
         await recordChargeRefund(event.data.object as Stripe.Charge);
         break;
       }

@@ -1,12 +1,14 @@
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatEtb, getChapaPlan, type PlanKey } from "@/lib/payments/pricing";
 import type { PaywallProviderState } from "@/lib/paywall/provider-state";
+import { SEASON_PASS_PRICE_LABEL } from "@/lib/paywall/season-pass";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
 
 /** Primary CTA + terms line. Always reflects a usable provider, or is disabled with the reason. */
 export function PaywallCheckoutCta({
   state,
   plan,
+  pass = false,
   loading,
   error,
   isAuthenticated,
@@ -14,6 +16,8 @@ export function PaywallCheckoutCta({
 }: {
   state: PaywallProviderState;
   plan: PlanKey;
+  /** One-time season pass instead of `plan`. */
+  pass?: boolean;
   loading: boolean;
   error: string | null;
   isAuthenticated: boolean;
@@ -30,8 +34,9 @@ export function PaywallCheckoutCta({
         ? formatUsd(stripePlan.amount)
         : null;
 
-  const ctaLabel =
-    provider === "mpesa" || provider === "telebirr"
+  const ctaLabel = pass
+    ? `Get Season 1 for ${SEASON_PASS_PRICE_LABEL}`
+    : provider === "mpesa" || provider === "telebirr"
       ? `Continue · ${price}`
       : price
         ? `Get Full Access · ${price}`
@@ -67,15 +72,19 @@ export function PaywallCheckoutCta({
 
       {provider === "mpesa" && (
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-          Next: create or open your GlobalPay card in M-Pesa, then pay on Stripe. Same plan and
-          price as card — renews until you cancel.
+          Next: create or open your GlobalPay card in M-Pesa, then pay on Stripe.{" "}
+          {pass
+            ? "One payment, no renewal."
+            : "Same plan and price as card — renews until you cancel."}
         </p>
       )}
 
       {provider === "telebirr" && (
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-          Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same
-          plan and price as card — renews until you cancel.
+          Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe.{" "}
+          {pass
+            ? "One payment, no renewal."
+            : "Same plan and price as card — renews until you cancel."}
         </p>
       )}
 
@@ -99,9 +108,9 @@ export function PaywallCheckoutCta({
       {provider === "stripe" && (
         <>
           <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-            Auto-renews at {formatUsd(stripePlan.amount)}
-            {stripePlan.priceSuffix} ({stripePlan.renewalLabel.toLowerCase()}). Cancel anytime in your
-            account.
+            {pass
+              ? "One payment. No renewal. Season 1 stays in your account."
+              : `Auto-renews at ${formatUsd(stripePlan.amount)}${stripePlan.priceSuffix} (${stripePlan.renewalLabel.toLowerCase()}). Cancel anytime in your account.`}
           </p>
           {!isAuthenticated && (
             <p className="mt-2 text-center text-sm text-zinc-400">

@@ -48,6 +48,15 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     "Viewer";
 
   const access = await getViewerAccess(user.id);
+  // RLS limits this to the viewer's own rows; before migration 042 it returns nothing.
+  const { data: passRows } = await supabase
+    .from("series_passes")
+    .select("id, series:series_id(title, slug)")
+    .is("refunded_at", null);
+  const passes = (passRows ?? []).flatMap((row) => row.series ?? []) as {
+    title: string;
+    slug: string;
+  }[];
   const isActive = access.stripe.active && !access.stripe.canceledWithTimeLeft;
   const stripeAccessUntil =
     access.stripe.canceledWithTimeLeft && access.stripe.periodEnd
@@ -144,6 +153,24 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             </p>
           )}
         </Card>
+
+        {passes.length > 0 && (
+          <Card className="mt-4 p-4 sm:p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+              Season passes
+            </h2>
+            <ul className="mt-2 space-y-1">
+              {passes.map((pass) => (
+                <li key={pass.slug}>
+                  <Link href={`/series/${pass.slug}`} className="hover:underline">
+                    {pass.title}, Season 1
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-gray-500">One payment. Nothing renews.</p>
+          </Card>
+        )}
 
         {mpesaDue && (
           <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">

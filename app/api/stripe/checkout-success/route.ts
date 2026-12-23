@@ -15,6 +15,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       email: verified.email,
+      isPass: verified.seriesId !== null,
       episodeId: verified.episodeId,
     });
   } catch (err) {

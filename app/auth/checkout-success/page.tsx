@@ -11,6 +11,7 @@ function CheckoutSuccessInner() {
   const sessionId = searchParams.get("session_id");
   const episodeId = searchParams.get("episodeId");
 
+  const [isPass, setIsPass] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [otpSent, setOtpSent] = useState(false);
@@ -41,6 +42,7 @@ function CheckoutSuccessInner() {
         const data = (await res.json()) as {
           email?: string;
           episodeId?: string;
+          isPass?: boolean;
           error?: string;
         };
 
@@ -50,6 +52,7 @@ function CheckoutSuccessInner() {
 
         if (cancelled) return;
         setEmail(data.email);
+        setIsPass(data.isPass === true);
 
         const supabase = createClient();
         const { error: otpError } = await supabase.auth.signInWithOtp({
@@ -86,7 +89,7 @@ function CheckoutSuccessInner() {
         <ReelWaliaLogo variant="stacked" scale="auth" className="mx-auto" />
 
         {loading && (
-          <p className="mt-6 text-sm text-gray-400">Confirming your subscription…</p>
+          <p className="mt-6 text-sm text-gray-400">Confirming your payment…</p>
         )}
 
         {!loading && error && (
@@ -104,7 +107,9 @@ function CheckoutSuccessInner() {
             <p className="mt-3 text-sm text-gray-400">
               {otpSent
                 ? `We sent a sign-in link to ${email}. Check your inbox to access your account anytime.`
-                : `Your subscription is active for ${email}.`}
+                : isPass
+                  ? `Season 1 is unlocked for ${email}.`
+                  : `Your subscription is active for ${email}.`}
             </p>
             {episodeId && sessionId && (
               <Link
@@ -115,7 +120,9 @@ function CheckoutSuccessInner() {
               </Link>
             )}
             <p className="mt-4 text-xs text-gray-500">
-              Cancel anytime in account settings after you sign in.
+              {isPass
+                ? "One payment. Nothing renews. Sign in with this email to watch again."
+                : "Cancel anytime in account settings after you sign in."}
             </p>
           </>
         )}

@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { ViewCount } from "@/components/ui/ViewCount";
 import { canWatchEpisode, resolveViewerFreeEpisodeCount } from "@/lib/access";
 import { getViewerAccess } from "@/lib/payments/access";
+import { hasSeriesPass, resolvePaywallExperiment } from "@/lib/payments/season-pass";
 import { resolvePaywallPayments } from "@/lib/payments/availability";
 import { signThumbnailUrl } from "@/lib/video/stream-urls";
 import {
@@ -78,7 +79,9 @@ async function getSeries(slug: string) {
   // unlocked_through_episode = max(watched_episode, 1) — EP1 floor for series landing
   let chatUnlockedEpisode = 1;
 
-  const hasAccess = (await getViewerAccess(user?.id ?? null)).active;
+  const hasAccess =
+    (await getViewerAccess(user?.id ?? null)).active ||
+    (await hasSeriesPass(user?.id, series.id));
 
   if (user) {
     chatUnlockedEpisode = await getHighestUnlockedEpisode(
@@ -99,8 +102,15 @@ async function getSeries(slug: string) {
     is_free: ep.episode_number <= freeCount,
   }));
 
+  const experiment = await resolvePaywallExperiment({
+    slug: series.slug,
+    hasAccess,
+    episodes: episodesWithLock,
+  });
+
   return {
     kind: "published" as const,
+    experiment,
     series,
     episodes: episodesWithLock,
     inWatchlist,
@@ -130,6 +140,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
   }
 
   const {
+    experiment,
     series,
     episodes,
     inWatchlist,
@@ -150,6 +161,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
     <PaywallOpenProvider
       catalogPosters={catalogPosters}
       {...resolvePaywallPayments()}
+      experiment={experiment}
     >
       <div className="flex min-h-screen flex-col">
       <TopNav />

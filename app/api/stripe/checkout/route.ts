@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   createCheckoutSession,
+  createSeasonPassCheckoutSession,
   createGuestCheckoutSession,
 } from "@/lib/stripe/server";
 import { parseStripePaymentHint } from "@/lib/stripe/checkout-hints";
 import type { StripePlanKey } from "@/lib/stripe/plans";
 import { getStripePriceEnvKeys } from "@/lib/stripe/prices";
+import { SEASON_PASS_PLAN, isPaywallVersion } from "@/lib/paywall/season-pass";
+import { canStoreSeasonPass, hasSeriesPass, seasonPassPriceId } from "@/lib/payments/season-pass";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isStripeConfigured, viewerCountryCode } from "@/lib/payments/availability";
 import { resolveBaseUrl } from "@/lib/site-url";
 import { logFunnelEvent, type FunnelEventType } from "@/lib/analytics/funnel-event";
@@ -29,12 +33,13 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as {
-      plan?: StripePlanKey;
+      plan?: StripePlanKey | typeof SEASON_PASS_PLAN;
+      paywallVersion?: string;
       episodeId?: string;
       paymentHint?: string;
     };
 
-    if (!body.plan || !VALID_PLANS.includes(body.plan)) {
+    if (!body.plan || (body.plan !== SEASON_PASS_PLAN && !VALID_PLANS.includes(body.plan))) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
 
@@ -55,11 +60,13 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     const traffic = await resolveTrafficSource({ userId: user?.id ?? null });
 
+    const paywallVersion = isPaywallVersion(body.paywallVersion) ? body.paywallVersion : null;
     const visitorId = visitorIdFromCookies();
     const country = viewerCountryCode();
     const trackingMeta: Record<string, string> = {
       ...(visitorId ? { visitor_id: visitorId } : {}),
       ...(country ? { country } : {}),
+      ...(paywallVersion ? { paywall_version: paywallVersion } : {}),
     };
     if (isTestRequest(user?.id)) {
       trackingMeta.internal = "1";
@@ -77,7 +84,42 @@ export async function POST(request: Request) {
           paymentHint,
           country,
           trafficSource: traffic.source,
+          paywallVersion,
         });
+    }
+
+    if (body.plan === SEASON_PASS_PLAN) {
+      const title = await resolveSeriesIdFromEpisode(body.episodeId);
+      const { data: series } = title?.seriesId
+        ? await createAdminClient()
+            .from("series")
+            .select("slug, status")
+            .eq("id", title.seriesId)
+            .maybeSingle()
+        : { data: null };
+      const priceId = series?.status === "published" ? seasonPassPriceId(series.slug) : null;
+      if (!title?.seriesId || !title.episodeId || !priceId || !(await canStoreSeasonPass())) {
+        return NextResponse.json({ error: "This pass isn't available." }, { status: 400 });
+      }
+      if (await hasSeriesPass(user?.id, title.seriesId)) {
+        return NextResponse.json(
+          { error: "You already own Season 1. Refresh the page to keep watching." },
+          { status: 409 }
+        );
+      }
+      const session = await createSeasonPassCheckoutSession({
+        priceId,
+        seriesId: title.seriesId,
+        episodeId: title.episodeId,
+        baseUrl,
+        user: user?.id && user.email ? { id: user.id, email: user.email } : null,
+        trafficSource: traffic.source,
+        paymentHint,
+        trackingMeta,
+      });
+      if (!session.url) throw new Error("Failed to create checkout URL");
+      await record?.("checkout_started");
+      return NextResponse.json({ url: session.url });
     }
 
     if (user?.id && user.email) {
