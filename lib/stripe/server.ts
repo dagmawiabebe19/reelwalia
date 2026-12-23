@@ -71,6 +71,8 @@ export async function createCheckoutSession(params: {
   trafficSource?: TrafficSource | null;
   /** Optional analytics hint — never replaces required webhook metadata. */
   paymentHint?: string | null;
+  /** visitor_id, country, paywall_version: lets webhooks attribute the sale. */
+  trackingMeta?: Record<string, string>;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -106,6 +108,7 @@ export async function createCheckoutSession(params: {
         ...titleMeta,
         ...trafficMeta,
         ...hintMeta,
+        ...params.trackingMeta,
       },
     },
     success_url: successUrl,
@@ -118,6 +121,7 @@ export async function createCheckoutSession(params: {
       ...titleMeta,
       ...trafficMeta,
       ...hintMeta,
+      ...params.trackingMeta,
     },
   });
 }
@@ -128,6 +132,8 @@ export async function createGuestCheckoutSession(params: {
   episodeId?: string;
   trafficSource?: TrafficSource | null;
   paymentHint?: string | null;
+  /** visitor_id, country, paywall_version: lets webhooks attribute the sale. */
+  trackingMeta?: Record<string, string>;
 }): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   const { priceId } = await resolveVerifiedCheckoutPrice({ stripe, plan: params.plan });
@@ -161,6 +167,7 @@ export async function createGuestCheckoutSession(params: {
         ...titleMeta,
         ...trafficMeta,
         ...hintMeta,
+        ...params.trackingMeta,
       },
     },
     success_url: successUrl,
@@ -172,6 +179,7 @@ export async function createGuestCheckoutSession(params: {
       ...titleMeta,
       ...trafficMeta,
       ...hintMeta,
+      ...params.trackingMeta,
     },
   });
 }

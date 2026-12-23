@@ -1,3 +1,5 @@
+import { isAdminUserId } from "@/lib/admin-id";
+import { isLiveSite } from "@/lib/analytics/test-traffic";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   COUNTRY_UNKNOWN,
@@ -23,6 +25,7 @@ export async function persistCountryAssignment(params: {
   country: string;
   userId?: string | null;
 }): Promise<void> {
+  if (!isLiveSite() || isAdminUserId(params.userId)) return;
   if (!isKnownCountryCode(params.country)) return;
 
   try {

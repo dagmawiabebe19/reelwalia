@@ -22,28 +22,6 @@ export const TRAFFIC_SOURCE_LABELS: Record<TrafficSource, string> = {
 
 const COOKIE_PREFIX = "v1";
 
-/** Known paid ad platforms / campaign tags (utm_source, lowercase). */
-const AD_UTM_SOURCES = new Set([
-  "meta",
-  "facebook",
-  "fb",
-  "instagram",
-  "ig",
-  "google",
-  "googleads",
-  "google_ads",
-  "tiktok",
-  "snap",
-  "snapchat",
-  "twitter",
-  "x",
-  "pinterest",
-  "linkedin",
-  "youtube",
-  "bing",
-  "microsoft",
-]);
-
 const AD_UTM_MEDIUMS = new Set([
   "cpc",
   "ppc",
@@ -99,17 +77,11 @@ function normalizeToken(value: string | null | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
-function looksLikeAdUtmSource(source: string): boolean {
-  if (!source) return false;
-  if (AD_UTM_SOURCES.has(source)) return true;
-  if (source.includes("facebook") || source.includes("instagram")) return true;
-  if (source.includes("meta")) return true;
-  return false;
-}
-
 /**
  * Classify first-touch source from landing URL signals.
- * Direct visits with no UTM are organic. Unknown is only used when no cookie/profile exists at event time.
+ * "ad" needs proof of payment: a paid utm_medium or a Google/Microsoft click ID.
+ * fbclid and ttclid are also added to ordinary Facebook, Instagram and TikTok
+ * links, so they prove nothing. Paid social links must carry utm_medium=paid_social.
  */
 export function classifyTrafficFromLanding(params: {
   utmSource?: string | null;
@@ -121,20 +93,8 @@ export function classifyTrafficFromLanding(params: {
   ttclid?: string | null;
   msclkid?: string | null;
 }): typeof TRAFFIC_SOURCE_AD | typeof TRAFFIC_SOURCE_ORGANIC {
-  if (params.fbclid || params.gclid || params.ttclid || params.msclkid) {
-    return TRAFFIC_SOURCE_AD;
-  }
-
-  const source = normalizeToken(params.utmSource);
-  const medium = normalizeToken(params.utmMedium);
-  const campaign = normalizeToken(params.utmCampaign);
-
-  if (looksLikeAdUtmSource(source)) return TRAFFIC_SOURCE_AD;
-  if (medium && AD_UTM_MEDIUMS.has(medium)) return TRAFFIC_SOURCE_AD;
-  if (campaign && (campaign.includes("paid") || campaign.includes("_ad_"))) {
-    return TRAFFIC_SOURCE_AD;
-  }
-
+  if (params.gclid || params.msclkid) return TRAFFIC_SOURCE_AD;
+  if (AD_UTM_MEDIUMS.has(normalizeToken(params.utmMedium))) return TRAFFIC_SOURCE_AD;
   return TRAFFIC_SOURCE_ORGANIC;
 }
 

@@ -6,6 +6,7 @@ import {
   getStripe,
 } from "@/lib/stripe/server";
 import { trackSubscriptionCompleted } from "@/lib/analytics/funnel-server";
+import { logCheckoutWebhookEvent } from "@/lib/analytics/funnel-event";
 import { recordChargeRefund, recordInvoicePayment } from "@/lib/analytics/stripe-ledger";
 import { unwrapStripeResponse } from "@/lib/stripe/helpers";
 import { isForThisApp } from "@/lib/stripe/webhook-filter";
@@ -108,6 +109,16 @@ export async function POST(request: Request) {
             },
           });
         }
+        await logCheckoutWebhookEvent("checkout_completed", session, userId);
+        break;
+      }
+
+      // Needs "checkout.session.expired" ticked on the Stripe webhook endpoint.
+      case "checkout.session.expired": {
+        await logCheckoutWebhookEvent(
+          "checkout_expired",
+          event.data.object as Stripe.Checkout.Session
+        );
         break;
       }
 
@@ -184,6 +195,11 @@ export async function POST(request: Request) {
             plan: subscription.metadata.plan,
           });
         }
+        await logCheckoutWebhookEvent(
+          "payment_failed",
+          { id: invoice.id, metadata: subscription.metadata },
+          userId
+        );
         break;
       }
 

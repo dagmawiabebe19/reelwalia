@@ -7,8 +7,11 @@ import {
 import { parseStripePaymentHint } from "@/lib/stripe/checkout-hints";
 import type { StripePlanKey } from "@/lib/stripe/plans";
 import { getStripePriceEnvKeys } from "@/lib/stripe/prices";
-import { isStripeConfigured } from "@/lib/payments/availability";
+import { isStripeConfigured, viewerCountryCode } from "@/lib/payments/availability";
 import { resolveBaseUrl } from "@/lib/site-url";
+import { logFunnelEvent, type FunnelEventType } from "@/lib/analytics/funnel-event";
+import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
+import { resolveSeriesIdFromEpisode } from "@/lib/analytics/log-event";
 import { resolveTrafficSource } from "@/lib/traffic-source-server";
 
 const VALID_PLANS: StripePlanKey[] = ["1week", "2week", "1month"];
@@ -21,6 +24,8 @@ export async function POST(request: Request) {
       { status: 503 }
     );
   }
+
+  let record: ((eventType: FunnelEventType) => Promise<void>) | null = null;
 
   try {
     const body = (await request.json()) as {
@@ -50,6 +55,31 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     const traffic = await resolveTrafficSource({ userId: user?.id ?? null });
 
+    const visitorId = visitorIdFromCookies();
+    const country = viewerCountryCode();
+    const trackingMeta: Record<string, string> = {
+      ...(visitorId ? { visitor_id: visitorId } : {}),
+      ...(country ? { country } : {}),
+    };
+    if (isTestRequest(user?.id)) {
+      trackingMeta.internal = "1";
+    } else {
+      const title = await resolveSeriesIdFromEpisode(body.episodeId);
+      const plan = body.plan;
+      record = (eventType) =>
+        logFunnelEvent({
+          eventType,
+          userId: user?.id ?? null,
+          visitorId,
+          seriesId: title?.seriesId ?? null,
+          episodeId: title?.episodeId ?? null,
+          plan,
+          paymentHint,
+          country,
+          trafficSource: traffic.source,
+        });
+    }
+
     if (user?.id && user.email) {
       const session = await createCheckoutSession({
         userId: user.id,
@@ -59,12 +89,14 @@ export async function POST(request: Request) {
         episodeId: body.episodeId,
         trafficSource: traffic.source,
         paymentHint,
+        trackingMeta,
       });
 
       if (!session.url) {
         return NextResponse.json({ error: "Failed to create checkout URL" }, { status: 500 });
       }
 
+      await record?.("checkout_started");
       return NextResponse.json({ url: session.url });
     }
 
@@ -75,12 +107,14 @@ export async function POST(request: Request) {
       episodeId: body.episodeId,
       trafficSource: traffic.source,
       paymentHint,
+      trackingMeta,
     });
 
     if (!session.url) {
       return NextResponse.json({ error: "Failed to create checkout URL" }, { status: 500 });
     }
 
+    await record?.("checkout_started");
     return NextResponse.json({ url: session.url });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Checkout failed";
@@ -91,6 +125,7 @@ export async function POST(request: Request) {
       );
     }
     console.error("checkout error:", err);
+    await record?.("checkout_failed");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

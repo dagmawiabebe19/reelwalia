@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import { isAdminUserId } from "@/lib/admin-id";
+import { logFunnelEvent } from "@/lib/analytics/funnel-event";
+import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
+import { INTERNAL_BROWSER_COOKIE } from "@/lib/analytics/test-traffic";
 import { createClient } from "@/lib/supabase/server";
 import {
   logEpisodeEvent,
@@ -9,11 +13,9 @@ import { resolvePaywallAb } from "@/lib/paywall-ab-server";
 import { resolveTrafficSource } from "@/lib/traffic-source-server";
 import { resolveCountryGeo } from "@/lib/country-geo-server";
 
-const CLIENT_EVENT_TYPES = new Set<EpisodeEventType>([
-  "start",
-  "complete",
-  "paywall_hit",
-]);
+type ClientEventType = Extract<EpisodeEventType, "start" | "complete" | "paywall_hit"> | "view_10s";
+
+const CLIENT_EVENT_TYPES = new Set<ClientEventType>(["start", "complete", "paywall_hit", "view_10s"]);
 
 export async function POST(request: Request) {
   try {
@@ -21,9 +23,10 @@ export async function POST(request: Request) {
       eventType?: string;
       episodeId?: string;
       seriesId?: string;
+      playerVersion?: string;
     };
 
-    const eventType = body.eventType as EpisodeEventType | undefined;
+    const eventType = body.eventType as ClientEventType | undefined;
     if (!eventType || !CLIENT_EVENT_TYPES.has(eventType)) {
       return NextResponse.json({ error: "Invalid event type" }, { status: 400 });
     }
@@ -46,9 +49,38 @@ export async function POST(request: Request) {
       data: { user },
     } = await supabase.auth.getUser();
 
+    if (isTestRequest(user?.id)) {
+      const response = NextResponse.json({ ok: true, recorded: false });
+      if (isAdminUserId(user?.id)) {
+        response.cookies.set(INTERNAL_BROWSER_COOKIE, "1", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: 60 * 60 * 24 * 400,
+        });
+      }
+      return response;
+    }
+
     const ab = await resolvePaywallAb({ userId: user?.id ?? null });
     const traffic = await resolveTrafficSource({ userId: user?.id ?? null });
     const geo = await resolveCountryGeo({ userId: user?.id ?? null });
+
+    if (eventType === "view_10s" || eventType === "paywall_hit") {
+      await logFunnelEvent({
+        eventType: eventType === "paywall_hit" ? "paywall_viewed" : "view_10s",
+        userId: user?.id ?? null,
+        visitorId: visitorIdFromCookies(),
+        seriesId,
+        episodeId,
+        country: geo.country,
+        trafficSource: traffic.source,
+        playerVersion:
+          body.playerVersion === "new" || body.playerVersion === "old" ? body.playerVersion : null,
+      });
+      if (eventType === "view_10s") return NextResponse.json({ ok: true });
+    }
 
     await logEpisodeEvent({
       userId: user?.id ?? null,

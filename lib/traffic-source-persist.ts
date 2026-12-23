@@ -1,3 +1,5 @@
+import { isAdminUserId } from "@/lib/admin-id";
+import { isLiveSite } from "@/lib/analytics/test-traffic";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   TRAFFIC_SOURCE_UNKNOWN,
@@ -27,6 +29,7 @@ export async function persistTrafficAssignment(params: {
   utmCampaign?: string | null;
   referrer?: string | null;
 }): Promise<void> {
+  if (!isLiveSite() || isAdminUserId(params.userId)) return;
   if (!isAttributableTrafficSource(params.source)) return;
 
   try {

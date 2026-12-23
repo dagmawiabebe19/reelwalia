@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isLiveSite } from "@/lib/analytics/test-traffic";
+import { isAdminUserId } from "@/lib/admin-id";
 import type { PaywallVariant } from "@/lib/paywall-ab";
 import type { TrafficSource } from "@/lib/traffic-source";
 import { COUNTRY_UNKNOWN, normalizeCountryCode } from "@/lib/country-geo";
@@ -33,6 +35,7 @@ export async function logEpisodeEvent(params: {
   trafficSource?: TrafficSource | null;
   country?: string | null;
 }): Promise<void> {
+  if (!isLiveSite() || isAdminUserId(params.userId)) return;
   try {
     const admin = createAdminClient();
     const row: Record<string, unknown> = {

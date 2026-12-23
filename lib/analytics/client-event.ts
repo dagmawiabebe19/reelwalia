@@ -2,9 +2,10 @@ import type { EpisodeEventType } from "@/lib/analytics/log-event";
 
 /** Fire-and-forget client ingest — never blocks playback. */
 export function reportAnalyticsEvent(params: {
-  eventType: Extract<EpisodeEventType, "start" | "complete" | "paywall_hit">;
+  eventType: Extract<EpisodeEventType, "start" | "complete" | "paywall_hit"> | "view_10s";
   episodeId?: string;
   seriesId?: string;
+  playerVersion?: "old" | "new";
 }): void {
   try {
     void fetch("/api/analytics/event", {

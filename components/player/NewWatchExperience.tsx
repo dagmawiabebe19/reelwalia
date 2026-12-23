@@ -469,11 +469,31 @@ export function NewWatchExperience({
       void exitFullscreenRef.current().then(() => setEndOfSeries(true));
     };
 
+    // A real view = 10 seconds actually played (seeks and autoplay starts don't count).
+    let playedSeconds = 0;
+    let lastTime: number | null = null;
+    let viewReported = false;
+    const onViewTick = () => {
+      const delta = lastTime == null ? 0 : video.currentTime - lastTime;
+      lastTime = video.currentTime;
+      if (delta > 0 && delta < 2) playedSeconds += delta;
+      if (!viewReported && playedSeconds >= 10) {
+        viewReported = true;
+        reportAnalyticsEvent({
+          eventType: "view_10s",
+          episodeId: episode.id,
+          seriesId: series.id,
+          playerVersion: "new",
+        });
+      }
+    };
+    video.addEventListener("timeupdate", onViewTick);
     video.addEventListener("playing", onPlaying);
     video.addEventListener("timeupdate", onTime);
     video.addEventListener("ended", onEnded);
     return () => {
       video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("timeupdate", onViewTick);
       video.removeEventListener("timeupdate", onTime);
       video.removeEventListener("ended", onEnded);
     };

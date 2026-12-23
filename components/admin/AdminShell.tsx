@@ -37,6 +37,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Revenue",
     items: [
       { href: "/admin/analytics", label: "Analytics" },
+      { href: "/admin/funnel", label: "Purchase funnel" },
       { href: "/admin/sales", label: "Sales" },
       { href: "/admin/users", label: "Users" },
     ],
