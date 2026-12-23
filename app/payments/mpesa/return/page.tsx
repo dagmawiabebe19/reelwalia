@@ -12,11 +12,12 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function MpesaReturnPage({
-  searchParams,
-}: {
-  searchParams: { payment_id?: string; cancelled?: string };
-}) {
+export default async function MpesaReturnPage(
+  props: {
+    searchParams: Promise<{ payment_id?: string; cancelled?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const paymentId = searchParams.payment_id?.trim() ?? "";
   const cancelled = searchParams.cancelled === "1";
 

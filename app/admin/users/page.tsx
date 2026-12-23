@@ -16,11 +16,12 @@ type SearchParams = {
   country?: string;
 };
 
-export default async function AdminUsersPage({
-  searchParams,
-}: {
-  searchParams?: SearchParams;
-}) {
+export default async function AdminUsersPage(
+  props: {
+    searchParams?: Promise<SearchParams>;
+  }
+) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
 
   const search = searchParams?.q?.trim() ?? "";

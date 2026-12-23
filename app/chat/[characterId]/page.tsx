@@ -4,11 +4,13 @@ import { getOrCreateConversation, getHighestUnlockedEpisode } from "@/lib/chat/s
 import { createClient } from "@/lib/supabase/server";
 
 interface ChatPageProps {
-  params: { characterId: string };
-  searchParams: { episode?: string; from?: string };
+  params: Promise<{ characterId: string }>;
+  searchParams: Promise<{ episode?: string; from?: string }>;
 }
 
-export default async function ChatPage({ params, searchParams }: ChatPageProps) {
+export default async function ChatPage(props: ChatPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const supabase = createClient();
   const {
     data: { user },

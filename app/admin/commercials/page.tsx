@@ -10,11 +10,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCommercialsPage({
-  searchParams,
-}: {
-  searchParams: { tab?: string };
-}) {
+export default async function AdminCommercialsPage(
+  props: {
+    searchParams: Promise<{ tab?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
   const admin = createAdminClient();
 

@@ -3,11 +3,12 @@ import { WorldBibleForm } from "@/components/admin/WorldBibleForm";
 import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function AdminWorldEditPage({
-  params,
-}: {
-  params: { seriesId: string };
-}) {
+export default async function AdminWorldEditPage(
+  props: {
+    params: Promise<{ seriesId: string }>;
+  }
+) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
 

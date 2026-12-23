@@ -47,7 +47,7 @@ vi.mock("@/lib/stripe/server", () => ({ verifyCheckoutSession: (id: string) => v
 
 
 async function call(id: string, query = "") {
-  const res = await GET(new Request(`https://example.test/api/episodes/${id}/stream${query}`), { params: { id } });
+  const res = await GET(new Request(`https://example.test/api/episodes/${id}/stream${query}`), { params: Promise.resolve({ id }) });
   return { status: res.status, body: (await res.json()) as { url?: string; error?: string } };
 }
 

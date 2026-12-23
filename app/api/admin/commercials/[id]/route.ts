@@ -11,7 +11,7 @@ import {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 async function loadMedia(id: string) {
   return createAdminClient()
@@ -22,7 +22,8 @@ async function loadMedia(id: string) {
 }
 
 /** Partial update: full edit, publish/featured toggles, or sort order. */
-export async function PATCH(request: Request, { params }: Ctx) {
+export async function PATCH(request: Request, props: Ctx) {
+  const params = await props.params;
   const denied = await gateCommercialsAdmin();
   if (denied) return denied;
   if (!UUID_RE.test(params.id)) return adminError(400, "bad_request", "Invalid advertisement id.");
@@ -54,7 +55,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_request: Request, { params }: Ctx) {
+export async function DELETE(_request: Request, props: Ctx) {
+  const params = await props.params;
   const denied = await gateCommercialsAdmin();
   if (denied) return denied;
   if (!UUID_RE.test(params.id)) return adminError(400, "bad_request", "Invalid advertisement id.");

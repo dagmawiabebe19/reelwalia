@@ -17,7 +17,7 @@ import { getT } from "@/lib/i18n/server";
 import { LOCALE_TAGS } from "@/lib/i18n/config";
 
 interface AccountPageProps {
-  searchParams: { subscribed?: string };
+  searchParams: Promise<{ subscribed?: string }>;
 }
 
 export function generateMetadata(): Metadata {
@@ -28,7 +28,8 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default async function AccountPage({ searchParams }: AccountPageProps) {
+export default async function AccountPage(props: AccountPageProps) {
+  const searchParams = await props.searchParams;
   const tr = getT();
   const supabase = createClient();
   const {

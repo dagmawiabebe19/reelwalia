@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies, headers } from "next/headers";
+import { cookies, headers, type UnsafeUnwrappedCookies, type UnsafeUnwrappedHeaders } from "next/headers";
 import {
   COUNTRY_GEO_COOKIE,
   countryFromRequestHeaders,
@@ -32,10 +32,7 @@ export function getPaymentAvailability(): PaymentAvailability {
 
 export function viewerCountryCode(): string | null {
   try {
-    return (
-      parseCountryGeoCookie(cookies().get(COUNTRY_GEO_COOKIE)?.value)?.country ??
-      countryFromRequestHeaders(headers())
-    );
+    return (parseCountryGeoCookie((cookies() as unknown as UnsafeUnwrappedCookies).get(COUNTRY_GEO_COOKIE)?.value)?.country ?? countryFromRequestHeaders((headers() as unknown as UnsafeUnwrappedHeaders)));
   } catch {
     return null;
   }

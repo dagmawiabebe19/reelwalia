@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, type UnsafeUnwrappedCookies } from "next/headers";
 import {
   PAYWALL_AB_CONFIG,
   isNewAccountForPaywallAb,
@@ -23,7 +23,7 @@ export type ResolvedPaywallAb = {
 
 function readCookieFromStore(): PaywallAbCookie | null {
   try {
-    return parsePaywallAbCookie(cookies().get(PAYWALL_AB_COOKIE)?.value);
+    return parsePaywallAbCookie((cookies() as unknown as UnsafeUnwrappedCookies).get(PAYWALL_AB_COOKIE)?.value);
   } catch {
     return null;
   }

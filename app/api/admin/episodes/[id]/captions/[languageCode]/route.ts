@@ -5,8 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function DELETE(
   _request: Request,
-  { params }: { params: { id: string; languageCode: string } }
+  props: { params: Promise<{ id: string; languageCode: string }> }
 ) {
+  const params = await props.params;
   const auth = await requireAdminApi();
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

@@ -13,10 +13,11 @@ export function generateMetadata(): Metadata {
 export const dynamic = "force-dynamic";
 
 interface ChapaReturnPageProps {
-  searchParams: { tx_ref?: string; trx_ref?: string };
+  searchParams: Promise<{ tx_ref?: string; trx_ref?: string }>;
 }
 
-export default function ChapaReturnPage({ searchParams }: ChapaReturnPageProps) {
+export default async function ChapaReturnPage(props: ChapaReturnPageProps) {
+  const searchParams = await props.searchParams;
   const txRef = searchParams.tx_ref ?? searchParams.trx_ref ?? "";
   return (
     <main className="flex min-h-screen items-center justify-center bg-black px-6 text-white">

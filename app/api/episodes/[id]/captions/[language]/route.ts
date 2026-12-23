@@ -14,8 +14,9 @@ const PRIVATE_CACHE = {
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string; language: string } }
+  props: { params: Promise<{ id: string; language: string }> }
 ) {
+  const params = await props.params;
   const language = params.language.replace(/\.vtt$/i, "");
   if (!isAutoCaptionLanguage(language)) {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers: PRIVATE_CACHE });

@@ -14,12 +14,13 @@ export const dynamic = "force-dynamic";
  * and a simulated unlock (cookie). Only on localhost with
  * PLAYER_TEST_FIXTURES=1 — 404 everywhere else.
  */
-export default async function PlayerFixturePage({
-  searchParams,
-}: {
-  searchParams: { v?: string; h?: string; lockFrom?: string; start?: string; subscribed?: string; missing?: string };
-}) {
-  const host = headers().get("host") ?? "";
+export default async function PlayerFixturePage(
+  props: {
+    searchParams: Promise<{ v?: string; h?: string; lockFrom?: string; start?: string; subscribed?: string; missing?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const host = (await headers()).get("host") ?? "";
   if (process.env.PLAYER_TEST_FIXTURES !== "1" || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) notFound();
   if (!searchParams.v || !searchParams.h) notFound();
 
@@ -31,7 +32,7 @@ export default async function PlayerFixturePage({
 
   const pick = (list: PlayerEpisode[]) => list.filter((ep) => ep.number <= 4 && ep.videoUrl).slice(0, 3);
   const mixed = [...pick(vertical.episodes), ...pick(horizontal.episodes)];
-  const unlocked = cookies().get("rw_fixture_unlocked")?.value === "1";
+  const unlocked = (await cookies()).get("rw_fixture_unlocked")?.value === "1";
   const lockFrom = Number(searchParams.lockFrom ?? 0);
   const urls = await loadSignedStreamUrls(mixed.map((ep) => ep.id));
 

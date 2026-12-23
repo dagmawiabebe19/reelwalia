@@ -114,7 +114,7 @@ describe("caption access and webhook guards", () => {
 
   it("does not leak locked episode dialogue", async () => {
     const res = await getCaptions(new Request(`https://example.test/api/episodes/${EP_LOCKED}/captions/en`), {
-      params: { id: EP_LOCKED, language: "en" },
+      params: Promise.resolve({ id: EP_LOCKED, language: "en" }),
     });
     expect(res.status).toBe(403);
     expect(await res.text()).not.toContain("Secret line");
@@ -122,7 +122,7 @@ describe("caption access and webhook guards", () => {
 
   it("serves published captions for a free episode with private caching", async () => {
     const res = await getCaptions(new Request(`https://example.test/api/episodes/${EP_FREE}/captions/en`), {
-      params: { id: EP_FREE, language: "en" },
+      params: Promise.resolve({ id: EP_FREE, language: "en" }),
     });
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("private");

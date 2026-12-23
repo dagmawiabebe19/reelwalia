@@ -15,7 +15,8 @@ type SearchParams = {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export default async function AdminFunnelPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function AdminFunnelPage(props: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
   const range = parseAnalyticsRange(searchParams);
   const { from, to } = formatRangeFormInputs(range, searchParams);

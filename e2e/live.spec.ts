@@ -134,11 +134,11 @@ for (const country of [null, "KE", "ET"] as const) {
     await expect(dialog).toBeVisible({ timeout: 20_000 });
     const text = (await dialog.innerText()).replace(/\s+/g, " ");
     await page.screenshot({ path: `${OUT}/${info.project.name}-locked-${country ?? "default"}.png` });
-    const options = ["Pay with card", "Telebirr", "M-Pesa"].filter((o) => text.includes(o));
+    const options = ["Pay with card", "telebirr", "M-Pesa"].filter((o) => text.includes(o));
     test.info().annotations.push({ type: "paywall", description: `${country ?? "default"}: ${options.join(", ")}` });
     expect(text).toContain("Pay with card");
     if (country === "KE") expect(text).toContain("M-Pesa");
-    if (country === "ET") expect(text).toContain("Telebirr");
+    if (country === "ET") expect(text).toContain("telebirr");
     expect((await snapshot(page)).audible).toBe(0);
     expect(errors, errors.join("\n")).toEqual([]);
   });

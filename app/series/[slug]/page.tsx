@@ -31,7 +31,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getT, languageAlternates } from "@/lib/i18n/server";
 
 interface SeriesPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 async function getSeries(slug: string) {
@@ -118,11 +118,13 @@ async function getSeries(slug: string) {
   };
 }
 
-export function generateMetadata({ params }: SeriesPageProps): Metadata {
+export async function generateMetadata(props: SeriesPageProps): Promise<Metadata> {
+  const params = await props.params;
   return { alternates: languageAlternates(`/series/${params.slug}`) };
 }
 
-export default async function SeriesPage({ params }: SeriesPageProps) {
+export default async function SeriesPage(props: SeriesPageProps) {
+  const params = await props.params;
   const tr = getT();
   const { slug } = params;
   const [data, catalogPosters] = await Promise.all([

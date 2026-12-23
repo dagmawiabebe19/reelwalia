@@ -9,10 +9,11 @@ import { getEpisodeCaptionsBySeries } from "@/lib/captions/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface AdminSeriesEditPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default async function AdminSeriesEditPage({ params }: AdminSeriesEditPageProps) {
+export default async function AdminSeriesEditPage(props: AdminSeriesEditPageProps) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
 

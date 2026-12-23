@@ -7,11 +7,12 @@ import {
 import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function AdminCharactersPage({
-  searchParams,
-}: {
-  searchParams?: { series?: string };
-}) {
+export default async function AdminCharactersPage(
+  props: {
+    searchParams?: Promise<{ series?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
   const admin = createAdminClient();
   const seriesFilter = searchParams?.series?.trim() || "";

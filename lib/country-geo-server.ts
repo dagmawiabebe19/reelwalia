@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, type UnsafeUnwrappedCookies } from "next/headers";
 import {
   COUNTRY_GEO_COOKIE,
   COUNTRY_UNKNOWN,
@@ -20,7 +20,7 @@ export type ResolvedCountryGeo = {
 
 function readCookieFromStore(): CountryGeoCookie | null {
   try {
-    return parseCountryGeoCookie(cookies().get(COUNTRY_GEO_COOKIE)?.value);
+    return parseCountryGeoCookie((cookies() as unknown as UnsafeUnwrappedCookies).get(COUNTRY_GEO_COOKIE)?.value);
   } catch {
     return null;
   }

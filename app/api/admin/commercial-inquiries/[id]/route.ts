@@ -3,9 +3,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { INQUIRY_STATUSES, type InquiryStatus } from "@/lib/commercials/constants";
 import { adminError, dbError, gateCommercialsAdmin } from "@/lib/commercials/admin-server";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: Ctx) {
+export async function PATCH(request: Request, props: Ctx) {
+  const params = await props.params;
   const denied = await gateCommercialsAdmin();
   if (denied) return denied;
 

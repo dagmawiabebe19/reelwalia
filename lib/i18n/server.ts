@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
+import { cookies, headers, type UnsafeUnwrappedCookies, type UnsafeUnwrappedHeaders } from "next/headers";
 import {
   DEFAULT_LOCALE,
   LOCALES,
@@ -16,8 +16,8 @@ import { createTranslator, type Messages, type Translator } from "@/lib/i18n/tra
 
 export function getLocale(): Locale {
   return resolveLocale({
-    cookie: cookies().get(LOCALE_COOKIE)?.value,
-    acceptLanguage: headers().get("accept-language"),
+    cookie: (cookies() as unknown as UnsafeUnwrappedCookies).get(LOCALE_COOKIE)?.value,
+    acceptLanguage: (headers() as unknown as UnsafeUnwrappedHeaders).get("accept-language"),
   });
 }
 

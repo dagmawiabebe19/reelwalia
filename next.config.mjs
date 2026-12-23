@@ -14,12 +14,10 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  experimental: {
-    // /terms and /privacy read these at request time now that pages follow the visitor's language.
-    outputFileTracingIncludes: {
-      "/terms": ["./content/**/*"],
-      "/privacy": ["./content/**/*"],
-    },
+  // /terms and /privacy read these at request time now that pages follow the visitor's language.
+  outputFileTracingIncludes: {
+    "/terms": ["./content/**/*"],
+    "/privacy": ["./content/**/*"],
   },
   images: {
     // Keep in sync with isOptimizable() in components/ui/PosterImage.tsx.

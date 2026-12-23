@@ -16,10 +16,8 @@ async function safeDeleteBunnyVideo(videoId: string | null | undefined) {
   }
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireAdminApi();
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -76,10 +74,8 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireAdminApi();
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

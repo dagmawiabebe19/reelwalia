@@ -7,11 +7,12 @@ import {
 } from "@/lib/submissions/normalize-submission";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function AdminSubmissionDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function AdminSubmissionDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
 

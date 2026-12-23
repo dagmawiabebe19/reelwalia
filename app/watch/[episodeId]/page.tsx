@@ -39,15 +39,15 @@ import { loadSignedStreamUrls, signThumbnailUrl } from "@/lib/video/stream-urls"
 import { getT } from "@/lib/i18n/server";
 
 interface WatchPageProps {
-  params: { episodeId: string };
-  searchParams: { subscribed?: string; session_id?: string; autoplay?: string; player?: string };
+  params: Promise<{ episodeId: string }>;
+  searchParams: Promise<{ subscribed?: string; session_id?: string; autoplay?: string; player?: string }>;
 }
 
 async function shouldUseNewPlayer(playerParam: string | undefined): Promise<boolean> {
   const decision = {
     envEnabled: newPlayerEnvEnabled(),
     param: parsePlayerParam(playerParam),
-    previewCookie: cookies().get(PLAYER_PREVIEW_COOKIE)?.value === "new",
+    previewCookie: (await cookies()).get(PLAYER_PREVIEW_COOKIE)?.value === "new",
   };
   if (!needsAdminCheck(decision)) return decideNewPlayer({ ...decision, isAdmin: false });
   const {
@@ -243,7 +243,9 @@ async function getWatchData(
   };
 }
 
-export default async function WatchPage({ params, searchParams }: WatchPageProps) {
+export default async function WatchPage(props: WatchPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const tr = getT();
   const { episodeId } = params;
   if (await shouldUseNewPlayer(searchParams.player)) {

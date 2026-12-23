@@ -14,11 +14,12 @@ type SearchParams = {
   to?: string;
 };
 
-export default async function AdminSalesPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function AdminSalesPage(
+  props: {
+    searchParams: Promise<SearchParams>;
+  }
+) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
   const admin = createAdminClient();
   const range = parseAnalyticsRange(searchParams);

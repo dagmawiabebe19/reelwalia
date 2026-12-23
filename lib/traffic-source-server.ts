@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, type UnsafeUnwrappedCookies } from "next/headers";
 import {
   TRAFFIC_SOURCE_COOKIE,
   TRAFFIC_SOURCE_UNKNOWN,
@@ -21,7 +21,7 @@ export type ResolvedTrafficSource = {
 
 function readCookieFromStore(): TrafficSourceCookie | null {
   try {
-    return parseTrafficSourceCookie(cookies().get(TRAFFIC_SOURCE_COOKIE)?.value);
+    return parseTrafficSourceCookie((cookies() as unknown as UnsafeUnwrappedCookies).get(TRAFFIC_SOURCE_COOKIE)?.value);
   } catch {
     return null;
   }

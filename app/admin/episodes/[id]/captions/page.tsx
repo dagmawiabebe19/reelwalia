@@ -4,11 +4,12 @@ import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export default async function AdminEpisodeCaptionsPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function AdminEpisodeCaptionsPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
   const { data: episode } = await admin

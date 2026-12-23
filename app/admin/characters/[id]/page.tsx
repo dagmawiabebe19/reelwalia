@@ -6,11 +6,12 @@ import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Link from "next/link";
 
-export default async function AdminEditCharacterPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function AdminEditCharacterPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
   const characterId = params.id;

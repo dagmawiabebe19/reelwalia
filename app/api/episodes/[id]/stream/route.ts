@@ -12,7 +12,8 @@ const NO_STORE = { "Cache-Control": "private, no-store, max-age=0" };
  * Free episodes (1–4) for everyone; Episode 5+ only with active access
  * (or a just-completed Stripe guest checkout via ?session_id=).
  */
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!UUID_RE.test(params.id)) {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers: NO_STORE });
   }

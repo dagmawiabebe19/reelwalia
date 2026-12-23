@@ -110,8 +110,8 @@ describe("admin gate (shared ADMIN_USER_ID)", () => {
   it("create/patch/delete reject non-admins", async () => {
     state.user = { id: "someone-else" };
     expect((await createCommercial(json({ title: "x" }))).status).toBe(403);
-    expect((await patchCommercial(json({ title: "x" }), { params: { id: ID } })).status).toBe(403);
-    expect((await deleteCommercial(json({}), { params: { id: ID } })).status).toBe(403);
+    expect((await patchCommercial(json({ title: "x" }), { params: Promise.resolve({ id: ID }) })).status).toBe(403);
+    expect((await deleteCommercial(json({}), { params: Promise.resolve({ id: ID }) })).status).toBe(403);
     expect(state.inserted.length + state.updated.length + state.deleted.length).toBe(0);
   });
 });
@@ -165,7 +165,7 @@ describe("commercial rows", () => {
 
   it("patch toggles featured and revalidates", async () => {
     state.row = { video_url: video, thumbnail_url: null };
-    const res = await patchCommercial(json({ is_featured: true }), { params: { id: ID } });
+    const res = await patchCommercial(json({ is_featured: true }), { params: Promise.resolve({ id: ID }) });
     expect(res.status).toBe(200);
     expect(state.updated[0]).toEqual({ is_featured: true });
     expect(state.removed).toHaveLength(0);
@@ -174,13 +174,13 @@ describe("commercial rows", () => {
 
   it("patch with a new video deletes the replaced file", async () => {
     state.row = { video_url: video, thumbnail_url: null };
-    await patchCommercial(json({ video_url: PUBLIC + "videos/zzzzzzzzzz.mp4" }), { params: { id: ID } });
+    await patchCommercial(json({ video_url: PUBLIC + "videos/zzzzzzzzzz.mp4" }), { params: Promise.resolve({ id: ID }) });
     expect(state.removed).toEqual([["videos/bcefghjkmnpq.mp4"]]);
   });
 
   it("delete removes the row and both storage files", async () => {
     state.row = { video_url: video, thumbnail_url: PUBLIC + "thumbs/bcefghjk.jpg" };
-    const res = await deleteCommercial(json({}), { params: { id: ID } });
+    const res = await deleteCommercial(json({}), { params: Promise.resolve({ id: ID }) });
     expect(res.status).toBe(200);
     expect(state.deleted).toEqual([ID]);
     expect(state.removed).toEqual([["videos/bcefghjkmnpq.mp4", "thumbs/bcefghjk.jpg"]]);

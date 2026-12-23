@@ -45,10 +45,8 @@ async function loadEpisodeTracks(episodeId: string) {
   return { episode, tracks: (tracks ?? []) as CaptionTrackRow[], schemaReady: true };
 }
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireAdminApi();
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -110,10 +108,8 @@ export async function GET(
   });
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireAdminApi();
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

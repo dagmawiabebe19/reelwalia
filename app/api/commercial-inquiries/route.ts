@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
   // URL UTMs win; otherwise fall back to the first-touch attribution cookie.
   if (!inquiry.utm_source && !inquiry.utm_medium && !inquiry.utm_campaign) {
-    const firstTouch = parseTrafficSourceCookie(cookies().get(TRAFFIC_SOURCE_COOKIE)?.value);
+    const firstTouch = parseTrafficSourceCookie((await cookies()).get(TRAFFIC_SOURCE_COOKIE)?.value);
     inquiry.utm_source = firstTouch?.utmSource ?? null;
     inquiry.utm_medium = firstTouch?.utmMedium ?? null;
     inquiry.utm_campaign = firstTouch?.utmCampaign ?? null;

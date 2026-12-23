@@ -4,10 +4,11 @@ import { requireAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface NewEpisodePageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default async function NewEpisodePage({ params }: NewEpisodePageProps) {
+export default async function NewEpisodePage(props: NewEpisodePageProps) {
+  const params = await props.params;
   await requireAdmin();
   const admin = createAdminClient();
 

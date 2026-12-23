@@ -18,11 +18,12 @@ type SearchParams = {
   source?: string;
 };
 
-export default async function AdminAnalyticsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function AdminAnalyticsPage(
+  props: {
+    searchParams: Promise<SearchParams>;
+  }
+) {
+  const searchParams = await props.searchParams;
   await requireAdmin();
 
   const seriesList = await listAnalyticsSeries();
