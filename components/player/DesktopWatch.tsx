@@ -41,6 +41,7 @@ import { useKeyboardShortcuts } from "@/components/player/useKeyboardShortcuts";
 import { trackPlayerEvent } from "@/lib/analytics/player-events";
 import { decideDesktopStage, decideFit, pictureRect, shapeOf } from "@/lib/player/orientation";
 import { windowFor, WINDOW_SIZE, type SlotRole } from "@/lib/player/player-window";
+import { episodeLabel, seasonEpisodeNumbers } from "@/lib/player/season-label";
 import { readTheater, saveTheater } from "@/lib/player/settings";
 import { useT } from "#i18n";
 
@@ -113,7 +114,7 @@ export function DesktopWatch() {
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
         <h1 className="mt-1 font-display text-xl uppercase leading-tight tracking-wide sm:text-2xl">
-          {tr("Episode {0} / {1}", [current.number, episodes.length])}
+          {episodeLabel(tr, data.series.orientation, episodes, current.number)}
           {current.title && current.title !== `Episode ${current.number}` ? ` · ${current.title}` : ""}
         </h1>
         {current.description && <p className="rw-body mt-2 max-w-3xl">{tr.maybe(current.description)}</p>}
@@ -193,7 +194,7 @@ export function DesktopWatch() {
               </span>
             </div>
             <div className="mt-3">
-              <EpisodeGrid method="grid" columns={theaterActive ? 12 : 6} />
+              <EpisodeGrid method="grid" columns={theaterActive ? 10 : 5} />
             </div>
           </div>
         </aside>
@@ -392,7 +393,7 @@ function Stage({
         <CountdownPill />
       </div>
 
-      {player.endOfSeries && <EndOfSeriesOverlay seriesTitle={data.series.title} seriesSlug={data.series.slug} otherSeries={data.otherSeries} />}
+      {player.endOfSeries && <EndOfSeriesOverlay seriesTitle={data.series.title} seriesSlug={data.series.slug} otherSeries={data.otherSeries} episodeNumbers={seasonEpisodeNumbers(data.series.orientation, episodes)} />}
 
       {fullscreen && (
         <div
@@ -400,7 +401,7 @@ function Stage({
             controls.visible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <p className="text-sm font-semibold">{tr("{0} · Episode {1} / {2}", [data.series.title, current.number, episodes.length])}</p>
+          <p className="text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series.orientation, episodes, current.number)}`}</p>
         </div>
       )}
 

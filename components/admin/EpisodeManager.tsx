@@ -1,5 +1,6 @@
 "use client";
 
+import { seasonOf } from "@/lib/seasons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
@@ -539,7 +540,7 @@ export function EpisodeManager({
         </ul>
       )}
 
-      <p className="text-xs text-gray-500">Next episode number: {nextEpisodeNumber}</p>
+      <p className="text-xs text-gray-500">Next episode number: {nextEpisodeNumber} (Season {seasonOf(nextEpisodeNumber)})</p>
 
       {/* Captions Modal */}
       <Modal

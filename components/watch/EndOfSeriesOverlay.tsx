@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SeriesRow } from "@/components/home/SeriesRow";
+import { SeasonSummary } from "@/components/watch/SeasonLabel";
 import { LEAD_SERIES_SLUGS } from "@/lib/catalog-order";
 import type { Series } from "@/lib/types/database";
 import { useT } from "#i18n";
@@ -15,12 +16,14 @@ interface EndOfSeriesOverlayProps {
   seriesTitle: string;
   seriesSlug: string;
   otherSeries: OtherSeries[];
+  episodeNumbers?: number[];
 }
 
 export function EndOfSeriesOverlay({
   seriesTitle,
   seriesSlug,
   otherSeries,
+  episodeNumbers,
 }: EndOfSeriesOverlayProps) {
   const tr = useT();
   const next = LEAD_SERIES_SLUGS.filter((slug) => slug !== seriesSlug)
@@ -40,6 +43,8 @@ export function EndOfSeriesOverlay({
         <p className="mt-2 text-sm text-zinc-300">
           {tr("You've watched every episode released so far.")}
         </p>
+
+        {episodeNumbers && <SeasonSummary episodeNumbers={episodeNumbers} className="mt-3" />}
 
         {next && (
           <Link

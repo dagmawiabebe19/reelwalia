@@ -57,6 +57,7 @@ import {
 import { PosterImage } from "@/components/ui/PosterImage";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
+import { SeasonSummary } from "@/components/watch/SeasonLabel";
 import { useT } from "#i18n";
 
 interface PaywallModalProps {
@@ -68,6 +69,8 @@ interface PaywallModalProps {
   copyVariant?: PaywallCopyVariant;
   moreEpisodesComingSoon?: boolean;
   isAuthenticated?: boolean;
+  /** Released episodes of this series, to show what each season has today. */
+  episodeNumbers?: number[];
   /** Reopen this wallet guide after a cancelled Stripe checkout. */
   retryGuide?: CheckoutRetryGuide | null;
 }
@@ -149,6 +152,7 @@ export function PaywallModal({
   copyVariant = "default",
   moreEpisodesComingSoon = false,
   isAuthenticated = false,
+  episodeNumbers,
   retryGuide = null,
 }: PaywallModalProps) {
   const tr = useT();
@@ -523,6 +527,9 @@ export function PaywallModal({
               </span>
             </h2>
             <p className="mt-2.5 text-sm font-medium text-zinc-300">{[subhead, note].filter(Boolean).map((line) => tr.maybe(line)).join(" ")}</p>
+            {episodeNumbers && (
+              <SeasonSummary episodeNumbers={episodeNumbers} className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" />
+            )}
             <PaywallPromoBanner promo={promo} />
 
             <PaywallProviderPicker

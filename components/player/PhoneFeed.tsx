@@ -47,6 +47,7 @@ import { GestureRecognizer, tapZone } from "@/lib/player/gestures";
 import { decidePhoneLayout, shapeOf, type PhoneLayout } from "@/lib/player/orientation";
 import { windowFor, WINDOW_SIZE, type SlotRole } from "@/lib/player/player-window";
 import { decideSnap, dragOffset, settleDurationMs } from "@/lib/player/swipe-physics";
+import { episodeLabel, lastInSeason, seasonEpisodeNumbers } from "@/lib/player/season-label";
 import type { PlayerEpisode } from "@/lib/player/types";
 import { useT } from "#i18n";
 
@@ -345,7 +346,6 @@ export function PhoneFeed() {
   const captionInsetRight = overlayOnPicture ? RAIL_WIDTH : 12;
 
   const sheetSide = landscape ? "right" : "bottom";
-  const total = episodes.length;
 
   return (
     <div
@@ -385,7 +385,6 @@ export function PhoneFeed() {
                     episode={episode}
                     layout={slideLayout}
                     isCurrent={isCurrent}
-                    total={total}
                     safeBottom={safe.bottom}
                     onInfoHeight={isCurrent ? setInfoHeight : undefined}
                     onOpenSheet={openSheet}
@@ -455,7 +454,7 @@ export function PhoneFeed() {
 
         {player.endOfSeries && (
           <div data-no-gesture>
-            <EndOfSeriesOverlay seriesTitle={data.series.title} seriesSlug={data.series.slug} otherSeries={data.otherSeries} />
+            <EndOfSeriesOverlay seriesTitle={data.series.title} seriesSlug={data.series.slug} otherSeries={data.otherSeries} episodeNumbers={seasonEpisodeNumbers(data.series.orientation, episodes)} />
           </div>
         )}
 
@@ -486,7 +485,6 @@ function SlideOverlay({
   episode,
   layout,
   isCurrent,
-  total,
   safeBottom,
   onInfoHeight,
   onOpenSheet,
@@ -496,7 +494,6 @@ function SlideOverlay({
   episode: PlayerEpisode;
   layout: PhoneLayout;
   isCurrent: boolean;
-  total: number;
   safeBottom: number;
   onInfoHeight?: (h: number) => void;
   onOpenSheet: (sheet: "episodes" | "chat" | "captions") => void;
@@ -527,7 +524,7 @@ function SlideOverlay({
   const info = (
     <>
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
-      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{tr("Episode {0} / {1}", [episode.number, total])}</p>
+      <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{episodeLabel(tr, data.series.orientation, player.episodes, episode.number)}</p>
       {(episode.description || data.series.description) && (
         <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/80">{tr.maybe(episode.description) || tr.maybe(data.series.description)}</p>
       )}
@@ -552,7 +549,7 @@ function SlideOverlay({
           </button>
         )}
         <div className="absolute inset-x-0 z-10 px-4" style={{ top: below + 10 }}>
-          <Rail episode={episode} total={total} orientation="row" onOpenSheet={onOpenSheet} onShare={onShare} />
+          <Rail episode={episode} orientation="row" onOpenSheet={onOpenSheet} onShare={onShare} />
           {layout.infoBelowPicture && (
             <div ref={infoRef} className="mt-3">
               {info}
@@ -579,7 +576,7 @@ function SlideOverlay({
         {info}
       </div>
       <div className="absolute right-2 z-10" style={{ bottom: safeBottom + 34, width: RAIL_WIDTH - 8 }}>
-        <Rail episode={episode} total={total} orientation="column" onOpenSheet={onOpenSheet} onShare={onShare} />
+        <Rail episode={episode} orientation="column" onOpenSheet={onOpenSheet} onShare={onShare} />
       </div>
     </>
   );
@@ -587,13 +584,11 @@ function SlideOverlay({
 
 function Rail({
   episode,
-  total,
   orientation,
   onOpenSheet,
   onShare,
 }: {
   episode: PlayerEpisode;
-  total: number;
   orientation: "column" | "row";
   onOpenSheet: (sheet: "episodes" | "chat" | "captions") => void;
   onShare: () => void;
@@ -620,7 +615,7 @@ function Rail({
     },
     {
       key: "episodes",
-      label: `${episode.number}/${total}`,
+      label: `${episode.number}/${lastInSeason(player.episodes, episode.number)}`,
       icon: <GridIcon className="h-6 w-6" />,
       onClick: () => onOpenSheet("episodes"),
     },
@@ -778,7 +773,7 @@ function LandscapeControls({
             <BackIcon className="h-6 w-6" />
           </Link>
         )}
-        <p className="min-w-0 truncate text-sm font-semibold">{tr("{0} · Episode {1} / {2}", [data.series.title, current.number, episodes.length])}</p>
+        <p className="min-w-0 truncate text-sm font-semibold">{`${data.series.title} · ${episodeLabel(tr, data.series.orientation, episodes, current.number)}`}</p>
       </div>
 
       {!current.locked && !current.unavailable && (

@@ -11,6 +11,7 @@ import { SubscribeBanner } from "@/components/watch/SubscribeBanner";
 import { WatchlistButton } from "@/components/series/WatchlistButton";
 import { SeriesComingSoonView } from "@/components/series/SeriesComingSoonView";
 import { Card } from "@/components/ui/Card";
+import { SeasonHeading } from "@/components/watch/SeasonLabel";
 import { ViewCount } from "@/components/ui/ViewCount";
 import { canWatchEpisode, resolveViewerFreeEpisodeCount } from "@/lib/access";
 import { getViewerAccess } from "@/lib/payments/access";
@@ -25,6 +26,7 @@ import { listPaywallCatalogPosters } from "@/lib/paywall-catalog-server";
 import { isComingSoonSeries } from "@/lib/coming-soon";
 import { getEpisodeDisplayViewCount } from "@/lib/episode-view-count";
 import { normalizeSeriesOrientation } from "@/lib/series-orientation";
+import { groupBySeason, isStandaloneFilm } from "@/lib/seasons";
 import { createClient } from "@/lib/supabase/server";
 import { getT, languageAlternates } from "@/lib/i18n/server";
 
@@ -148,7 +150,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
   const firstEpisode = episodes[0];
   const seriesOrientation = normalizeSeriesOrientation(series.orientation);
   const isLandscapeSeries = seriesOrientation === "landscape";
-  const isLandscapeStandaloneFilm = isLandscapeSeries && episodes.length === 1;
+  const isLandscapeStandaloneFilm = isStandaloneFilm(seriesOrientation, episodes.length);
   const episodeThumbnailAspectClass = isLandscapeSeries
     ? "aspect-video"
     : "aspect-[9/16]";
@@ -223,65 +225,72 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
               {!episodes.length ? (
                 <p className="mt-4 text-sm text-gray-400">{tr("No episodes yet.")}</p>
               ) : (
-                <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-                  {episodes.map((ep) => (
-                    <li key={ep.id}>
-                      <WatchEpisodeLink
-                        episodeId={ep.id}
-                        className="group block min-h-11 transition duration-200 hover:opacity-95"
-                      >
-                        <div
-                          className={`rw-card rw-card-hover rw-card-media relative ${episodeThumbnailAspectClass} overflow-hidden rounded-lg bg-zinc-900`}
-                        >
-                          {ep.thumbnail_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={ep.thumbnail_url}
-                              alt={tr("Episode {0}", [ep.episode_number])}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-lg font-semibold text-gray-500">
-                              {ep.episode_number}
-                            </div>
-                          )}
-                          <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-xs font-semibold text-white">
-                            {ep.episode_number}
-                          </span>
-                          {ep.is_free ? (
-                            <span className="absolute right-2 top-2 text-xs font-medium uppercase text-obsidian-red">
-                              {tr("Free")}
-                            </span>
-                          ) : ep.locked ? (
-                            <span className="absolute right-2 top-2 rounded bg-black/70 p-1">
-                              <svg
-                                viewBox="0 0 16 16"
-                                className="h-3 w-3 text-gray-300"
-                                fill="currentColor"
+                <div className="mt-4 space-y-10">
+                  {groupBySeason(episodes, (ep) => ep.episode_number).map((season) => (
+                    <div key={season.number}>
+                      <SeasonHeading season={season} size="lg" />
+                      <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                        {season.episodes.map((ep) => (
+                          <li key={ep.id}>
+                            <WatchEpisodeLink
+                              episodeId={ep.id}
+                              className="group block min-h-11 transition duration-200 hover:opacity-95"
+                            >
+                              <div
+                                className={`rw-card rw-card-hover rw-card-media relative ${episodeThumbnailAspectClass} overflow-hidden rounded-lg bg-zinc-900`}
                               >
-                                <path d="M11 7V5a3 3 0 00-6 0v2H4a1 1 0 00-1 1v5a1 1 0 001 1h8a1 1 0 001-1V8a1 1 0 00-1-1h-1zm-2 0H7V5a1.5 1.5 0 013 0v2z" />
-                              </svg>
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="rw-caption mt-2">{tr("Episode {0}", [ep.episode_number])}</p>
-                        <p className="line-clamp-2 text-sm font-semibold tracking-tight text-white">
-                          {tr.maybe(ep.title)}
-                        </p>
-                        {ep.duration_seconds != null && ep.duration_seconds > 0 && (
-                          <p className="rw-caption mt-0.5">
-                            {Math.floor(ep.duration_seconds / 60)}:
-                            {String(ep.duration_seconds % 60).padStart(2, "0")}
-                          </p>
-                        )}
-                        <ViewCount
-                          count={getEpisodeDisplayViewCount(ep)}
-                          className="rw-caption mt-0.5"
-                        />
-                      </WatchEpisodeLink>
-                    </li>
+                                {ep.thumbnail_url ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={ep.thumbnail_url}
+                                    alt={tr("Episode {0}", [ep.episode_number])}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full items-center justify-center text-lg font-semibold text-gray-500">
+                                    {ep.episode_number}
+                                  </div>
+                                )}
+                                <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-xs font-semibold text-white">
+                                  {ep.episode_number}
+                                </span>
+                                {ep.is_free ? (
+                                  <span className="absolute right-2 top-2 text-xs font-medium uppercase text-obsidian-red">
+                                    {tr("Free")}
+                                  </span>
+                                ) : ep.locked ? (
+                                  <span className="absolute right-2 top-2 rounded bg-black/70 p-1">
+                                    <svg
+                                      viewBox="0 0 16 16"
+                                      className="h-3 w-3 text-gray-300"
+                                      fill="currentColor"
+                                    >
+                                      <path d="M11 7V5a3 3 0 00-6 0v2H4a1 1 0 00-1 1v5a1 1 0 001 1h8a1 1 0 001-1V8a1 1 0 00-1-1h-1zm-2 0H7V5a1.5 1.5 0 013 0v2z" />
+                                    </svg>
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="rw-caption mt-2">{tr("Episode {0}", [ep.episode_number])}</p>
+                              <p className="line-clamp-2 text-sm font-semibold tracking-tight text-white">
+                                {tr.maybe(ep.title)}
+                              </p>
+                              {ep.duration_seconds != null && ep.duration_seconds > 0 && (
+                                <p className="rw-caption mt-0.5">
+                                  {Math.floor(ep.duration_seconds / 60)}:
+                                  {String(ep.duration_seconds % 60).padStart(2, "0")}
+                                </p>
+                              )}
+                              <ViewCount
+                                count={getEpisodeDisplayViewCount(ep)}
+                                className="rw-caption mt-0.5"
+                              />
+                            </WatchEpisodeLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
-                </ul>
+                </div>
               )}
             </section>
             )}
@@ -294,6 +303,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
           episodeId={firstEpisode.id}
           seriesSlug={series.slug}
           isAuthenticated={isAuthenticated}
+          episodeNumbers={isLandscapeStandaloneFilm ? undefined : episodes.map((ep) => ep.episode_number)}
         />
       )}
     </div>

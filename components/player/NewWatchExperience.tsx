@@ -26,6 +26,7 @@ import {
   captionPreferences,
 } from "@/lib/captions/player-choice";
 import { canUseWebkitVideoFullscreen, isIOSDevice, isNativeVideoFullscreen } from "@/lib/landscape-rotate-fullscreen";
+import { seasonEpisodeNumbers } from "@/lib/player/season-label";
 import { resolveEpisodeAspect, shapeOf } from "@/lib/player/orientation";
 import { PlaybackController, type ControllerState } from "@/lib/player/playback-controller";
 import { readEpisodePositions, resumePosition, saveEpisodePosition } from "@/lib/player/resume";
@@ -904,6 +905,7 @@ export function NewWatchExperience({
         seriesSlug={series.slug}
         trigger={paywall?.trigger}
         copyVariant={paywall?.copyVariant ?? "default"}
+        episodeNumbers={seasonEpisodeNumbers(series.orientation, episodes)}
         isAuthenticated={isAuthenticated}
         retryGuide={paywall?.trigger === "direct_navigation" ? retryGuide : null}
       />

@@ -12,6 +12,7 @@ interface SubscribeBannerProps {
   seriesSlug: string;
   isAuthenticated: boolean;
   placement?: "viewport" | "below-player";
+  episodeNumbers?: number[];
 }
 
 const weekPlan = getPlanDisplay("1week");
@@ -21,6 +22,7 @@ export function SubscribeBanner({
   seriesSlug,
   isAuthenticated,
   placement = "viewport",
+  episodeNumbers,
 }: SubscribeBannerProps) {
   const tr = useT();
   const fromPriceLabel = tr("From {0}", [`${formatUsd(weekPlan.amount)}${tr(weekPlan.priceSuffix)}`]);
@@ -132,6 +134,7 @@ export function SubscribeBanner({
         episodeId={episodeId}
         seriesSlug={seriesSlug}
         trigger="persistent_cta"
+        episodeNumbers={episodeNumbers}
         isAuthenticated={isAuthenticated}
         retryGuide={retryGuide}
       />

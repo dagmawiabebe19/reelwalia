@@ -10,6 +10,8 @@ import { SHORTCUTS } from "@/lib/player/keyboard";
 import { watchedFraction } from "@/lib/player/resume";
 import { PLAYBACK_SPEEDS } from "@/lib/player/settings";
 import { readEpisodePositions } from "@/lib/player/resume";
+import { groupBySeason, isStandaloneFilm } from "@/lib/seasons";
+import { SeasonHeading } from "@/components/watch/SeasonLabel";
 import { useT } from "#i18n";
 
 /** Numbered episode grid: locks, current highlighted, watched progress. */
@@ -23,55 +25,62 @@ export function EpisodeGrid({
   columns?: number;
 }) {
   const tr = useT();
-  const { episodes, current, goTo, openPaywall } = usePlayer();
+  const { data, episodes, current, goTo, openPaywall } = usePlayer();
   const [positions, setPositions] = useState<Record<string, { seconds: number; duration: number }>>({});
   useEffect(() => setPositions(readEpisodePositions()), [current.id]);
 
   return (
-    <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} data-episode-grid>
-      {episodes.map((ep, i) => {
-        const isCurrent = ep.id === current.id;
-        const local = positions[ep.id];
-        const fraction = watchedFraction(
-          Math.max(local?.seconds ?? 0, ep.progressSeconds),
-          ep.durationSeconds ?? local?.duration ?? null,
-          ep.completed
-        );
-        return (
-          <li key={ep.id}>
-            <button
-              type="button"
-              onClick={() => {
-                if (isCurrent) {
-                  if (ep.locked) openPaywall({ episodeId: ep.id, trigger: "locked_episode_click" });
-                  onPicked?.();
-                  return;
-                }
-                goTo(i, method);
-                onPicked?.();
-              }}
-              aria-current={isCurrent ? "true" : undefined}
-              aria-label={ep.locked ? tr("Episode {0} (locked)", [ep.number]) : tr("Episode {0}", [ep.number])}
-              className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg text-sm font-semibold tabular-nums transition active:scale-95 ${
-                isCurrent
-                  ? "bg-obsidian-red text-white ring-2 ring-obsidian-red/60"
-                  : ep.locked
-                    ? "bg-white/[0.06] text-white/45"
-                    : "bg-white/[0.1] text-white hover:bg-white/[0.16]"
-              }`}
-            >
-              {ep.number}
-              {ep.locked && <LockIcon className="absolute right-1 top-1 h-3 w-3 opacity-70" />}
-              {!ep.locked && fraction > 0 && !isCurrent && (
-                <span className="absolute inset-x-1 bottom-1 h-[3px] overflow-hidden rounded-full bg-white/15">
-                  <span className="block h-full bg-obsidian-red" style={{ width: `${fraction * 100}%` }} />
-                </span>
-              )}
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="space-y-5" data-episode-grid>
+      {groupBySeason(episodes.map((ep, i) => ({ ep, i })), ({ ep }) => ep.number).map((season) => (
+        <section key={season.number} className="space-y-2">
+          {!isStandaloneFilm(data.series.orientation, episodes.length) && <SeasonHeading season={season} />}
+          <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            {season.episodes.map(({ ep, i }) => {
+              const isCurrent = ep.id === current.id;
+              const local = positions[ep.id];
+              const fraction = watchedFraction(
+                Math.max(local?.seconds ?? 0, ep.progressSeconds),
+                ep.durationSeconds ?? local?.duration ?? null,
+                ep.completed
+              );
+              return (
+                <li key={ep.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isCurrent) {
+                        if (ep.locked) openPaywall({ episodeId: ep.id, trigger: "locked_episode_click" });
+                        onPicked?.();
+                        return;
+                      }
+                      goTo(i, method);
+                      onPicked?.();
+                    }}
+                    aria-current={isCurrent ? "true" : undefined}
+                    aria-label={ep.locked ? tr("Episode {0} (locked)", [ep.number]) : tr("Episode {0}", [ep.number])}
+                    className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg text-sm font-semibold tabular-nums transition active:scale-95 ${
+                      isCurrent
+                        ? "bg-obsidian-red text-white ring-2 ring-obsidian-red/60"
+                        : ep.locked
+                          ? "bg-white/[0.06] text-white/45"
+                          : "bg-white/[0.1] text-white hover:bg-white/[0.16]"
+                    }`}
+                  >
+                    {ep.number}
+                    {ep.locked && <LockIcon className="absolute right-1 top-1 h-3 w-3 opacity-70" />}
+                    {!ep.locked && fraction > 0 && !isCurrent && (
+                      <span className="absolute inset-x-1 bottom-1 h-[3px] overflow-hidden rounded-full bg-white/15">
+                        <span className="block h-full bg-obsidian-red" style={{ width: `${fraction * 100}%` }} />
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
   );
 }
 
