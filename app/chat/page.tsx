@@ -81,10 +81,10 @@ export default async function ChatPickerPage() {
             ← Back home
           </Link>
           <h1 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">
-            The characters are online.
+            Chat with the characters
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-zinc-400">
-            Pick someone to talk to. They only know what you&apos;ve watched so
+            These are AI versions of the characters, not real people. They only know what you&apos;ve watched so
             far — no spoilers ahead.
           </p>
         </div>

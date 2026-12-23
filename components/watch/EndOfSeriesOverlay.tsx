@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SeriesRow } from "@/components/home/SeriesRow";
+import { LEAD_SERIES_SLUGS } from "@/lib/catalog-order";
 import type { Series } from "@/lib/types/database";
 
 type OtherSeries = Pick<
@@ -20,25 +21,42 @@ export function EndOfSeriesOverlay({
   seriesSlug,
   otherSeries,
 }: EndOfSeriesOverlayProps) {
+  const next = LEAD_SERIES_SLUGS.filter((slug) => slug !== seriesSlug)
+    .map((slug) => otherSeries.find((item) => item.slug === slug))
+    .find(Boolean);
+
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center p-4">
       <div className="max-h-[85%] w-full max-w-md overflow-y-auto rounded-xl bg-black/80 p-4 backdrop-blur-md sm:p-5">
         <p className="font-display text-xs uppercase tracking-wide text-obsidian-red">
-          You&apos;re All Caught Up
+          You&apos;re up to date
         </p>
         <h2 className="mt-2 font-display text-xl uppercase text-white sm:text-2xl">
           {seriesTitle}
         </h2>
 
+        <p className="mt-2 text-sm text-zinc-300">
+          You&apos;ve watched every episode released so far.
+        </p>
+
+        {next && (
+          <Link
+            href={`/series/${next.slug}`}
+            className="rw-btn-primary mt-4 inline-flex min-h-11 w-full items-center justify-center text-sm"
+          >
+            Watch {next.title}
+          </Link>
+        )}
+
         {otherSeries.length > 0 && (
           <div className="mt-5">
-            <SeriesRow title="More from Walia Studios" series={otherSeries} />
+            <SeriesRow title="More series" series={otherSeries} />
           </div>
         )}
 
         <Link
           href={`/series/${seriesSlug}`}
-          className="rw-btn-primary mt-5 inline-flex min-h-11 w-full items-center justify-center text-sm"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center text-sm text-zinc-300 hover:text-white"
         >
           Back to Series
         </Link>

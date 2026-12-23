@@ -43,7 +43,10 @@ export function Footer() {
           </Link>
         </nav>
 
-        <p className="mt-6 text-xs text-zinc-500">
+        <p className="mt-6 text-center text-xs text-zinc-400">
+          Many ReelWalia series are made with AI. Look for the label on each series page.
+        </p>
+        <p className="mt-2 text-xs text-zinc-500">
           &copy; 2026 Walia Studios LLC. All rights reserved.
         </p>
       </div>

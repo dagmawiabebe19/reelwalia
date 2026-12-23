@@ -1,21 +1,6 @@
+/** Only list languages the caption pipeline really produces (AUTO_CAPTION_LANGUAGES). */
 export const SUBTITLES_PROMO = {
-  headline: "Stories that move you — now in your language",
-  subheadline: "Subtitles in 13 languages",
-  badge: "CC · 13 languages",
-  languages: [
-    "English",
-    "Español",
-    "Français",
-    "Português",
-    "አማርኛ",
-    "Deutsch",
-    "Nederlands",
-    "日本語",
-    "한국어",
-    "中文",
-    "Русский",
-    "العربية",
-    "Kiswahili",
-  ],
+  badge: "Subtitles",
+  languages: ["English", "Español", "አማርኛ", "Kiswahili"],
+  note: "on most episodes",
 } as const;
-

@@ -4,6 +4,7 @@ import Hls from "hls.js";
 import { signedUrlExpiresSoon } from "@/lib/video/signed-url";
 import { fetchFreshStreamUrl } from "@/lib/video/stream-client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PosterImage } from "@/components/ui/PosterImage";
 import { Button } from "@/components/ui/Button";
 import { MutedIcon, SoundOnIcon } from "@/components/video/SoundIcons";
 import { WatchEpisodeLink } from "@/components/watch/WatchEpisodeLink";
@@ -209,12 +210,13 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
     <section className="relative overflow-hidden rounded-xl border border-white/[0.08] shadow-hero-vignette">
       <div className="relative aspect-[16/10] min-h-[280px] w-full bg-zinc-950 sm:aspect-[2/1] sm:min-h-[360px] lg:aspect-[21/9] lg:min-h-[400px]">
         {imageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <PosterImage
             key={active.id}
             src={imageSrc}
             alt=""
-            className="absolute inset-0 h-full w-full animate-subscribe-fade-in object-contain object-center sm:object-cover sm:object-[66%_18%] lg:object-[58%_20%]"
+            priority={activeIndex === 0}
+            sizes="(min-width: 1280px) 1232px, 100vw"
+            className="animate-subscribe-fade-in object-contain object-center sm:object-cover sm:object-[66%_18%] lg:object-[58%_20%]"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 to-black" />

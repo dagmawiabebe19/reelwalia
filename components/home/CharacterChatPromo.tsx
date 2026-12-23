@@ -18,13 +18,13 @@ function chatHref(character: PromoCharacter): string {
 function attributedWaitingLine(characters: PromoCharacter[]): string {
   if (characters.length === 1) {
     const c = characters[0];
-    return `${c.name} from ${c.seriesTitle} is waiting. Say something.`;
+    return `${c.name} from ${c.seriesTitle}`;
   }
   const names = characters
     .slice(0, 3)
     .map((c) => `${c.name} from ${c.seriesTitle}`)
     .join(" · ");
-  return `${names} are waiting. Say something.`;
+  return names;
 }
 
 export function CharacterChatPromo({
@@ -84,19 +84,18 @@ export function CharacterChatPromo({
                     avatarUrl={character.avatar_url}
                     sizeClass="h-12 w-12 sm:h-14 sm:w-14"
                     textClass="text-base sm:text-lg"
-                    online
                   />
                 </Link>
               ))}
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-400/90">
-              Online now
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+              AI chat
             </span>
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg uppercase leading-tight tracking-wide text-white sm:text-xl">
-              The characters are online.
+              Chat with an AI version of the character
             </p>
             <p className="mt-1 text-sm leading-relaxed text-zinc-300">
               {supporting}

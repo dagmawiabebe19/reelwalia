@@ -1,5 +1,19 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    // Keep in sync with isOptimizable() in components/ui/PosterImage.tsx.
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "joqibhmmegycfadipnki.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
+    ],
+    // Few widths = few billed transformations.
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [160, 256, 384],
+    minimumCacheTTL: 2678400,
+  },
   async redirects() {
     return [{ source: "/commercials", destination: "/ads", permanent: true }];
   },

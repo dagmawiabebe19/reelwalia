@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PosterImage } from "@/components/ui/PosterImage";
 import type { Series } from "@/lib/types/database";
 
 type SeriesCard = Pick<
@@ -24,13 +25,13 @@ export function SeriesRow({ title, series }: SeriesRowProps) {
             href={`/series/${item.slug}`}
             className="group w-[8.75rem] shrink-0 sm:w-48 lg:w-52"
           >
-            <div className="rw-card rw-card-hover rw-card-media aspect-[2/3]">
+            <div className="rw-card rw-card-hover rw-card-media relative aspect-[2/3] overflow-hidden">
               {item.poster_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <PosterImage
                   src={item.poster_url}
                   alt={item.title}
-                  className="h-full w-full object-cover"
+                  sizes="(min-width: 1024px) 208px, (min-width: 640px) 192px, 140px"
+                  className="object-cover"
                 />
               ) : (
                 <div className="flex h-full flex-col justify-end bg-gradient-to-b from-zinc-900 to-black p-3">

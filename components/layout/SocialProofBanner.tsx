@@ -25,7 +25,7 @@ export function SocialProofBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!readDismissed()) setVisible(true);
+    if (VIEWS_PROOF_LABEL && !readDismissed()) setVisible(true);
   }, []);
 
   if (!visible) return null;

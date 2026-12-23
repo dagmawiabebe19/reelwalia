@@ -410,7 +410,7 @@ export function ChatList() {
         return (
           <li key={character.id}>
             <Link href={href} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 active:scale-[0.99]">
-              <CharacterAvatar name={character.name} avatarUrl={character.avatar_url} sizeClass="h-12 w-12" textClass="text-lg" online />
+              <CharacterAvatar name={character.name} avatarUrl={character.avatar_url} sizeClass="h-12 w-12" textClass="text-lg" />
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm uppercase tracking-wide text-white">{character.name}</p>
                 {character.short_bio && <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{character.short_bio}</p>}

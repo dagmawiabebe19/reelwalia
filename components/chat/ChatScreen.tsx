@@ -415,13 +415,12 @@ export function ChatScreen({
               avatarUrl={character.avatar_url}
               sizeClass="h-24 w-24"
               textClass="text-3xl"
-              online
             />
             <p className="mt-3 font-display text-xl uppercase tracking-wide text-white drop-shadow">
               {character.name}
             </p>
             <p className="mt-0.5 text-xs text-amber-100/70">
-              {seriesTitle} · <span className="text-emerald-400">online</span>
+              {seriesTitle} · <span className="text-zinc-200">AI character</span>
             </p>
           </div>
         </header>
@@ -433,14 +432,13 @@ export function ChatScreen({
             avatarUrl={character.avatar_url}
             sizeClass="h-11 w-11"
             textClass="text-base"
-            online
           />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-sm uppercase tracking-wide text-white">
               {character.name}
             </p>
             <p className="truncate text-[11px] text-zinc-500">
-              {seriesTitle} · <span className="text-emerald-400">online</span>
+              {seriesTitle} · <span className="text-zinc-200">AI character</span>
             </p>
           </div>
         </div>
@@ -493,7 +491,6 @@ export function ChatScreen({
               avatarUrl={character.avatar_url}
               sizeClass="h-24 w-24"
               textClass="text-3xl"
-              online
             />
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-obsidian-red">
@@ -502,7 +499,7 @@ export function ChatScreen({
               <h1 className="mt-2 font-display text-4xl uppercase leading-none tracking-wide text-white drop-shadow-lg xl:text-5xl">
                 {character.name}
               </h1>
-              <p className="mt-2 text-sm text-emerald-400">Online now</p>
+              <p className="mt-2 text-sm text-zinc-300">AI character. Not a real person.</p>
             </div>
             {character.short_bio && (
               <p className="text-sm leading-relaxed text-zinc-200/90 drop-shadow">

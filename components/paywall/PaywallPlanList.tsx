@@ -104,7 +104,7 @@ export function PaywallPlanList({
         }`}
       >
         <div className="rounded-t-[0.65rem] border-b border-red-900/40 bg-gradient-to-r from-obsidian-red via-red-500 to-obsidian-red px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.22em] text-white">
-          Most Popular{provider === "chapa" ? " · Best value" : ""}
+          Lowest price per day
         </div>
         <button
           type="button"

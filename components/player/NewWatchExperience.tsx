@@ -465,13 +465,8 @@ export function NewWatchExperience({
         goToRef.current(nextIndex, "auto");
         return;
       }
-      if (isSubscribed) {
-        setEndOfSeries(true);
-      } else {
-        void exitFullscreenRef.current().then(() =>
-          setPaywall({ episodeId: episode.id, trigger: "end_of_final_episode", copyVariant: "end_of_final_episode" })
-        );
-      }
+      // Nothing left to unlock in this series: never sell a next episode that doesn't exist.
+      void exitFullscreenRef.current().then(() => setEndOfSeries(true));
     };
 
     video.addEventListener("playing", onPlaying);

@@ -54,10 +54,6 @@ export const PAYWALL_INCLUDED = [
     id: "no-ads",
     label: "No ads, no interruptions",
   },
-  {
-    id: "new",
-    label: "New Drama Series Every Month",
-  },
 ] as const;
 
 /**

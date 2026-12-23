@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PosterImage } from "@/components/ui/PosterImage";
 import type { Series } from "@/lib/types/database";
 import { ComingSoonBadge } from "@/components/series/ComingSoonBadge";
 import { ComingSoonPosterArt } from "@/components/series/ComingSoonPosterArt";
@@ -35,11 +36,11 @@ export function ComingSoonRow({ series }: ComingSoonRowProps) {
             <div className="rw-card relative aspect-[9/16] overflow-hidden rounded-lg border border-white/10">
               {item.poster_url ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <PosterImage
                     src={item.poster_url}
                     alt=""
-                    className="h-full w-full object-cover opacity-90"
+                    sizes="(min-width: 1024px) 160px, (min-width: 640px) 144px, 120px"
+                    className="object-cover opacity-90"
                   />
                   <ComingSoonBadge className="absolute bottom-2 left-2 z-10" />
                 </>

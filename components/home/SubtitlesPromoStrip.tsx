@@ -8,7 +8,7 @@ export function SubtitlesPromoStrip() {
           {SUBTITLES_PROMO.badge}
         </span>
         <p className="line-clamp-2 text-xs leading-relaxed text-zinc-300 sm:text-sm">
-          {SUBTITLES_PROMO.languages.join(" · ")}
+          {SUBTITLES_PROMO.languages.join(" · ")} {SUBTITLES_PROMO.note}
         </p>
       </div>
     </section>

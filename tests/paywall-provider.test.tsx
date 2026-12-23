@@ -119,7 +119,7 @@ describe("paywall plan emphasis", () => {
     );
     expect(html.split('data-featured="true"').length - 1).toBe(1);
     expect(html).toMatch(/data-plan="1month"[^>]*data-featured="true"|data-featured="true"[^>]*data-plan="1month"/);
-    expect(html).toContain("Most Popular");
+    expect(html).toContain("Lowest price per day");
     expect(html).toContain('data-plan="1week"');
     expect(html).toContain('data-plan="2week"');
   });

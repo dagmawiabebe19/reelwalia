@@ -54,6 +54,7 @@ import {
   TelebirrMastercardStep,
   type TelebirrStepLanguage,
 } from "@/components/paywall/TelebirrMastercardStep";
+import { PosterImage } from "@/components/ui/PosterImage";
 import { PaywallPromoBanner } from "@/components/paywall/PaywallPromoBanner";
 import { PaywallProviderPicker } from "@/components/paywall/PaywallProviderPicker";
 
@@ -559,14 +560,9 @@ export function PaywallModal({
                   {catalogPosters.map((item) => (
                     <div
                       key={item.id}
-                      className="aspect-[2/3] overflow-hidden rounded-md border border-white/[0.08] bg-zinc-950"
+                      className="relative aspect-[2/3] overflow-hidden rounded-md border border-white/[0.08] bg-zinc-950"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.posterUrl}
-                        alt={item.title}
-                        className="h-full w-full object-cover"
-                      />
+                      <PosterImage src={item.posterUrl} alt={item.title} sizes="140px" className="object-cover" />
                     </div>
                   ))}
                 </div>

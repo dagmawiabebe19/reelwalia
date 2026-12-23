@@ -68,7 +68,6 @@ export function MeetTheCharacters({
                     avatarUrl={character.avatar_url}
                     sizeClass="h-20 w-20"
                     textClass="text-2xl"
-                    online
                   />
                 </div>
 

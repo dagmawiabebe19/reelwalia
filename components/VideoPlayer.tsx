@@ -16,8 +16,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { ReelWaliaLogo } from "@/components/brand/ReelWaliaLogo";
 import { AutoplayOverlay } from "@/components/watch/AutoplayOverlay";
 import { EndOfSeriesOverlay } from "@/components/watch/EndOfSeriesOverlay";
-import { PaywallModal } from "@/components/PaywallModal";
-import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
+import { usePaywallOpen } from "@/components/watch/PaywallOpenContext";
 import {
   FeedSwipeHint,
   hasLearnedFeedSwipeUp,
@@ -364,7 +363,6 @@ export function VideoPlayer({
   const [autoplayCanceled, setAutoplayCanceled] = useState(false);
   const [showEndOfSeries, setShowEndOfSeries] = useState(false);
   const [showEndPaywall, setShowEndPaywall] = useState(false);
-  const [showEndCatalogPaywall, setShowEndCatalogPaywall] = useState(false);
   const [showTapForSound, setShowTapForSound] = useState(false);
   const [nativeCaptionFullscreen, setNativeCaptionFullscreen] = useState(false);
   const [captionText, setCaptionText] = useState("");
@@ -389,7 +387,7 @@ export function VideoPlayer({
   const autoplayEpisodeRef = useRef(episodeId);
   autoplayEpisodeRef.current = episodeId;
   const paywallBlocksRef = useRef(false);
-  paywallBlocksRef.current = isPaywallOpen || showEndPaywall || showEndCatalogPaywall;
+  paywallBlocksRef.current = isPaywallOpen || showEndPaywall;
 
   const mayAutoPlay = useCallback(
     (forEpisode: string) =>
@@ -927,15 +925,12 @@ export function VideoPlayer({
     autoplayLog("[autoplay] countdown_canceled", { episodeId });
   }, [episodeId]);
 
-  useSyncPaywallOpen(showEndCatalogPaywall);
-
   useEffect(() => {
     setAutoplayCanceled(false);
     setCountdownVisible(false);
     setCountdownSeconds(AUToplay_THRESHOLD);
     setShowEndOfSeries(false);
     setShowEndPaywall(false);
-    setShowEndCatalogPaywall(false);
     setShowTapForSound(false);
     navigatedRef.current = false;
     countdownStartedRef.current = false;
@@ -1583,7 +1578,6 @@ export function VideoPlayer({
       !nextEpisode ||
       loadError ||
       showEndOfSeries ||
-      showEndCatalogPaywall ||
       !Number.isFinite(total) ||
       total <= AUToplay_THRESHOLD + 1 ||
       !Number.isFinite(time) ||
@@ -1672,20 +1666,16 @@ export function VideoPlayer({
     setCountdownVisible(false);
 
     if (!nextEpisode) {
-      if (isSubscribed) {
+      // Nothing left to unlock in this series: never sell a next episode that doesn't exist.
+      navigatedRef.current = true;
+      maintainFsAcrossEpisodeRef.current = false;
+      void (async () => {
+        if (feedMode) {
+          await exitFullscreenForPaywall();
+        }
         setShowEndOfSeries(true);
-        autoplayLog("[autoplay] series_completed", { seriesSlug });
-      } else {
-        navigatedRef.current = true;
-        maintainFsAcrossEpisodeRef.current = false;
-        void (async () => {
-          if (feedMode) {
-            await exitFullscreenForPaywall();
-          }
-          setShowEndCatalogPaywall(true);
-        })();
-        autoplayLog("[autoplay] end_catalog_paywall", { episodeId, seriesSlug });
-      }
+      })();
+      autoplayLog("[autoplay] series_completed", { seriesSlug });
       return;
     }
   };
@@ -2017,7 +2007,7 @@ export function VideoPlayer({
             </button>
           )}
 
-          {!playing && !isInitialLoad && !showEndOfSeries && !showEndCatalogPaywall && (
+          {!playing && !isInitialLoad && !showEndOfSeries && (
             <button
               type="button"
               onClick={togglePlay}
@@ -2034,8 +2024,7 @@ export function VideoPlayer({
 
           {(countdownVisible || showEndPaywall) &&
             nextEpisode &&
-            !showEndOfSeries &&
-            !showEndCatalogPaywall && (
+            !showEndOfSeries && (
             <AutoplayOverlay
               nextEpisode={nextEpisode}
               seriesSlug={seriesSlug}
@@ -2059,7 +2048,6 @@ export function VideoPlayer({
             captionText &&
             !showEndPaywall &&
             !showEndOfSeries &&
-            !showEndCatalogPaywall &&
             !showCaptionMenu &&
             !showSpeedMenu && (
             <div
@@ -2304,16 +2292,6 @@ export function VideoPlayer({
       >
         {playerContent}
       </div>
-
-      <PaywallModal
-        open={showEndCatalogPaywall}
-        onClose={() => setShowEndCatalogPaywall(false)}
-        episodeId={episodeId}
-        seriesSlug={seriesSlug}
-        trigger="end_of_final_episode"
-        copyVariant="end_of_final_episode"
-        isAuthenticated={isAuthenticated}
-      />
     </>
   );
 }

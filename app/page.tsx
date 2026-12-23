@@ -4,6 +4,7 @@ import { ComingSoon } from "@/components/home/ComingSoon";
 import { ComingSoonRow } from "@/components/home/ComingSoonRow";
 import { CharacterChatPromo } from "@/components/home/CharacterChatPromo";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { splitCatalogByLength } from "@/lib/catalog-order";
 import { SeriesRow } from "@/components/home/SeriesRow";
 import { SubtitlesPromoStrip } from "@/components/home/SubtitlesPromoStrip";
 import { filterPublishedCatalogRows } from "@/lib/coming-soon";
@@ -134,7 +135,7 @@ async function getCatalog() {
   const [
     { data: featured },
     { data: recent },
-    { data: trending },
+    { data: episodeRows },
     { data: comingSoon },
     {
       data: { user },
@@ -156,13 +157,8 @@ async function getCatalog() {
       .select("id, title, slug, tagline, poster_url, genre, status")
       .eq("status", "published")
       .order("created_at", { ascending: false })
-      .limit(12),
-    supabase
-      .from("series")
-      .select("id, title, slug, tagline, poster_url, genre, status")
-      .eq("status", "published")
-      .order("view_count", { ascending: false })
-      .limit(12),
+      .limit(24),
+    supabase.from("episodes").select("series_id"),
     supabase
       .from("series")
       .select("id, title, slug, description, poster_url, genre, status, created_at")
@@ -176,12 +172,18 @@ async function getCatalog() {
   // Avoid applying the coming-soon slug fallback filter here, which can
   // incorrectly hide valid published featured series (e.g. crown-of-ashes).
   const featuredItems = featured ?? [];
-  const newSeries = filterPublishedCatalogRows(recent ?? []);
-  const trendingSeries = filterPublishedCatalogRows(trending ?? []);
+  const episodeCounts = new Map<string, number>();
+  for (const row of episodeRows ?? []) {
+    episodeCounts.set(row.series_id, (episodeCounts.get(row.series_id) ?? 0) + 1);
+  }
+  const { full: fullSeries, early: earlySeries } = splitCatalogByLength(
+    filterPublishedCatalogRows(recent ?? []),
+    episodeCounts
+  );
   const isEmpty =
     featuredItems.length === 0 &&
-    newSeries.length === 0 &&
-    trendingSeries.length === 0;
+    fullSeries.length === 0 &&
+    earlySeries.length === 0;
 
   let featuredWithEpisodes = featuredItems.map((item) => ({
     ...item,
@@ -231,8 +233,8 @@ async function getCatalog() {
 
   return {
     featuredWithEpisodes,
-    newSeries,
-    trendingSeries,
+    fullSeries,
+    earlySeries,
     comingSoon: comingSoonList,
     isEmpty,
     promoCharacters: promoResult.characters,
@@ -244,8 +246,8 @@ async function getCatalog() {
 export default async function HomePage() {
   const {
     featuredWithEpisodes,
-    newSeries,
-    trendingSeries,
+    fullSeries,
+    earlySeries,
     comingSoon,
     isEmpty,
     promoCharacters,
@@ -271,13 +273,15 @@ export default async function HomePage() {
           </>
         ) : (
           <>
-            {/* Catalog order: Hero → Chat promo → Trending Now → Coming Soon → New Series */}
+            {/* Catalog order: Hero → full series → first episodes → Chat promo → Coming Soon */}
             <div className="space-y-3 sm:space-y-4">
               {featuredWithEpisodes.length > 0 && (
                 <HeroCarousel items={featuredWithEpisodes} />
               )}
               <SubtitlesPromoStrip />
             </div>
+            {fullSeries.length > 0 && <SeriesRow title="Full Series" series={fullSeries} />}
+            {earlySeries.length > 0 && <SeriesRow title="First Episodes" series={earlySeries} />}
             {promoCharacters.length > 0 && (
               <CharacterChatPromo
                 characters={promoCharacters}
@@ -285,13 +289,7 @@ export default async function HomePage() {
                 activeCharacterCount={activeCharacterCount}
               />
             )}
-            {trendingSeries.length > 0 && (
-              <SeriesRow title="Trending Now" series={trendingSeries} />
-            )}
             {comingSoon.length > 0 && <ComingSoonRow series={comingSoon} />}
-            {newSeries.length > 0 && (
-              <SeriesRow title="New Series" series={newSeries} />
-            )}
           </>
         )}
       </main>

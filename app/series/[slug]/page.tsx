@@ -1,3 +1,5 @@
+import { PosterImage } from "@/components/ui/PosterImage";
+import { isAiMade } from "@/lib/ai-disclosure";
 import { notFound } from "next/navigation";
 import { MeetTheCharacters } from "@/components/chat/MeetTheCharacters";
 import { Footer } from "@/components/layout/Footer";
@@ -153,13 +155,14 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
       <TopNav />
       <main className="mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-4 py-8 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-          <Card className="mx-auto aspect-[2/3] w-full max-w-xs overflow-hidden shadow-card-hover lg:max-w-none">
+          <Card className="relative mx-auto aspect-[2/3] w-full max-w-xs overflow-hidden shadow-card-hover lg:max-w-none">
             {series.poster_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <PosterImage
                 src={series.poster_url}
                 alt={series.title}
-                className="h-full w-full object-cover"
+                priority
+                sizes="320px"
+                className="object-cover"
               />
             ) : (
               <div className="flex h-full items-end bg-gradient-to-b from-zinc-900 to-black p-4">
@@ -181,6 +184,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
             {series.description && (
               <p className="rw-body mt-4 max-w-2xl">{series.description}</p>
             )}
+            {isAiMade(series.slug) && <p className="mt-3 text-sm text-zinc-400">Made with AI by Walia Studios.</p>}
             <ViewCount count={series.view_count} className="mt-2 text-sm text-gray-500" />
 
             <div className="mt-6 flex flex-wrap gap-3">
