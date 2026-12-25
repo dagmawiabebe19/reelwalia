@@ -49,7 +49,7 @@ You may sign up using a magic link sent to your email or through **Google OAuth*
 
 ### 3.2 Account Security
 
-You are responsible for all activity that occurs under your account. Notify us immediately at **dagmawiabebe19@gmail.com** if you suspect unauthorized access.
+You are responsible for all activity that occurs under your account. Notify us immediately at **reelwalia2026@gmail.com** if you suspect unauthorized access.
 
 We are not liable for losses arising from unauthorized use of your account where you failed to safeguard your credentials.
 
@@ -108,7 +108,7 @@ When you cancel:
 - Your subscription will not renew for subsequent periods
 - Your account may remain active for free content and account management
 
-Cancellation does not delete your account automatically. You may request account deletion separately by emailing **dagmawiabebe19@gmail.com**.
+Cancellation does not delete your account automatically. You may request account deletion separately by emailing **reelwalia2026@gmail.com**.
 
 ---
 
@@ -122,7 +122,7 @@ We may issue refunds or credits at our sole discretion in limited circumstances,
 - **Extended technical failures** on our side that materially prevented access to paid content for a sustained period
 - **Legal requirements** in your jurisdiction
 
-Refund requests: email **dagmawiabebe19@gmail.com** with your account email, date of charge, and description of the issue. We typically respond within 5–10 business days.
+Refund requests: email **reelwalia2026@gmail.com** with your account email, date of charge, and description of the issue. We typically respond within 5–10 business days.
 
 Nothing in this section limits any non-waivable consumer rights you may have under applicable law.
 
@@ -195,7 +195,7 @@ Walia Studios respects intellectual property rights. If you believe content on R
 
 **DMCA Agent:**  
 Walia Studios / ReelWalia  
-Email: **dagmawiabebe19@gmail.com**  
+Email: **reelwalia2026@gmail.com**  
 Los Angeles, California, United States
 
 We may remove or disable access to allegedly infringing material and terminate repeat infringers’ accounts when appropriate.
@@ -278,7 +278,7 @@ You agree that exclusive jurisdiction for any dispute not subject to arbitration
 
 We want to resolve issues fairly and quickly.
 
-**Step 1 — Contact us first:** Before filing a formal dispute, email **dagmawiabebe19@gmail.com** with a description of the problem and your desired resolution. We will try to resolve the matter within 30 days.
+**Step 1 — Contact us first:** Before filing a formal dispute, email **reelwalia2026@gmail.com** with a description of the problem and your desired resolution. We will try to resolve the matter within 30 days.
 
 **Step 2 — Binding arbitration:** If we cannot resolve a dispute informally, you and Walia Studios agree that any dispute arising out of or relating to these Terms or the Service will be resolved through **binding individual arbitration** administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, except as modified by this section.
 
@@ -331,7 +331,7 @@ Questions about these Terms? We’re here to help.
 
 **Walia Studios / ReelWalia**  
 Los Angeles, California, United States  
-**Email:** [dagmawiabebe19@gmail.com](mailto:dagmawiabebe19@gmail.com)  
+**Email:** [reelwalia2026@gmail.com](mailto:reelwalia2026@gmail.com)  
 **Owner:** Dagmawi Abebe  
 **Website:** [reelwalia.com](https://reelwalia.com)
 

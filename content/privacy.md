@@ -1,6 +1,6 @@
 Welcome to ReelWalia. We’re glad you’re here. This Privacy Policy explains how **Walia Studios** (“**Walia Studios**,” “**we**,” “**us**,” or “**our**”) collects, uses, shares, and protects information when you use **ReelWalia** — our vertical drama streaming platform available at [reelwalia.com](https://reelwalia.com) and related services (collectively, the “**Service**”).
 
-ReelWalia is a product of Walia Studios LLC, founded and operated by Dagmawi Abebe. Walia Studios LLC is a California limited liability company based in Los Angeles. If you have questions about this policy, contact us at **dagmawiabebe19@gmail.com**.
+ReelWalia is a product of Walia Studios LLC, founded and operated by Dagmawi Abebe. Walia Studios LLC is a California limited liability company based in Los Angeles. If you have questions about this policy, contact us at **reelwalia2026@gmail.com**.
 
 By using the Service, you agree to the collection and use of information as described in this Privacy Policy. If you do not agree, please do not use the Service.
 
@@ -120,7 +120,7 @@ Specifically:
 
 If you request account deletion, we will delete or anonymize personal information within a reasonable timeframe, except where we must retain data for legal, security, or fraud-prevention purposes.
 
-You may request deletion by emailing **dagmawiabebe19@gmail.com** from the email address associated with your account.
+You may request deletion by emailing **reelwalia2026@gmail.com** from the email address associated with your account.
 
 ---
 
@@ -136,7 +136,7 @@ Depending on where you live, you may have rights regarding your personal informa
 
 ### California Residents (CCPA/CPRA)
 
-California residents may have additional rights, including the right to know what personal information we collect, the right to delete, and the right to correct inaccurate information. We do not sell personal information. To exercise your rights, email **dagmawiabebe19@gmail.com**. We will verify your request using your account email. You may designate an authorized agent to submit requests on your behalf.
+California residents may have additional rights, including the right to know what personal information we collect, the right to delete, and the right to correct inaccurate information. We do not sell personal information. To exercise your rights, email **reelwalia2026@gmail.com**. We will verify your request using your account email. You may designate an authorized agent to submit requests on your behalf.
 
 We will not discriminate against you for exercising privacy rights.
 
@@ -152,7 +152,7 @@ We aim to respond within 30 days.
 
 ReelWalia is **not intended for children under 13 years of age**. We do not knowingly collect personal information from anyone under 13, in compliance with the U.S. Children’s Online Privacy Protection Act (COPPA).
 
-If you are a parent or guardian and believe your child under 13 has provided us with personal information, please contact **dagmawiabebe19@gmail.com**. We will promptly delete such information and terminate the associated account.
+If you are a parent or guardian and believe your child under 13 has provided us with personal information, please contact **reelwalia2026@gmail.com**. We will promptly delete such information and terminate the associated account.
 
 Users must be at least **13 years old** to create an account or subscribe.
 
@@ -204,7 +204,7 @@ If you have questions, concerns, or requests regarding this Privacy Policy or yo
 
 **Walia Studios / ReelWalia**  
 Los Angeles, California, United States  
-**Email:** [dagmawiabebe19@gmail.com](mailto:dagmawiabebe19@gmail.com)  
+**Email:** [reelwalia2026@gmail.com](mailto:reelwalia2026@gmail.com)  
 **Owner:** Dagmawi Abebe
 
 We’re a small team building stories we love. We take your privacy seriously and will do our best to help.
