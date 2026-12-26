@@ -331,7 +331,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
       )}
 
       {count > 1 && (
-        <div className="absolute bottom-4 right-4 z-10 flex gap-2 sm:bottom-6 sm:right-6">
+        <div className="absolute bottom-4 right-4 z-10 flex gap-1 sm:bottom-6 sm:gap-2 sm:right-6">
           {items.map((item, index) => (
             <button
               key={item.id}
@@ -340,8 +340,8 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
               onClick={() => goTo(index)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === activeIndex
-                  ? "w-8 bg-obsidian-red"
-                  : "w-4 bg-white/40 hover:bg-white/60"
+                  ? "w-4 bg-obsidian-red sm:w-8"
+                  : "w-1.5 bg-white/40 sm:w-4 hover:bg-white/60"
               }`}
             />
           ))}

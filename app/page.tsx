@@ -152,8 +152,7 @@ async function getCatalog() {
       // Admin-controlled order: /admin/featured writes featured_order (ASC, nulls last).
       .eq("status", "published")
       .eq("is_featured", true)
-      .order("featured_order", { ascending: true, nullsFirst: false })
-      .limit(3),
+      .order("featured_order", { ascending: true, nullsFirst: false }),
     supabase
       .from("series")
       .select("id, title, slug, tagline, poster_url, genre, status")
