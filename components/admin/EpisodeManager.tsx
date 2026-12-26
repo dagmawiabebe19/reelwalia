@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { EpisodeCaptionsPanel } from "@/components/admin/EpisodeCaptionsPanel";
 import { CaptionStatusChips } from "@/components/admin/CaptionStatusChips";
+import { EpisodeOrderEditor } from "@/components/admin/EpisodeOrderEditor";
+import { isVideoFile, sortEpisodeFiles } from "@/lib/admin/episode-order";
 import { uploadAndReplaceEpisode } from "@/lib/admin/episode-upload";
 import type { EpisodeCaption } from "@/lib/types/database";
 
@@ -118,6 +120,8 @@ export function EpisodeManager({
   const [deleteTarget, setDeleteTarget] = useState<AdminEpisode | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [orderSaving, setOrderSaving] = useState(false);
 
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [replaceProgress, setReplaceProgress] = useState(0);
@@ -298,10 +302,8 @@ export function EpisodeManager({
 
   const onBulkDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files).filter((f) =>
-      f.type.startsWith("video/")
-    );
-    if (files.length) setBulkFiles(files.slice(0, 10));
+    const files = Array.from(e.dataTransfer.files).filter(isVideoFile);
+    if (files.length) setBulkFiles(sortEpisodeFiles(files).slice(0, 10));
   }, []);
 
   const runBulkReplace = async () => {
@@ -378,6 +380,11 @@ export function EpisodeManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl uppercase">Episodes</h2>
         <div className="flex flex-wrap gap-2">
+          {episodes.length > 1 && (
+            <button type="button" onClick={() => setOrderOpen(true)} className="rw-btn-secondary text-sm">
+              Change Order
+            </button>
+          )}
           {episodes.length > 0 && (
             <>
               <button
@@ -408,7 +415,7 @@ export function EpisodeManager({
             href={`/admin/series/${seriesId}/episodes/new`}
             className="rw-btn-secondary text-sm"
           >
-            Upload Episode
+            Upload Episodes
           </Link>
         </div>
       </div>
@@ -543,6 +550,26 @@ export function EpisodeManager({
       )}
 
       <p className="text-xs text-gray-500">Next episode number: {nextEpisodeNumber} (Season {seasonOf(nextEpisodeNumber, seriesSlug)})</p>
+
+      {/* Change Order Modal */}
+      <Modal open={orderOpen} title="Change Episode Order" onClose={() => !orderSaving && setOrderOpen(false)}>
+        <EpisodeOrderEditor
+          seriesId={seriesId}
+          episodes={episodes}
+          onBusyChange={setOrderSaving}
+          onCancel={() => setOrderOpen(false)}
+          onSaved={(order) => {
+            const saved = new Map(order.map((row) => [row.id, row]));
+            setEpisodes((prev) =>
+              prev
+                .map((ep) => ({ ...ep, ...saved.get(ep.id) }))
+                .sort((a, b) => a.episode_number - b.episode_number)
+            );
+            setOrderOpen(false);
+            refresh();
+          }}
+        />
+      </Modal>
 
       {/* Captions Modal */}
       <Modal
@@ -747,8 +774,7 @@ export function EpisodeManager({
             multiple
             className="hidden"
             onChange={(e) => {
-              const files = Array.from(e.target.files ?? []).slice(0, 10);
-              setBulkFiles(files);
+              setBulkFiles(sortEpisodeFiles(Array.from(e.target.files ?? [])).slice(0, 10));
             }}
           />
         </div>

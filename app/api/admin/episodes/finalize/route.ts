@@ -51,6 +51,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Series not found" }, { status: 404 });
     }
 
+    // A retry after a dropped connection must not fail on the row it already saved.
+    const { data: alreadySaved } = await admin
+      .from("episodes")
+      .select("*")
+      .eq("series_id", seriesId)
+      .eq("bunny_video_id", videoId)
+      .maybeSingle();
+    if (alreadySaved) {
+      return NextResponse.json({ episode: alreadySaved, transcodeStatus: status.status });
+    }
+
     const videoUrl = getPlaybackUrl(videoId);
     const thumbnailUrl = getThumbnailUrl(videoId);
     const isFree = episodeNumber <= PAYWALL_FREE_EPISODE_COUNT;
@@ -72,6 +83,12 @@ export async function POST(request: Request) {
       .select()
       .single();
 
+    if (error?.code === "23505") {
+      return NextResponse.json(
+        { error: `Episode ${episodeNumber} already exists in this series.` },
+        { status: 409 }
+      );
+    }
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
