@@ -2,43 +2,32 @@ import { devices, expect, test } from "@playwright/test";
 import { VERTICAL_EP, waitForPlaying } from "./helpers";
 
 /**
- * Chrome pretending to be an iPhone (native HLS, no hls.js) with the two iOS rules that
- * stopped episodes from starting: nothing loads until play(), and Low Power Mode refuses
- * every play() that isn't a tap. Not a replacement for a check on a real iPhone.
+ * Browsers pretending to be an iPhone: Apple's own player must not fetch the video (it may
+ * send no Referer), and Low Power Mode refuses every play() that isn't a tap.
+ * Not a replacement for a check on a real iPhone.
  */
 const { defaultBrowserType: _ignored, ...iphone } = devices["iPhone 15 Pro"];
 test.use({ ...iphone, userAgent: `${iphone.userAgent} playwright` });
 
 test.beforeEach(({}, info) => {
-  test.skip(info.project.name !== "android", "Chrome only");
+  test.skip(!["android", "iphone-15-pro"].includes(info.project.name), "phones only");
 });
 
-test("starts when the phone loads nothing before play()", async ({ page }) => {
-  await page.addInitScript(() => {
-    const proto = HTMLMediaElement.prototype;
-    const src = Object.getOwnPropertyDescriptor(proto, "src")!;
-    const play = proto.play;
-    const waiting = new WeakMap<HTMLMediaElement, string>();
-    Object.defineProperty(proto, "src", {
-      configurable: true,
-      get() {
-        return waiting.get(this) ?? src.get!.call(this);
-      },
-      set(value: string) {
-        waiting.set(this, value);
-      },
-    });
-    proto.play = function () {
-      const url = waiting.get(this);
-      if (url) {
-        waiting.delete(this);
-        src.set!.call(this, url);
-      }
-      return play.call(this);
-    };
+test("every video request carries our Referer (Bunny answers 403 without it)", async ({ page }) => {
+  const missing: string[] = [];
+  let seen = 0;
+  page.on("request", (request) => {
+    if (!/b-cdn\.net\/.*\.(m3u8|ts)/.test(request.url())) return;
+    seen += 1;
+    if (!request.headers()["referer"]) missing.push(request.url().split("?")[0]);
   });
   await page.goto(`/watch/${VERTICAL_EP}`);
   await waitForPlaying(page);
+  // hls.js is in charge, not the phone's built-in player.
+  const src = await page.evaluate(() => document.querySelector<HTMLVideoElement>('video[data-player-video="active"]')?.currentSrc);
+  expect(src).toMatch(/^blob:/);
+  expect(seen).toBeGreaterThan(1);
+  expect(missing).toEqual([]);
 });
 
 test("shows a play button when the phone refuses autoplay", async ({ page }) => {

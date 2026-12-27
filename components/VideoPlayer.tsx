@@ -686,8 +686,9 @@ export function VideoPlayer({
     if (!video) return;
     currentUrlRef.current = url;
 
+    // hls.js first, even on Safari: Apple's built-in player may send no Referer, which Bunny refuses.
     const canNativeHls =
-      video.canPlayType("application/vnd.apple.mpegurl") !== "";
+      !Hls.isSupported() && video.canPlayType("application/vnd.apple.mpegurl") !== "";
 
     if (canNativeHls) {
       if (hlsRef.current) {

@@ -112,7 +112,7 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
       // iPhones may download nothing until play() is called (mobile data, Low Power
       // Mode), so waiting for "loadeddata" before playing would wait forever.
       if (!swapping || !activeRef.current || manager.currentEpisodeId !== episodeId) return;
-      if (manager.usesNativePlayback && videoRef.current?.paused) void controller.requestPlay("auto");
+      if (videoRef.current?.paused) void controller.requestPlay("auto");
     });
     // A new signed URL for the same episode must not restart playback.
     // eslint-disable-next-line react-hooks/exhaustive-deps

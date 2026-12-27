@@ -9,25 +9,19 @@ export type SlotRole = "current" | "next" | "prev";
 
 type HlsCtor = typeof Hls;
 
-/** Apple WebKit plays HLS natively (and iOS has no MSE on iPhone before 17.1). */
-export function prefersNativeHls(): boolean {
-  if (typeof window === "undefined") return false;
-  const ua = navigator.userAgent;
-  const isIOS = /iP(hone|od|ad)/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
-  const isSafari = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(ua);
-  return isIOS || isSafari;
-}
-
 let hlsModule: Promise<HlsCtor | null> | null = null;
 
-/** Start fetching hls.js as early as possible (module scope), never on Safari/iOS. */
+/**
+ * Start fetching hls.js as early as possible (module scope), on Safari and iPhone too.
+ * Apple's built-in HLS player doesn't reliably send a Referer, and Bunny answers 403
+ * without one. hls.js requests come from our page, so they carry it. iPhones older than
+ * iOS 17.1 can't run hls.js and fall back to the built-in player (null).
+ */
 export function loadHls(): Promise<HlsCtor | null> {
   if (!hlsModule) {
-    hlsModule = prefersNativeHls()
-      ? Promise.resolve(null)
-      : import("hls.js/light")
-          .then((mod) => (mod.default.isSupported() ? mod.default : null))
-          .catch(() => null);
+    hlsModule = import("hls.js/light")
+      .then((mod) => (mod.default.isSupported() ? mod.default : null))
+      .catch(() => null);
   }
   return hlsModule;
 }
@@ -59,11 +53,6 @@ export class MediaSourceManager {
     private readonly callbacks: SourceCallbacks = {}
   ) {
     video.addEventListener("error", this.onError);
-  }
-
-  /** Playing HLS through the browser itself (Safari and every iPhone browser). */
-  get usesNativePlayback() {
-    return Boolean(this.url) && !this.hls;
   }
 
   get currentEpisodeId() {

@@ -64,12 +64,13 @@ function HeroPreviewVideo({
         if (cancelled || !fresh) return;
         url = fresh;
       }
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = url;
-      } else if (Hls.isSupported()) {
+      // hls.js first, even on Safari: Apple's built-in player may send no Referer, which Bunny refuses.
+      if (Hls.isSupported()) {
         hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20 });
         hls.loadSource(url);
         hls.attachMedia(video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = url;
       } else {
         return;
       }
