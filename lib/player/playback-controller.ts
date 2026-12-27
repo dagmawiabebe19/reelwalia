@@ -22,6 +22,8 @@ export interface ControllerState {
   userPaused: boolean;
   soundOn: boolean;
   needsTapForSound: boolean;
+  /** The browser refused even muted autoplay (iPhone Low Power Mode): show a play button. */
+  needsTapToPlay: boolean;
   blockedBy: BlockReason[];
 }
 
@@ -38,6 +40,7 @@ export class PlaybackController {
   private userPaused = false;
   private soundOn: boolean;
   private needsTapForSound = false;
+  private needsTapToPlay = false;
   private blocked = new Set<BlockReason>();
   private token = 0;
   private wantPlay = false;
@@ -54,6 +57,7 @@ export class PlaybackController {
       userPaused: this.userPaused,
       soundOn: this.soundOn,
       needsTapForSound: this.needsTapForSound,
+      needsTapToPlay: this.needsTapToPlay,
       blockedBy: Array.from(this.blocked),
     };
   }
@@ -112,6 +116,7 @@ export class PlaybackController {
       entry.media.pause();
       return;
     }
+    this.setNeedsTapToPlay(false);
     if (this.inflight > 0) {
       if (!this.wantPlay) entry.media.pause();
       return;
@@ -120,6 +125,12 @@ export class PlaybackController {
       this.userPaused = false;
       this.emit();
     }
+  }
+
+  private setNeedsTapToPlay(value: boolean) {
+    if (this.needsTapToPlay === value) return;
+    this.needsTapToPlay = value;
+    this.emit();
   }
 
   get active(): MediaLike | null {
@@ -131,6 +142,7 @@ export class PlaybackController {
     const changed = id !== this.activeId;
     this.activeId = id;
     if (changed && !options?.keepUserPause) this.userPaused = false;
+    if (changed) this.needsTapToPlay = false;
     this.token += 1;
     this.wantPlay = false;
     this.entries.forEach((entry, entryId) => {
@@ -193,6 +205,7 @@ export class PlaybackController {
       return false;
     }
     this.wantPlay = false;
+    this.setNeedsTapToPlay(result === "blocked");
     return result === "ok";
   }
 

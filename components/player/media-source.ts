@@ -61,6 +61,11 @@ export class MediaSourceManager {
     video.addEventListener("error", this.onError);
   }
 
+  /** Playing HLS through the browser itself (Safari and every iPhone browser). */
+  get usesNativePlayback() {
+    return Boolean(this.url) && !this.hls;
+  }
+
   get currentEpisodeId() {
     return this.episodeId;
   }

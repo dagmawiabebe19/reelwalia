@@ -234,3 +234,35 @@ describe("PlaybackController", () => {
     }
   });
 });
+
+describe("browser refuses autoplay completely (iPhone Low Power Mode)", () => {
+  it("asks for a tap, then clears once the viewer starts it", async () => {
+    const controller = new PlaybackController({ soundOn: true });
+    const media = new FakeMedia();
+    const play = media.play.bind(media);
+    let refuse = true;
+    media.play = () =>
+      refuse ? Promise.reject(Object.assign(new Error("blocked"), { name: "NotAllowedError" })) : play();
+    controller.register("a", media);
+    controller.setActive("a", { autoplay: false });
+    expect(await controller.requestPlay("auto")).toBe(false);
+    expect(controller.getState().needsTapToPlay).toBe(true);
+
+    refuse = false;
+    expect(await controller.userPlay()).toBe(true);
+    expect(controller.getState().needsTapToPlay).toBe(false);
+    expect(media.muted).toBe(false);
+  });
+
+  it("does not carry the prompt over to another episode", async () => {
+    const controller = new PlaybackController();
+    const media = new FakeMedia();
+    media.play = () => Promise.reject(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
+    controller.register("a", media);
+    controller.register("b", new FakeMedia());
+    controller.setActive("a", { autoplay: false });
+    await controller.requestPlay("auto");
+    controller.setActive("b");
+    expect(controller.getState().needsTapToPlay).toBe(false);
+  });
+});

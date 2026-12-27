@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MediaSourceManager, type SlotRole } from "@/components/player/media-source";
+import { PlayIcon } from "@/components/player/icons";
 import { usePlayer } from "@/components/player/PlayerContext";
 import { EpisodeUnavailable } from "@/components/watch/EpisodeUnavailable";
 import type { FitMode, Rect } from "@/lib/player/orientation";
@@ -87,6 +88,8 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
   startRef.current = startPositionFor;
   const episodeRef = useRef(episode);
   episodeRef.current = episode;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   useEffect(() => {
     const manager = managerRef.current;
     if (!manager) return;
@@ -105,7 +108,12 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
       }
     }
     const ep = episodeRef.current;
-    void manager.load(episodeId, videoUrl, role, ep ? startRef.current(ep) : 0);
+    void manager.load(episodeId, videoUrl, role, ep ? startRef.current(ep) : 0).then(() => {
+      // iPhones may download nothing until play() is called (mobile data, Low Power
+      // Mode), so waiting for "loadeddata" before playing would wait forever.
+      if (!swapping || !activeRef.current || manager.currentEpisodeId !== episodeId) return;
+      if (manager.usesNativePlayback && videoRef.current?.paused) void controller.requestPlay("auto");
+    });
     // A new signed URL for the same episode must not restart playback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episodeId, Boolean(videoUrl), role, primaryReady]);
@@ -188,6 +196,7 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
   }, [sampleBackdrop, episodeId]);
 
   const poster = episode?.thumbnailUrl ?? null;
+  const needsTap = active && player.ctrl.needsTapToPlay && !failed && !episode?.unavailable;
   const pictureStyle: CSSProperties = {
     left: picture.x,
     top: picture.y,
@@ -261,7 +270,24 @@ export function EpisodeMedia({ episode, role, fit, picture, className, style, ba
           className="absolute inset-0 z-[4] h-full"
         />
       )}
-      {active && (buffering || !ready) && !failed && !episode?.unavailable && (
+      {needsTap && (
+        <div className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center">
+          <button
+            type="button"
+            aria-label={tr("Play")}
+            data-tap-to-play
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              void controller.userPlay();
+            }}
+            className="pointer-events-auto flex h-20 w-20 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/30"
+          >
+            <PlayIcon className="ml-1 h-10 w-10" />
+          </button>
+        </div>
+      )}
+      {active && (buffering || !ready) && !needsTap && !failed && !episode?.unavailable && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/25 border-t-white/90" aria-label={tr("Loading video")} />
         </div>
