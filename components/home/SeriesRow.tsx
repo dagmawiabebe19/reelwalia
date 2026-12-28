@@ -11,28 +11,41 @@ type SeriesCard = Pick<
 interface SeriesRowProps {
   title: string;
   series: SeriesCard[];
+  /** "grid" wraps onto new rows (3 across on phones, 4 on desktop); "scroll" is one sideways row. */
+  layout?: "scroll" | "grid";
 }
 
-export function SeriesRow({ title, series }: SeriesRowProps) {
+export function SeriesRow({ title, series, layout = "scroll" }: SeriesRowProps) {
+  const isGrid = layout === "grid";
   const tr = useT();
   if (series.length === 0) return null;
 
   return (
     <section className="space-y-4 sm:space-y-5">
       <h2 className="rw-section-title">{title}</h2>
-      <div className="rw-scroll-x">
+      <div
+        className={
+          isGrid
+            ? "grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4"
+            : "rw-scroll-x"
+        }
+      >
         {series.map((item) => (
           <Link
             key={item.id}
             href={`/series/${item.slug}`}
-            className="group w-[8.75rem] shrink-0 sm:w-48 lg:w-52"
+            className={isGrid ? "group min-w-0" : "group w-[8.75rem] shrink-0 sm:w-48 lg:w-52"}
           >
             <div className="rw-card rw-card-hover rw-card-media relative aspect-[2/3] overflow-hidden">
               {item.poster_url ? (
                 <PosterImage
                   src={item.poster_url}
                   alt={item.title}
-                  sizes="(min-width: 1024px) 208px, (min-width: 640px) 192px, 140px"
+                  sizes={
+                    isGrid
+                      ? "(min-width: 1280px) 300px, (min-width: 1024px) 25vw, 33vw"
+                      : "(min-width: 1024px) 208px, (min-width: 640px) 192px, 140px"
+                  }
                   className="object-cover"
                 />
               ) : (
@@ -43,7 +56,15 @@ export function SeriesRow({ title, series }: SeriesRowProps) {
                 </div>
               )}
             </div>
-            <p className="rw-card-title mt-3">{item.title}</p>
+            <p
+              className={
+                isGrid
+                  ? "rw-card-title mt-2 line-clamp-2 whitespace-normal text-[13px] leading-snug sm:mt-3 sm:text-[15px]"
+                  : "rw-card-title mt-3"
+              }
+            >
+              {item.title}
+            </p>
             {item.tagline && <p className="rw-card-subtitle mt-1">{tr.maybe(item.tagline)}</p>}
           </Link>
         ))}

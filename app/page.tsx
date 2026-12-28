@@ -286,7 +286,7 @@ export default async function HomePage() {
               )}
               <SubtitlesPromoStrip />
             </div>
-            {fullSeries.length > 0 && <SeriesRow title={tr("Full Series")} series={fullSeries} />}
+            {fullSeries.length > 0 && <SeriesRow title={tr("Full Series")} series={fullSeries} layout="grid" />}
             {earlySeries.length > 0 && <SeriesRow title={tr("First Episodes")} series={earlySeries} />}
             {promoCharacters.length > 0 && (
               <CharacterChatPromo
