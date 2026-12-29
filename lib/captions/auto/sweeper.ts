@@ -24,6 +24,8 @@ import {
   MAX_TRACK_ATTEMPTS,
   advanceCaptionJob,
   handleFalCaptionResult,
+  isWaitingForEncoding,
+  resumeCaptionJobAfterEncoding,
   startCaptionJobForEpisode,
 } from "@/lib/captions/auto/pipeline";
 import {
@@ -121,6 +123,11 @@ export async function sweepCaptionJobs(): Promise<{
   for (const row of data) {
     const job = row as CaptionJobRow;
     const age = Date.now() - new Date(job.updated_at).getTime();
+
+    if (isWaitingForEncoding(job)) {
+      if (!(await resumeCaptionJobAfterEncoding(job.episode_id))) recovered += 1;
+      continue;
+    }
 
     if (job.status === "queued") {
       if (age >= STUCK_MS) {

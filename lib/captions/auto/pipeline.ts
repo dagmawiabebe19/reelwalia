@@ -17,7 +17,9 @@ import { ensureSeriesCastNotes, loadSeriesEpisodeTranscripts } from "@/lib/capti
 import { glossaryKeyterms, loadSeriesCaptionContext } from "@/lib/captions/auto/context";
 import { buildSourceCues, hasDialogue, repairZeroLengthCues, wrapCueText } from "@/lib/captions/auto/cues";
 import {
+  VIDEO_ENCODING_WAIT_REASON,
   isPermanentCaptionError,
+  isVideoStillEncodingError,
   sanitizeCaptionText,
   serializeFalCaptionError,
 } from "@/lib/captions/auto/errors";
@@ -33,7 +35,7 @@ import {
   submitScribeTranscription,
 } from "@/lib/captions/auto/fal";
 import { isLowConfidenceLanguage, mapFalLanguage } from "@/lib/captions/auto/language";
-import { stageCaptionMediaForFal } from "@/lib/captions/auto/media";
+import { resolveCaptionMediaUrl, stageCaptionMediaForFal } from "@/lib/captions/auto/media";
 import { correctCueNames, knownCaptionNames } from "@/lib/captions/auto/names";
 import { FAL_ISOLATION_USD_PER_MIN, FAL_SCRIBE_USD_PER_MIN } from "@/lib/captions/auto/progress";
 import {
@@ -82,6 +84,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const MAX_TRACK_ATTEMPTS = 2;
 export const CAPTION_STUCK_MS = 10 * 60 * 1000;
+const ENCODING_POLL_MS = 15_000;
+/** How long one request keeps checking; admin polling and the sweeper carry on after that. */
+const ENCODING_WATCH_MS = 4 * 60 * 1000;
+const ENCODING_GIVE_UP_MS = 2 * 60 * 60 * 1000;
 
 function safeNeq<T>(query: T, column: string, value: unknown): T {
   const candidate = query as unknown as { neq?: (col: string, val: unknown) => T };
@@ -467,6 +473,7 @@ async function submitJob(
       scribe_completed: false,
       fal_cost_usd: Math.round((prevCost + scribeCost) * 10000) / 10000,
       ai_usage_events: [...(preparingTranscript.ai_usage_events ?? []), scribeEvent],
+      encoding_wait_started_at: null,
       bulk_run_id: bulkRunId ?? preparingTranscript.bulk_run_id ?? null,
     });
 
@@ -494,7 +501,21 @@ async function submitJob(
       }));
       return;
     }
-    const message = falErrorMessage(error);
+    if (isVideoStillEncodingError(error)) {
+      const waitingSince = job.transcript?.encoding_wait_started_at ?? startedAt;
+      if (Date.now() - Date.parse(waitingSince) < ENCODING_GIVE_UP_MS) {
+        await patchJobTranscriptLocked(job.id, job.transcript, (cur) => ({
+          ...cur,
+          step: "queued",
+          waiting_reason: VIDEO_ENCODING_WAIT_REASON,
+          encoding_wait_started_at: waitingSince,
+        }));
+        return;
+      }
+    }
+    const message = isVideoStillEncodingError(error)
+      ? "Bunny did not finish processing this video"
+      : falErrorMessage(error);
     await admin
       .from("caption_jobs")
       .update({
@@ -505,6 +526,71 @@ async function submitJob(
       })
       .eq("id", job.id);
     notifyBulkRunAfterSettle();
+  }
+}
+
+export function isWaitingForEncoding(
+  job: Pick<CaptionJobRow, "status" | "transcript"> | null | undefined
+): boolean {
+  return job?.status === "queued" && job.transcript?.waiting_reason === VIDEO_ENCODING_WAIT_REASON;
+}
+
+/**
+ * Starts a waiting job once Bunny has a file small enough to send. Several callers may race, so
+ * the job is claimed on its updated_at first: only one of them can submit (and pay for) it.
+ * Returns true while the job still needs waiting for.
+ */
+export async function resumeCaptionJobAfterEncoding(episodeId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data: episode } = await admin
+    .from("episodes")
+    .select("bunny_video_id, duration_seconds")
+    .eq("id", episodeId)
+    .maybeSingle();
+  if (!episode?.bunny_video_id) return false;
+
+  const { data } = await admin
+    .from("caption_jobs")
+    .select("*")
+    .eq("episode_id", episodeId)
+    .eq("video_version", episode.bunny_video_id)
+    .maybeSingle();
+  if (!data) return false;
+  const job = asJob(data);
+  if (!isWaitingForEncoding(job)) return false;
+
+  const waitedMs = Date.now() - Date.parse(job.transcript?.encoding_wait_started_at ?? job.updated_at);
+  if (waitedMs < ENCODING_GIVE_UP_MS) {
+    try {
+      await resolveCaptionMediaUrl(job.video_version);
+    } catch {
+      return true;
+    }
+  }
+
+  const { data: claimed } = await admin
+    .from("caption_jobs")
+    .update({
+      transcript: { ...job.transcript, waiting_reason: null },
+      updated_at: nowIso(),
+    })
+    .eq("id", job.id)
+    .eq("status", "queued")
+    .eq("updated_at", job.updated_at)
+    .select("*")
+    .maybeSingle();
+  if (!claimed) return false;
+
+  await submitJob(asJob(claimed), episode.duration_seconds ?? null);
+  return false;
+}
+
+/** Keeps checking in the background after an upload, so captions start without anyone waiting. */
+export async function watchCaptionEncoding(episodeId: string): Promise<void> {
+  const deadline = Date.now() + ENCODING_WATCH_MS;
+  while (await resumeCaptionJobAfterEncoding(episodeId)) {
+    if (Date.now() + ENCODING_POLL_MS > deadline) return;
+    await new Promise((resolve) => setTimeout(resolve, ENCODING_POLL_MS));
   }
 }
 

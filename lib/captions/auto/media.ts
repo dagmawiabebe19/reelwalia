@@ -1,9 +1,12 @@
 import "server-only";
 
+import { VideoStillEncodingError } from "@/lib/captions/auto/errors";
 import { uploadStreamToFalStorage } from "@/lib/captions/auto/fal";
 import { signBunnyUrl } from "@/lib/video/bunnySign";
 
 const CAPTION_MEDIA_TTL_SECONDS = 6 * 60 * 60;
+/** fal rejects single uploads of roughly 100 MB and up with a 413. */
+export const MAX_CAPTION_UPLOAD_BYTES = 90 * 1024 * 1024;
 const MEDIA_TYPE = /video|audio|mpegurl|octet-stream/i;
 
 function cdnHost(): string | null {
@@ -48,7 +51,13 @@ function bunnyFetchHeaders(range?: string): HeadersInit {
   return headers;
 }
 
-export async function urlLooksReachable(url: string): Promise<boolean> {
+interface MediaProbe {
+  reachable: boolean;
+  /** Full file size, when Bunny reports it. */
+  bytes: number | null;
+}
+
+async function probeMedia(url: string): Promise<MediaProbe> {
   try {
     const ranged = await fetch(url, {
       method: "GET",
@@ -57,11 +66,19 @@ export async function urlLooksReachable(url: string): Promise<boolean> {
       cache: "no-store",
     });
     const contentType = ranged.headers.get("content-type") ?? "";
-    if ((ranged.ok || ranged.status === 206) && MEDIA_TYPE.test(contentType)) return true;
-    return false;
+    await ranged.body?.cancel().catch(() => undefined);
+    const total = Number(ranged.headers.get("content-range")?.split("/")[1]);
+    return {
+      reachable: ranged.ok && MEDIA_TYPE.test(contentType),
+      bytes: Number.isFinite(total) && total > 0 ? total : null,
+    };
   } catch {
-    return false;
+    return { reachable: false, bytes: null };
   }
+}
+
+export async function urlLooksReachable(url: string): Promise<boolean> {
+  return (await probeMedia(url)).reachable;
 }
 
 export async function resolveCaptionMediaUrl(videoId: string): Promise<string> {
@@ -72,10 +89,20 @@ export async function resolveCaptionMediaUrl(videoId: string): Promise<string> {
     throw new Error("Bunny CDN hostname is not configured");
   }
 
+  let tooLarge = false;
   for (const candidate of candidates) {
     const signed = signCaptionMediaUrl(candidate);
-    if (await urlLooksReachable(signed)) return signed;
+    const probe = await probeMedia(signed);
+    if (!probe.reachable) continue;
+    if (probe.bytes !== null && probe.bytes > MAX_CAPTION_UPLOAD_BYTES) {
+      tooLarge = true;
+      continue;
+    }
+    return signed;
   }
+
+  // Right after an upload only the original exists; the small MP4s appear once encoding finishes.
+  if (tooLarge) throw new VideoStillEncodingError();
 
   throw new Error("Bunny did not allow the file to be downloaded");
 }

@@ -10,7 +10,8 @@ import {
 } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { storeEpisodeDimensions } from "@/lib/video/episode-dimensions";
-import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
+import { scheduleCaptionWork } from "@/lib/captions/auto/background";
+import { startCaptionJobForEpisode, watchCaptionEncoding } from "@/lib/captions/auto/pipeline";
 
 function isDemoBunnyId(id: string | null | undefined): boolean {
   return !id || id.startsWith("demo-");
@@ -24,6 +25,9 @@ async function safeDeleteBunnyVideo(videoId: string | null | undefined) {
     console.warn("Bunny delete skipped/failed:", videoId, err);
   }
 }
+
+/** Leaves room to wait for Bunny to finish encoding before captions start. */
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
@@ -83,6 +87,7 @@ export async function POST(request: Request) {
       await syncEpisodeBunnyMetadata(admin, [updated]);
       try {
         await startCaptionJobForEpisode(updated.id);
+        scheduleCaptionWork(watchCaptionEncoding(updated.id));
       } catch (captionError) {
         console.error("caption start after replace failed:", captionError);
       }

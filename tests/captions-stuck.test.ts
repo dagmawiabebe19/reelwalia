@@ -12,6 +12,8 @@ vi.mock("@/lib/captions/auto/fal", () => ({
   },
 }));
 vi.mock("@/lib/captions/auto/pipeline", () => ({
+  isWaitingForEncoding: () => false,
+  resumeCaptionJobAfterEncoding: async () => false,
   advanceCaptionJob: async () => undefined,
   handleFalCaptionResult: async () => "processed",
   startCaptionJobForEpisode: async () => undefined,

@@ -11,7 +11,11 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { storeEpisodeDimensions } from "@/lib/video/episode-dimensions";
 import { PAYWALL_FREE_EPISODE_COUNT } from "@/lib/access";
-import { startCaptionJobForEpisode } from "@/lib/captions/auto/pipeline";
+import { scheduleCaptionWork } from "@/lib/captions/auto/background";
+import { startCaptionJobForEpisode, watchCaptionEncoding } from "@/lib/captions/auto/pipeline";
+
+/** Leaves room to wait for Bunny to finish encoding before captions start. */
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
@@ -104,6 +108,7 @@ export async function POST(request: Request) {
       await syncEpisodeBunnyMetadata(admin, [episode]);
       try {
         await startCaptionJobForEpisode(episode.id);
+        scheduleCaptionWork(watchCaptionEncoding(episode.id));
       } catch (captionError) {
         console.error("caption start after finalize failed:", captionError);
       }

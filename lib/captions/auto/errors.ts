@@ -4,6 +4,20 @@ export interface FalErrorDetail {
   type: string;
 }
 
+export const VIDEO_ENCODING_WAIT_REASON = "Bunny is still processing the video";
+
+/** Bunny has no small MP4 yet and the original is too large to send, so captions must wait. */
+export class VideoStillEncodingError extends Error {
+  constructor() {
+    super(VIDEO_ENCODING_WAIT_REASON);
+    this.name = "VideoStillEncodingError";
+  }
+}
+
+export function isVideoStillEncodingError(error: unknown): boolean {
+  return error instanceof Error && error.name === "VideoStillEncodingError";
+}
+
 const URL_PATTERN = /https?:\/\/[^\s"'\\]+/gi;
 const SECRET_PATTERN =
   /(fal_sk_[A-Za-z0-9:_-]+|sk-ant-[A-Za-z0-9_-]+|sk_(?:live|test)_[A-Za-z0-9]+|Bearer\s+\S+|Key\s+\S+|token=[^&\s]+|signature=[^&\s]+)/gi;

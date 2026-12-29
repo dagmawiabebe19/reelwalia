@@ -154,6 +154,8 @@ export interface CaptionTranscript {
   ai_usage_events?: CaptionAiUsageEvent[];
   ai_cache?: CaptionAiCache;
   waiting_reason?: string | null;
+  /** When captions began waiting for Bunny to finish encoding. */
+  encoding_wait_started_at?: string | null;
   bulk_run_id?: string | null;
   cue_address?: Record<
     string,
