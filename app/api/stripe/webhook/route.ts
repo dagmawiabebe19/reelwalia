@@ -8,7 +8,7 @@ import {
 import { trackSubscriptionCompleted } from "@/lib/analytics/funnel-server";
 import { logCheckoutWebhookEvent } from "@/lib/analytics/funnel-event";
 import { recordChargeRefund, recordInvoicePayment } from "@/lib/analytics/stripe-ledger";
-import { unwrapStripeResponse } from "@/lib/stripe/helpers";
+import { getInvoiceSubscriptionId, unwrapStripeResponse } from "@/lib/stripe/helpers";
 import { isForThisApp } from "@/lib/stripe/webhook-filter";
 import {
   deactivateSubscription,
@@ -164,15 +164,7 @@ export async function POST(request: Request) {
 
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
-        const subscriptionId =
-          typeof (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null })
-            .subscription === "string"
-            ? ((invoice as Stripe.Invoice & { subscription?: string }).subscription as string)
-            : (
-                invoice as Stripe.Invoice & {
-                  subscription?: Stripe.Subscription | null;
-                }
-              ).subscription?.id;
+        const subscriptionId = getInvoiceSubscriptionId(invoice);
 
         if (!subscriptionId) break;
 
@@ -210,16 +202,7 @@ export async function POST(request: Request) {
 
         if (invoice.billing_reason !== "subscription_create") break;
 
-        const subscriptionRef = (
-          invoice as Stripe.Invoice & {
-            subscription?: string | Stripe.Subscription | null;
-          }
-        ).subscription;
-
-        const subscriptionId =
-          typeof subscriptionRef === "string"
-            ? subscriptionRef
-            : subscriptionRef?.id;
+        const subscriptionId = getInvoiceSubscriptionId(invoice);
 
         if (!subscriptionId) break;
 

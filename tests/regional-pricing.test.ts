@@ -8,6 +8,7 @@ vi.mock("@/lib/stripe/guest-auth", () => ({ ensureUserFromEmail: async () => "gu
 vi.mock("@/lib/analytics/log-event", () => ({ resolveSeriesIdFromEpisode: async () => null }));
 
 import { confirmRegionalCheckout, createRegionalSetupSession } from "@/lib/stripe/regional-checkout";
+import { getInvoiceSubscriptionId, getSubscriptionPeriod } from "@/lib/stripe/helpers";
 import { getPlanDisplay, isOfferedPlan } from "@/lib/stripe/plans";
 import { priceRegionForCountry } from "@/lib/stripe/regions";
 
@@ -73,16 +74,8 @@ function fakeStripe(opts: {
     invoices: {
       retrieve: async () => ({
         hosted_invoice_url: "https://invoice.test",
-        payments: {
-          data: [
-            {
-              payment: {
-                payment_intent: {
-                  status: opts.outcome === "requires_action" ? "requires_action" : "requires_payment_method",
-                },
-              },
-            },
-          ],
+        payment_intent: {
+          status: opts.outcome === "requires_action" ? "requires_action" : "requires_payment_method",
         },
       }),
     },
@@ -185,5 +178,20 @@ describe("regional checkout", () => {
       status: "invalid",
     });
     expect(f.created).toHaveLength(0);
+  });
+});
+
+describe("Stripe API versions", () => {
+  it("reads the billing period and invoice subscription in the old and new shapes", () => {
+    const period = { current_period_start: 1, current_period_end: 2 };
+    const old = { ...period, items: { data: [{}] } } as unknown as Stripe.Subscription;
+    const current = { items: { data: [period] } } as unknown as Stripe.Subscription;
+    expect(getSubscriptionPeriod(old)).toEqual(period);
+    expect(getSubscriptionPeriod(current)).toEqual(period);
+    expect(getInvoiceSubscriptionId({ subscription: "sub_a" } as unknown as Stripe.Invoice)).toBe("sub_a");
+    expect(
+      getInvoiceSubscriptionId({ parent: { subscription_details: { subscription: "sub_b" } } } as unknown as Stripe.Invoice)
+    ).toBe("sub_b");
+    expect(getInvoiceSubscriptionId({} as Stripe.Invoice)).toBeNull();
   });
 });

@@ -72,8 +72,8 @@ One plan, ReelWalia Premium (monthly), at two USD prices. Access is identical.
 
 | Price | Who | Env var |
 |-------|-----|---------|
-| $3.99 (399¢) / month | United States and everywhere else | `STRIPE_PRICE_MONTHLY_STANDARD_399` |
-| $0.99 (99¢) / month | Cards issued in Ethiopia or Kenya | `STRIPE_PRICE_MONTHLY_REGIONAL_099` |
+| $3.99 (399¢) / month | United States and everywhere else | `STRIPE_PRICE_MONTHLY_STANDARD_399` = `price_1UsMwSALnDgzqB3SW29fMFTm` |
+| $0.99 (99¢) / month | Cards issued in Ethiopia or Kenya | `STRIPE_PRICE_MONTHLY_REGIONAL_099` = `price_1UsMwUALnDgzqB3SVa0k53ii` |
 
 **How the regional price is protected.** The site shows a price from the visitor's IP country, but that never decides the charge. Asking for $0.99 opens a Stripe Checkout that only saves the card (`mode: setup`). `/subscribe/confirm` then reads the card's issuing country from Stripe: ET or KE starts the $0.99 subscription; anything else shows $3.99 and charges only if the viewer accepts. Code: `lib/stripe/regions.ts`, `lib/stripe/regional-checkout.ts`.
 

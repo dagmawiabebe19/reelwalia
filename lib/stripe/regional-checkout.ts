@@ -175,10 +175,12 @@ export async function confirmRegionalCheckout(params: {
   if (subscription.status === "incomplete") {
     const invoiceId = idOf(subscription.latest_invoice);
     const invoice = invoiceId
-      ? await stripe.invoices.retrieve(invoiceId, { expand: ["payments.data.payment.payment_intent"] })
+      ? await stripe.invoices.retrieve(invoiceId, { expand: ["payment_intent"] })
       : null;
-    const intent = invoice?.payments?.data[0]?.payment?.payment_intent;
-    const needsApproval = typeof intent === "object" && intent?.status === "requires_action";
+    // The client is pinned to API 2024-12-18 (lib/stripe/server.ts), where the invoice
+    // still carries its payment_intent. The SDK types describe a newer version.
+    const intent = (invoice as unknown as { payment_intent?: Stripe.PaymentIntent } | null)?.payment_intent;
+    const needsApproval = intent?.status === "requires_action";
     if (needsApproval && invoice?.hosted_invoice_url) {
       return { status: "action_required", url: invoice.hosted_invoice_url };
     }
