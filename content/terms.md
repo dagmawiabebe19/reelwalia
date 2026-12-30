@@ -65,11 +65,9 @@ If you subscribe without an existing account, we will create an account using th
 
 ReelWalia offers one auto-renewing plan, **ReelWalia Premium**, billed monthly:
 
-| Where your payment card was issued | Price | Billing interval |
-|------|-------|------------------|
-| **United States and all other countries** | $3.99 USD | every month |
-| **Ethiopia** | $0.99 USD | every month |
-| **Kenya** | $0.99 USD | every month |
+- **Cards issued in the United States and all other countries:** $3.99 USD every month
+- **Cards issued in Ethiopia:** $0.99 USD every month
+- **Cards issued in Kenya:** $0.99 USD every month
 
 Every subscriber gets the same content library, features and streaming access, whatever price applies.
 
