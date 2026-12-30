@@ -34,6 +34,14 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    label: "Shop",
+    items: [
+      { href: "/admin/shop/orders", label: "Orders and profit" },
+      { href: "/admin/shop/products", label: "Products and prices" },
+      { href: "/admin/shop/countries", label: "Countries and setup" },
+    ],
+  },
+  {
     label: "Revenue",
     items: [
       { href: "/admin/analytics", label: "Analytics" },

@@ -18,6 +18,7 @@ When you create an account, subscribe, or contact us, we may collect:
 - **Display name** — if you choose to set one or if provided through Google sign-in
 - **Profile photo** — if you sign in with Google OAuth and choose to share your Google profile image
 - **Payment-related information** — when you subscribe, payment details (such as card number, billing address, and payment method type) are collected and processed directly by **Stripe**. We do not store full card numbers on our servers. We may receive from Stripe your customer ID, subscription status, billing period dates, the country where your card was issued (used to apply the correct regional price), and limited billing metadata needed to manage your account
+- **Merchandise orders** — if you buy from our shop, your name, delivery address, email, phone number (if given), and what you ordered. You do not need an account to order
 - **Communications** — if you email us for support, account requests, or privacy inquiries
 
 If you complete checkout as a guest without an existing account, we create an account using the email address you provide in Stripe Checkout.
@@ -60,6 +61,7 @@ We use the information we collect to:
 
 - **Provide the Service** — stream video, manage your account, save watch progress, and maintain your watchlist
 - **Process subscriptions and payments** — create and manage billing through Stripe, including renewals and cancellation
+- **Fulfill merchandise orders** — have your items made and shipped, send order and tracking updates, and handle problems and refunds
 - **Authenticate you** — via magic link, Google OAuth, or post-checkout account creation
 - **Send transactional communications** — such as sign-in links, subscription confirmations, billing receipts (via Stripe), and important service notices
 - **Improve and maintain the Service** — fix bugs, analyze performance, develop new features, and understand how viewers use ReelWalia
@@ -85,6 +87,8 @@ We work with trusted third parties who process data on our behalf:
 | **Bunny.net** | Video delivery and content delivery network (CDN) for streaming |
 | **Vercel** | Website and application hosting |
 | **Google** | Optional OAuth sign-in |
+| **Printful** | Printing and shipping merchandise. Receives your name, delivery address, email, phone number (if given), and order |
+| **Resend** | Sending email, including order and tracking emails |
 
 These providers are authorized to use your information only as needed to perform services for us and are subject to their own privacy policies and contractual obligations.
 
@@ -116,6 +120,7 @@ Specifically:
 - **Account and profile data** — retained while your account exists
 - **Watch history and watchlist** — retained while your account exists to support playback and personalization
 - **Billing records** — retained as required for tax, accounting, and legal compliance (Stripe also retains payment records according to its policies)
+- **Merchandise orders** — retained as required for tax, accounting, and handling claims
 - **Server logs** — typically retained for a limited period for security and debugging
 
 If you request account deletion, we will delete or anonymize personal information within a reasonable timeframe, except where we must retain data for legal, security, or fraud-prevention purposes.

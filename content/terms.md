@@ -128,6 +128,18 @@ We may issue refunds or credits at our sole discretion in limited circumstances,
 
 Refund requests: email **reelwalia2026@gmail.com** with your account email, date of charge, and description of the issue. We typically respond within 5–10 business days.
 
+### 6.1 Merchandise
+
+This part applies to ReelWalia clothing and accessories bought at **[reelwalia.com/shop](/shop)**. The subscription refund rules above do not apply to merchandise.
+
+- **Made to order.** Each item is made after you order it by our printing partner, **Printful**, which also ships it. Making it usually takes 2–5 business days. Delivery times shown before you pay are estimates.
+- **Price and shipping.** You see the item price and the shipping cost before you pay. Any sales tax is shown at payment. You pay once; merchandise never renews.
+- **Customs.** Outside the United States, your country may charge import tax or customs fees on delivery. These are not included in our price and are yours to pay.
+- **Damaged, wrong or missing items.** Email **reelwalia2026@gmail.com** within 30 days of delivery, or within 30 days of the estimated delivery date if nothing arrived. Include your order number and, for damage or a wrong item, a photo. We will replace the item or refund it.
+- **Wrong size or change of mind.** Because items are made to order, we do not accept returns or exchanges for these reasons, except where the law requires it.
+- **Cancellation.** You can cancel for a full refund until printing starts. Email us as soon as you can.
+- **Wrong address.** Please check your address before you pay. If a package comes back because the address was wrong or nobody collected it, we may charge shipping to send it again.
+
 Nothing in this section limits any non-waivable consumer rights you may have under applicable law.
 
 ---

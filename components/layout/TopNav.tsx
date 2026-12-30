@@ -5,6 +5,7 @@ import { SocialProofBanner } from "@/components/layout/SocialProofBanner";
 import { isAdminUserId } from "@/lib/admin-id";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
+import { shopIsOpen } from "@/lib/shop/config";
 
 export async function TopNav() {
   const tr = getT();
@@ -49,6 +50,7 @@ export async function TopNav() {
         <SiteNavMenu
           signedIn={Boolean(user)}
           isAdmin={isAdminUserId(user?.id)}
+          showShop={shopIsOpen()}
           avatarUrl={avatarUrl}
           displayName={displayName}
         />

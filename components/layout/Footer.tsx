@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LanguagePicker } from "@/components/layout/LanguagePicker";
 import { ReelWaliaLogo } from "@/components/brand/ReelWaliaLogo";
+import { shopIsOpen } from "@/lib/shop/config";
 import { useT } from "#i18n";
 
 export function Footer() {
@@ -38,6 +39,16 @@ export function Footer() {
           <span className="text-zinc-600" aria-hidden>
             •
           </span>
+          {shopIsOpen() && (
+            <>
+              <Link href="/shop" className="transition duration-200 hover:text-white">
+                {tr("Shop")}
+              </Link>
+              <span className="text-zinc-600" aria-hidden>
+                •
+              </span>
+            </>
+          )}
           <Link
             href="/ads"
             className="transition duration-200 hover:text-white"

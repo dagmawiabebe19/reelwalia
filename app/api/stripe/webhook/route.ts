@@ -17,6 +17,9 @@ import {
 } from "@/lib/stripe/sync";
 import { REGIONAL_FLOW } from "@/lib/stripe/regional-checkout";
 import { ensureUserFromEmail } from "@/lib/stripe/guest-auth";
+import { handleShopStripeEvent, isShopEvent } from "@/lib/shop/stripe-events";
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const stripe = getStripe();
@@ -41,6 +44,17 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  // Merch orders never touch subscriptions, access or the subscription ledger.
+  if (isShopEvent(event)) {
+    try {
+      await handleShopStripeEvent(event);
+      return NextResponse.json({ received: true });
+    } catch (err) {
+      console.error("[shop] webhook failed:", err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: "Shop webhook failed" }, { status: 500 });
+    }
   }
 
   if (!isForThisApp(event)) {

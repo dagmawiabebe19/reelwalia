@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/captions",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/shop",
+      "schedule": "20 * * * *"
     }
   ]
 }

@@ -34,11 +34,13 @@ const menuItemClass =
 export function SiteNavMenu({
   signedIn,
   isAdmin,
+  showShop = false,
   avatarUrl,
   displayName,
 }: {
   signedIn: boolean;
   isAdmin: boolean;
+  showShop?: boolean;
   avatarUrl: string | null;
   displayName: string | null;
 }) {
@@ -46,6 +48,7 @@ export function SiteNavMenu({
   const pathname = usePathname();
   const commercialsActive = isCommercialsPath(pathname);
   const gamesActive = pathname === "/games";
+  const shopActive = pathname?.startsWith("/shop") ?? false;
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -76,6 +79,17 @@ export function SiteNavMenu({
 
   return (
     <nav className="flex items-center gap-2 sm:gap-4" aria-label={tr("Main")}>
+      {showShop && (
+        <Link
+          href="/shop"
+          aria-current={shopActive ? "page" : undefined}
+          className={`hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition duration-200 hover:bg-white/[0.06] sm:inline-flex ${
+            shopActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
+          }`}
+        >
+          {tr("Shop")}
+        </Link>
+      )}
       <Link
         href="/games"
         aria-current={gamesActive ? "page" : undefined}
@@ -162,6 +176,11 @@ export function SiteNavMenu({
           data-site-menu
           className="absolute inset-x-0 top-full border-b border-white/[0.08] bg-black/95 px-4 pb-4 pt-2 backdrop-blur-md sm:hidden"
         >
+          {showShop && (
+            <Link href="/shop" aria-current={shopActive ? "page" : undefined} className={`${menuItemClass} ${shopActive ? "text-obsidian-red" : ""}`}>
+              {tr("Shop")}
+            </Link>
+          )}
           <Link
             href="/games"
             aria-current={gamesActive ? "page" : undefined}
