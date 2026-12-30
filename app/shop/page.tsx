@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyPanel } from "@/components/shop/BuyPanel";
+import { GivesNote } from "@/components/shop/GivesNote";
 import { ShippingNotes } from "@/components/shop/ShippingNotes";
 import { ShopFrame } from "@/components/shop/ShopFrame";
 import { ShopImage } from "@/components/shop/ShopImage";
@@ -48,6 +49,10 @@ export default async function ShopPage() {
           </div>
         </div>
       </section>
+
+      <div className="border-y border-white/[0.08]">
+        <GivesNote className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10" />
+      </div>
 
       <div id="products" className="mx-auto max-w-7xl scroll-mt-28 space-y-16 px-4 py-14 sm:space-y-24 sm:px-6 sm:py-20">
         {!products?.length && <p className="text-lg text-zinc-300">{tr("Nothing in the shop right now. Please check back soon.")}</p>}

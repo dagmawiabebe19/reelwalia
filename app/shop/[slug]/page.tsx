@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BuyPanel } from "@/components/shop/BuyPanel";
 import { Gallery } from "@/components/shop/Gallery";
+import { GivesNote } from "@/components/shop/GivesNote";
 import { ShippingNotes } from "@/components/shop/ShippingNotes";
 import { ShopFrame } from "@/components/shop/ShopFrame";
 import { getT, languageAlternates } from "@/lib/i18n/server";
@@ -52,6 +53,7 @@ export default async function ShopProductPage({ params }: Props) {
               <li key={d}>{tr.maybe(d)}</li>
             ))}
           </ul>
+          <GivesNote className="mt-8 border-t border-white/[0.08] pt-6" />
         </div>
       </div>
       <section className="border-t border-white/[0.08]">
