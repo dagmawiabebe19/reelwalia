@@ -156,3 +156,15 @@ Refund the test payment in the Chapa dashboard → `charge.refunded` webhook →
 - Thumbnails on the series page and episode picker load (per-file tokens).
 - Anon key: `select video_url from episodes` → permission denied (migration 034).
 
+## Regional pricing (Stripe test mode)
+
+Needs test keys and two test Prices in `STRIPE_PRICE_MONTHLY_STANDARD_399` and `STRIPE_PRICE_MONTHLY_REGIONAL_099`.
+
+1. US card on the $3.99 path: subscribes at $3.99.
+2. US card on the $0.99 path: nothing charged; $3.99 is offered and needs a tap to accept.
+3. Ethiopian or Kenyan card on the $0.99 path: subscribes at $0.99.
+4. Declined card: no subscription left open, retry works.
+5. Refresh `/subscribe/confirm`: still one subscription.
+6. Renewal (Stripe test clock) keeps the same amount. Cancel from the account page keeps access to the period end.
+
+Before launch, confirm with a real M-Pesa GlobalPay card and a real telebirr card that Stripe reports `card.country` as KE and ET.

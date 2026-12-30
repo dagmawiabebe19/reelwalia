@@ -4,6 +4,7 @@ import {
   type PaymentProvider,
   type PlanKey,
 } from "@/lib/payments/pricing";
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { formatUsd } from "@/lib/stripe/plans";
 
 /**
@@ -50,6 +51,7 @@ function formatMinor(provider: PaymentProvider, minor: number): string {
 export function resolvePaywallPromo(input: {
   provider: PaymentProvider | null;
   plan: PlanKey;
+  region?: PriceRegion;
   config?: PaywallPromoConfig | null;
   cap?: LaunchCap | null;
 }): PaywallPromoDisplay | null {
@@ -58,7 +60,7 @@ export function resolvePaywallPromo(input: {
   let discount: PaywallPromoDisplay["discount"] = null;
   if (config && input.provider && input.provider !== "mpesa") {
     const original = config.originalPriceMinor[input.provider]?.[input.plan];
-    const current = getPlanPricing(input.provider, input.plan).amountMinor;
+    const current = getPlanPricing(input.provider, input.plan, input.region).amountMinor;
     if (typeof original === "number" && Number.isFinite(original) && original > current) {
       discount = {
         label: config.label,

@@ -7,6 +7,8 @@ import { ManageSubscriptionButton } from "@/components/account/ManageSubscriptio
 import { Footer } from "@/components/layout/Footer";
 import { TopNav } from "@/components/layout/TopNav";
 import { Card } from "@/components/ui/Card";
+import { formatUsd } from "@/lib/stripe/plans";
+import { getPricePaid } from "@/lib/stripe/price-paid";
 import { signOut } from "@/app/account/actions";
 import { getViewerAccess } from "@/lib/payments/access";
 import { getPaymentAvailability, resolvePaywallPayments } from "@/lib/payments/availability";
@@ -55,6 +57,7 @@ export default async function AccountPage(props: AccountPageProps) {
     tr("Viewer");
 
   const access = await getViewerAccess(user.id);
+  const pricePaid = access.stripe.active ? await getPricePaid(user.id) : null;
   const isActive = access.stripe.active && !access.stripe.canceledWithTimeLeft;
   const stripeAccessUntil =
     access.stripe.canceledWithTimeLeft && access.stripe.periodEnd
@@ -124,6 +127,11 @@ export default async function AccountPage(props: AccountPageProps) {
           <p className="text-sm capitalize text-gray-400">
             {tr("Status:")} {tr.maybe(profile?.subscription_status ?? "none")}
           </p>
+          {pricePaid && (
+            <p className="mt-1 text-sm" data-price-paid>
+              {tr("Your price:")} {formatUsd(pricePaid.amountCents / 100)} USD{pricePaid.suffix ? tr.maybe(pricePaid.suffix) : ""}
+            </p>
+          )}
           {profile?.current_period_end && isActive && (
             <p className="mt-1 text-xs text-gray-500">
               {tr("Renews {0}", [formatDate(new Date(profile.current_period_end))])}
@@ -140,7 +148,10 @@ export default async function AccountPage(props: AccountPageProps) {
             !access.mpesa.active &&
             !mpesaEnd && (
             <p className="mt-4 text-xs text-gray-500">
-              {tr("Subscribe from any locked episode to unlock the full catalog.")}
+              {tr("Subscribe from any locked episode to unlock the full catalog.")}{" "}
+              <Link href="/pricing" className="text-white underline underline-offset-4">
+                {tr("Pricing")}
+              </Link>
             </p>
           )}
         </Card>

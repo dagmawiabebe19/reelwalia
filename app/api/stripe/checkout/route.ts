@@ -1,13 +1,17 @@
 import { stripeLocale } from "@/lib/i18n/config";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   createCheckoutSession,
   createGuestCheckoutSession,
+  getOrCreateCustomer,
+  getStripe,
 } from "@/lib/stripe/server";
 import { parseStripePaymentHint } from "@/lib/stripe/checkout-hints";
-import type { StripePlanKey } from "@/lib/stripe/plans";
+import { formatUsd, getPlanDisplay, isOfferedPlan } from "@/lib/stripe/plans";
+import type { PriceRegion } from "@/lib/stripe/regions";
+import { createRegionalSetupSession } from "@/lib/stripe/regional-checkout";
 import { getStripePriceEnvKeys } from "@/lib/stripe/prices";
 import { isStripeConfigured, viewerCountryCode } from "@/lib/payments/availability";
 import { resolveBaseUrl } from "@/lib/site-url";
@@ -15,8 +19,6 @@ import { logFunnelEvent, type FunnelEventType } from "@/lib/analytics/funnel-eve
 import { isTestRequest, visitorIdFromCookies } from "@/lib/analytics/request-context";
 import { resolveSeriesIdFromEpisode } from "@/lib/analytics/log-event";
 import { resolveTrafficSource } from "@/lib/traffic-source-server";
-
-const VALID_PLANS: StripePlanKey[] = ["1week", "2week", "1month"];
 
 export async function POST(request: Request) {
   if (!isStripeConfigured()) {
@@ -31,14 +33,20 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as {
-      plan?: StripePlanKey;
+      plan?: string;
+      priceRegion?: PriceRegion;
       episodeId?: string;
       paymentHint?: string;
     };
 
-    if (!body.plan || !VALID_PLANS.includes(body.plan)) {
-      return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
+    // Also catches pages left open from before weekly plans were retired.
+    if (!isOfferedPlan(body.plan)) {
+      return NextResponse.json(
+        { error: "This plan is no longer offered. Refresh the page and try again." },
+        { status: 400 }
+      );
     }
+    const plan = body.plan;
 
     const paymentHint = parseStripePaymentHint(body.paymentHint);
 
@@ -67,7 +75,6 @@ export async function POST(request: Request) {
       trackingMeta.internal = "1";
     } else {
       const title = await resolveSeriesIdFromEpisode(body.episodeId);
-      const plan = body.plan;
       record = (eventType) =>
         logFunnelEvent({
           eventType,
@@ -82,11 +89,40 @@ export async function POST(request: Request) {
         });
     }
 
+    // The browser may ask for the regional price, but only the card's issuing
+    // country (checked by confirmRegionalCheckout) decides whether it applies.
+    if (body.priceRegion === "regional") {
+      const stripe = getStripe();
+      const tr = getT();
+      const session = await createRegionalSetupSession({
+        stripe,
+        baseUrl,
+        user:
+          user?.id && user.email
+            ? { id: user.id, customerId: await getOrCreateCustomer(user.id, user.email) }
+            : null,
+        episodeId: body.episodeId,
+        paymentHint,
+        trackingMeta,
+        trafficSource: traffic.source,
+        submitMessage: tr(
+          "ReelWalia Premium: {0} USD per month with a card issued in Ethiopia or Kenya. We check your card first, then charge the first month. Renews monthly until you cancel.",
+          [formatUsd(getPlanDisplay(plan, "regional").amount)]
+        ),
+        locale: stripeLocale(getLocale()),
+      });
+      if (!session.url) {
+        return NextResponse.json({ error: "Failed to create checkout URL" }, { status: 500 });
+      }
+      await record?.("checkout_started");
+      return NextResponse.json({ url: session.url });
+    }
+
     if (user?.id && user.email) {
       const session = await createCheckoutSession({
         userId: user.id,
         email: user.email,
-        plan: body.plan,
+        plan,
         baseUrl,
         episodeId: body.episodeId,
         trafficSource: traffic.source,
@@ -105,7 +141,7 @@ export async function POST(request: Request) {
 
     // Guest checkout — account created asynchronously via webhook; never redirect to /watch?subscribed=
     const session = await createGuestCheckoutSession({
-      plan: body.plan,
+      plan,
       baseUrl,
       episodeId: body.episodeId,
       trafficSource: traffic.source,

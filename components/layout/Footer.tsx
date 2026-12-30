@@ -21,6 +21,15 @@ export function Footer() {
             •
           </span>
           <Link
+            href="/pricing"
+            className="transition duration-200 hover:text-white"
+          >
+            {tr("Pricing")}
+          </Link>
+          <span className="text-zinc-600" aria-hidden>
+            •
+          </span>
+          <Link
             href="/games"
             className="transition duration-200 hover:text-white"
           >

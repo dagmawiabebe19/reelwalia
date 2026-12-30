@@ -9,13 +9,15 @@ import {
 import { isChapaConfigured } from "@/lib/payments/chapa/client";
 import { isMpesaConfigured, listMpesaPlanDisplays } from "@/lib/payments/mpesa/config";
 import type { MpesaPlanDisplay } from "@/lib/payments/mpesa/plans";
-import { STRIPE_PLANS } from "@/lib/stripe/plans";
+import { OFFERED_PLANS } from "@/lib/stripe/plans";
 import type { PaymentAvailability, PaymentProvider } from "@/lib/payments/pricing";
 
 /** Stripe can take payments: secret key plus a checkout Price ID for every plan. */
 export function isStripeConfigured(): boolean {
   if (!process.env.STRIPE_SECRET_KEY?.trim()) return false;
-  return STRIPE_PLANS.every((plan) => Boolean(process.env[plan.priceEnvKey]?.trim()));
+  return OFFERED_PLANS.every((plan) =>
+    [plan.priceEnvKey, plan.regional?.priceEnvKey].every((key) => !key || Boolean(process.env[key]?.trim()))
+  );
 }
 
 /**
@@ -38,6 +40,15 @@ export function viewerCountryCode(): string | null {
   }
 }
 
+/** Where the visitor is right now (display only): a move or trip should not leave an old price up. */
+export function currentCountryCode(): string | null {
+  try {
+    return countryFromRequestHeaders(headers() as unknown as UnsafeUnwrappedHeaders) ?? viewerCountryCode();
+  } catch {
+    return viewerCountryCode();
+  }
+}
+
 /**
  * Paywall defaults. Kenya → M-Pesa GlobalPay (Stripe) first when card works.
  * Ethiopia → Telebirr. Everyone else → card. M-Pesa is a visible tab for every country.
@@ -50,7 +61,7 @@ export function resolvePaywallPayments(): {
   /** dLocal plan catalog — empty when MPESA_ENABLED is off. */
   mpesaPlans: MpesaPlanDisplay[];
 } {
-  const country = viewerCountryCode();
+  const country = currentCountryCode();
   const paymentAvailability = getPaymentAvailability();
   const mpesaPlans = listMpesaPlanDisplays();
 

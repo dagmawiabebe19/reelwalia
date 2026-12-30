@@ -2,6 +2,7 @@
 
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatUsd, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { useT } from "#i18n";
 
 const STEPS = [
@@ -13,19 +14,21 @@ const STEPS = [
 
 export function MpesaGlobalPayStep({
   plan,
+  region = "standard",
   loading,
   error,
   onContinue,
   onBack,
 }: {
   plan: StripePlanKey;
+  region?: PriceRegion;
   loading: boolean;
   error: string | null;
   onContinue: () => void;
   onBack: () => void;
 }) {
   const tr = useT();
-  const display = getPlanDisplay(plan);
+  const display = getPlanDisplay(plan, region);
 
   return (
     <div className="mt-1" data-mpesa-globalpay-step>
@@ -39,7 +42,7 @@ export function MpesaGlobalPayStep({
       </h2>
 
       <p className="mt-3 text-sm font-semibold text-white">
-        {tr.maybe(display.label)} · {formatUsd(display.amount)}
+        {tr.maybe(display.label)} · {formatUsd(display.amount)} USD
         {tr.maybe(display.priceSuffix)}
       </p>
       <p className="mt-1 text-xs text-zinc-400">{tr.maybe(display.renewalLabel)}</p>

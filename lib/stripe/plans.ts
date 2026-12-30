@@ -1,3 +1,5 @@
+import type { PriceRegion } from "@/lib/stripe/regions";
+
 export type StripePlanKey = "1week" | "2week" | "1month";
 
 export interface PlanDisplay {
@@ -19,6 +21,10 @@ export interface PlanDisplay {
   stripeInterval: "week" | "month";
   stripeIntervalCount: number;
   mostPopular?: boolean;
+  /** Ethiopia/Kenya price for the same plan (lib/stripe/regions.ts). */
+  regional?: { amountCents: number; priceEnvKey: string };
+  /** No longer sold. Kept so existing subscribers still display and renew correctly. */
+  retired?: boolean;
 }
 
 type PlanConfig = Omit<PlanDisplay, "amount">;
@@ -35,6 +41,7 @@ const PLAN_CONFIG: PlanConfig[] = [
     priceEnvKey: "STRIPE_PRICE_1WEEK_INTRO",
     stripeInterval: "week",
     stripeIntervalCount: 1,
+    retired: true,
   },
   {
     key: "2week",
@@ -47,16 +54,18 @@ const PLAN_CONFIG: PlanConfig[] = [
     priceEnvKey: "STRIPE_PRICE_2WEEK_INTRO",
     stripeInterval: "week",
     stripeIntervalCount: 2,
+    retired: true,
   },
   {
     key: "1month",
     label: "1-MONTH",
-    amountCents: 400,
+    amountCents: 399,
     days: 30,
     priceSuffix: "/month",
     renewalLabel: "Renews monthly",
     periodLabel: "month",
-    priceEnvKey: "STRIPE_PRICE_1MONTH_INTRO",
+    priceEnvKey: "STRIPE_PRICE_MONTHLY_STANDARD_399",
+    regional: { amountCents: 99, priceEnvKey: "STRIPE_PRICE_MONTHLY_REGIONAL_099" },
     stripeInterval: "month",
     stripeIntervalCount: 1,
     mostPopular: true,
@@ -73,11 +82,22 @@ export const STRIPE_PLANS: PlanDisplay[] = PLAN_CONFIG.map((plan) => ({
   amount: plan.amountCents / 100,
 }));
 
+/** Plans a new customer can buy today. */
+export const OFFERED_PLANS: PlanDisplay[] = STRIPE_PLANS.filter((p) => !p.retired);
+export const OFFERED_PLAN_KEY: StripePlanKey = "1month";
+
+export function isOfferedPlan(key: unknown): key is StripePlanKey {
+  return OFFERED_PLANS.some((p) => p.key === key);
+}
+
 const BASELINE_PLAN_KEY: StripePlanKey = "1week";
 
-export function getPlanDisplay(key: StripePlanKey): PlanDisplay {
+export function getPlanDisplay(key: StripePlanKey, region: PriceRegion = "standard"): PlanDisplay {
   const plan = STRIPE_PLANS.find((p) => p.key === key);
   if (!plan) throw new Error(`Unknown plan: ${key}`);
+  if (region === "regional" && plan.regional) {
+    return { ...plan, ...plan.regional, amount: plan.regional.amountCents / 100 };
+  }
   return plan;
 }
 

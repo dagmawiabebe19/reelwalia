@@ -22,9 +22,8 @@ vi.mock("@/lib/traffic-source-server", () => ({ resolveTrafficSource: () => null
 const ENV_KEYS = [
   "CHAPA_SECRET_KEY",
   "STRIPE_SECRET_KEY",
-  "STRIPE_PRICE_1WEEK_INTRO",
-  "STRIPE_PRICE_2WEEK_INTRO",
-  "STRIPE_PRICE_1MONTH_INTRO",
+  "STRIPE_PRICE_MONTHLY_STANDARD_399",
+  "STRIPE_PRICE_MONTHLY_REGIONAL_099",
 ] as const;
 const saved: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
 
@@ -68,9 +67,8 @@ describe("checkout submit guard", () => {
 
   it("Stripe key set but a plan Price ID missing still counts as unavailable", async () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_x";
-    process.env.STRIPE_PRICE_1WEEK_INTRO = "price_1";
-    process.env.STRIPE_PRICE_2WEEK_INTRO = "price_2";
-    const res = await stripeCheckout(req("http://localhost/api/stripe/checkout", { plan: "1week" }));
+    process.env.STRIPE_PRICE_MONTHLY_STANDARD_399 = "price_1";
+    const res = await stripeCheckout(req("http://localhost/api/stripe/checkout", { plan: "1month" }));
     expect(res.status).toBe(503);
     expect(((await res.json()) as { code: string }).code).toBe("provider_unavailable");
   });

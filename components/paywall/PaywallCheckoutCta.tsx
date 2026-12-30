@@ -2,12 +2,14 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatEtb, getChapaPlan, type PlanKey } from "@/lib/payments/pricing";
 import type { PaywallProviderState } from "@/lib/paywall/provider-state";
 import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { useT } from "#i18n";
 
 /** Primary CTA + terms line. Always reflects a usable provider, or is disabled with the reason. */
 export function PaywallCheckoutCta({
   state,
   plan,
+  region = "standard",
   loading,
   error,
   isAuthenticated,
@@ -15,6 +17,7 @@ export function PaywallCheckoutCta({
 }: {
   state: PaywallProviderState;
   plan: PlanKey;
+  region?: PriceRegion;
   loading: boolean;
   error: string | null;
   isAuthenticated: boolean;
@@ -22,7 +25,7 @@ export function PaywallCheckoutCta({
 }) {
   const tr = useT();
   const provider = state.selected;
-  const stripePlan = getPlanDisplay(plan);
+  const stripePlan = getPlanDisplay(plan, region);
   const chapaPlan = getChapaPlan(plan);
   // M-Pesa GlobalPay and telebirr Mastercard use the same Stripe USD plan; Chapa keeps ETB.
   const price =
@@ -95,7 +98,7 @@ export function PaywallCheckoutCta({
 
       {provider === "stripe" && (
         <>
-          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">{tr("Auto-renews at {0}{1} ({2}). Cancel anytime in your account.", [formatUsd(stripePlan.amount), tr(stripePlan.priceSuffix), tr(stripePlan.renewalLabel).toLowerCase()])}</p>
+          <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">{tr("Auto-renews at {0}{1} ({2}). Cancel anytime in your account.", [`${formatUsd(stripePlan.amount)} USD`, tr(stripePlan.priceSuffix), tr(stripePlan.renewalLabel).toLowerCase()])}</p>
           {!isAuthenticated && (
             <p className="mt-2 text-center text-sm text-zinc-400">
               {tr("Enter your email in Stripe Checkout — we'll create your account automatically.")}

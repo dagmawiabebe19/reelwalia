@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { PaywallModal } from "@/components/PaywallModal";
-import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
+import { OFFERED_PLAN_KEY, formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
+import { priceRegionForCountry } from "@/lib/stripe/regions";
 import { usePaywallOpen, useSyncPaywallOpen } from "@/components/watch/PaywallOpenContext";
 import { readCheckoutRetryGuide, type CheckoutRetryGuide } from "@/lib/stripe/checkout-hints";
 import { useT } from "#i18n";
@@ -15,8 +16,6 @@ interface SubscribeBannerProps {
   episodeNumbers?: number[];
 }
 
-const weekPlan = getPlanDisplay("1week");
-
 export function SubscribeBanner({
   episodeId,
   seriesSlug,
@@ -25,10 +24,11 @@ export function SubscribeBanner({
   episodeNumbers,
 }: SubscribeBannerProps) {
   const tr = useT();
-  const fromPriceLabel = tr("From {0}", [`${formatUsd(weekPlan.amount)}${tr(weekPlan.priceSuffix)}`]);
   const [modalOpen, setModalOpen] = useState(false);
   const [retryGuide, setRetryGuide] = useState<CheckoutRetryGuide | null>(null);
-  const { isPaywallOpen } = usePaywallOpen();
+  const { isPaywallOpen, viewerCountry } = usePaywallOpen();
+  const plan = getPlanDisplay(OFFERED_PLAN_KEY, priceRegionForCountry(viewerCountry));
+  const priceLabel = `${formatUsd(plan.amount)} USD${tr(plan.priceSuffix)}`;
   useSyncPaywallOpen(modalOpen);
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function SubscribeBanner({
                   <p className="text-xs uppercase tracking-wide text-white/70">
                     {tr("UNLOCK ALL EPISODES")}
                   </p>
-                  <p className="text-sm font-semibold text-white">{fromPriceLabel}</p>
+                  <p className="text-sm font-semibold text-white">{priceLabel}</p>
                 </div>
                 <button
                   type="button"
@@ -90,7 +90,7 @@ export function SubscribeBanner({
                 <p className="text-xs uppercase tracking-wide text-white/70">
                   {tr("UNLOCK ALL EPISODES")}
                 </p>
-                <p className="text-sm font-semibold text-white">{fromPriceLabel}</p>
+                <p className="text-sm font-semibold text-white">{priceLabel}</p>
               </div>
               <button
                 type="button"
@@ -113,7 +113,7 @@ export function SubscribeBanner({
             <p className="text-xs uppercase tracking-wide text-white/70">
               {tr("UNLOCK ALL EPISODES")}
             </p>
-            <p className="mt-1 text-sm font-semibold text-white">{fromPriceLabel}</p>
+            <p className="mt-1 text-sm font-semibold text-white">{priceLabel}</p>
             <button
               type="button"
               onClick={openPaywall}

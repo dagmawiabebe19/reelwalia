@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 
 /** Legacy unused standard-price env keys (not used for new checkouts). */
@@ -14,8 +15,8 @@ export function getStripePriceEnvKeys(): string[] {
     .sort();
 }
 
-export function getCheckoutPriceId(plan: StripePlanKey): string {
-  const display = getPlanDisplay(plan);
+export function getCheckoutPriceId(plan: StripePlanKey, region: PriceRegion = "standard"): string {
+  const display = getPlanDisplay(plan, region);
   const priceId = process.env[display.priceEnvKey]?.trim() ?? "";
   if (!priceId) {
     const available = getStripePriceEnvKeys();
@@ -56,9 +57,10 @@ export function getPlanPriceIds(plan: StripePlanKey): {
 export async function resolveVerifiedCheckoutPrice(params: {
   stripe: Stripe;
   plan: StripePlanKey;
+  region?: PriceRegion;
 }): Promise<{ priceId: string; amountCents: number }> {
-  const display = getPlanDisplay(params.plan);
-  const priceId = getCheckoutPriceId(params.plan);
+  const display = getPlanDisplay(params.plan, params.region);
+  const priceId = getCheckoutPriceId(params.plan, params.region);
   const price = await params.stripe.prices.retrieve(priceId);
 
   const unit = price.unit_amount;

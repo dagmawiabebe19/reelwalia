@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getPlanDisplay } from "@/lib/stripe/plans";
+import { formatUsd, getPlanDisplay } from "@/lib/stripe/plans";
+import { priceRegionForCountry, type PriceRegion } from "@/lib/stripe/regions";
 import {
   PAYWALL_INCLUDED,
   PAYWALL_SOCIAL_PROOF,
@@ -119,6 +120,7 @@ async function startStripeCheckout(input: {
   plan: PlanKey;
   episodeId?: string;
   paymentHint?: string | null;
+  priceRegion: PriceRegion;
 }): Promise<{ ok: true; url: string } | { ok: false; message: string; providerUnavailable?: boolean }> {
   const res = await fetch("/api/stripe/checkout", {
     method: "POST",
@@ -126,6 +128,7 @@ async function startStripeCheckout(input: {
     body: JSON.stringify({
       plan: input.plan,
       episodeId: input.episodeId,
+      priceRegion: input.priceRegion,
       ...(input.paymentHint ? { paymentHint: input.paymentHint } : {}),
     }),
   });
@@ -156,7 +159,9 @@ export function PaywallModal({
   retryGuide = null,
 }: PaywallModalProps) {
   const tr = useT();
-  const [selected, setSelected] = useState<PlanKey>(DEFAULT_PAYWALL_PLAN);
+  const selected: PlanKey = DEFAULT_PAYWALL_PLAN;
+  /** Viewer elsewhere says their card is Ethiopian or Kenyan. Stripe checks it before charging. */
+  const [regionalCard, setRegionalCard] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guideError, setGuideError] = useState<string | null>(null);
@@ -192,6 +197,12 @@ export function PaywallModal({
     selected: provider,
     country: viewerCountry,
   });
+
+  // Both wallets issue Ethiopian or Kenyan cards, so they use the regional price from anywhere.
+  const region: PriceRegion =
+    regionalCard || providerState.selected === "mpesa" || providerState.selected === "telebirr"
+      ? "regional"
+      : priceRegionForCountry(viewerCountry);
 
   useEffect(() => {
     if (!open) return;
@@ -309,6 +320,7 @@ export function PaywallModal({
   const promo = resolvePaywallPromo({
     provider: checkoutProviderFor(providerState.selected),
     plan: selected,
+    region,
   });
   const testimonials = publishedPaywallTestimonials();
   const { headline, subhead, note } = paywallCopyForVariant(copyVariant, {
@@ -347,7 +359,7 @@ export function PaywallModal({
   const inGuide = step === "mpesa_guide" || step === "telebirr_guide";
 
   const runStripe = async (paymentHint: StripePaymentHint | null) => {
-    const plan = getPlanDisplay(selected);
+    const plan = getPlanDisplay(selected, region);
     trackSubscriptionCheckoutStarted({
       plan: selected,
       price_amount: plan.amount,
@@ -359,6 +371,7 @@ export function PaywallModal({
       plan: selected,
       episodeId,
       paymentHint,
+      priceRegion: region,
     });
     if (result.ok) {
       window.location.href = result.url;
@@ -502,6 +515,7 @@ export function PaywallModal({
         {step === "mpesa_guide" ? (
           <MpesaGlobalPayStep
             plan={selected}
+            region={region}
             loading={loading}
             error={guideError}
             onContinue={() => void handleMpesaContinue()}
@@ -510,6 +524,7 @@ export function PaywallModal({
         ) : step === "telebirr_guide" ? (
           <TelebirrMastercardStep
             plan={selected}
+            region={region}
             loading={loading}
             error={guideError}
             showRetry={telebirrRetry}
@@ -542,9 +557,24 @@ export function PaywallModal({
 
             <PaywallPlanList
               provider={checkoutProviderFor(providerState.selected) ?? "stripe"}
-              selected={selected}
-              onSelect={setSelected}
+              region={region}
             />
+            {providerState.selected === "stripe" && region === "standard" && (
+              <button
+                type="button"
+                onClick={() => setRegionalCard(true)}
+                className="mt-2 flex min-h-11 w-full items-center justify-center text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
+              >
+                {tr("Card issued in Ethiopia or Kenya? Pay {0}", [
+                  formatUsd(getPlanDisplay(selected, "regional").amount),
+                ])}
+              </button>
+            )}
+            {region === "regional" && providerState.selected !== "chapa" && (
+              <p className="mt-3 text-center text-sm text-zinc-300">
+                {tr("This price needs a card issued in Ethiopia or Kenya. We check it before charging.")}
+              </p>
+            )}
 
             <div className="mt-6 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
@@ -611,6 +641,7 @@ export function PaywallModal({
             <PaywallCheckoutCta
               state={providerState}
               plan={selected}
+              region={region}
               loading={loading}
               error={error}
               isAuthenticated={isAuthenticated}

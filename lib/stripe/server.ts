@@ -8,6 +8,7 @@ import {
   getSubscriptionPeriod,
   unwrapStripeResponse,
 } from "@/lib/stripe/helpers";
+import { findCheckoutSubscription } from "@/lib/stripe/regional-checkout";
 import { REELWALIA_APP } from "@/lib/stripe/webhook-filter";
 import {
   MPESA_GLOBALPAY_HINT,
@@ -229,7 +230,9 @@ export async function verifyCheckoutSession(
           )
         : session.subscription
           ? unwrapStripeResponse(session.subscription)
-          : null;
+          : session.mode === "setup"
+            ? await findCheckoutSubscription(stripe, session)
+            : null;
 
     const active =
       subscription != null &&

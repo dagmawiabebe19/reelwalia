@@ -63,19 +63,25 @@ If you subscribe without an existing account, we will create an account using th
 
 ### 4.1 Subscription Plans
 
-ReelWalia offers auto-renewing subscription plans. Current plans include:
+ReelWalia offers one auto-renewing plan, **ReelWalia Premium**, billed monthly:
 
-| Plan | Price | Billing interval |
+| Where your payment card was issued | Price | Billing interval |
 |------|-------|------------------|
-| **1-Week Pass** | $1.00 | every week |
-| **2-Week Pass** | $1.75 | every two weeks |
-| **Monthly Pass** | $4.00 | every month |
+| **United States and all other countries** | $3.99 USD | every month |
+| **Ethiopia** | $0.99 USD | every month |
+| **Kenya** | $0.99 USD | every month |
 
-Prices are in **U.S. dollars** unless otherwise stated. Applicable taxes may be added at checkout. The amount you pay for your first billing period is the same amount charged on each renewal unless we notify you of a change.
+Every subscriber gets the same content library, features and streaming access, whatever price applies.
+
+**How your price is decided.** The Ethiopia and Kenya price applies only when our payment processor reports that your payment card was issued in one of those countries. Your location, browser settings or the address you type do not decide it. If you ask for that price and your card was issued elsewhere, we show you the standard price and charge nothing unless you accept it.
+
+Prices are in **U.S. dollars**. Applicable taxes may be added at checkout. Your bank, mobile money provider or card issuer may convert the charge to your local currency and add its own fees. The amount you pay for your first billing period is the same amount charged on each renewal unless we notify you of a change.
+
+**Earlier plans.** The 1-week, 2-week and $4.00 monthly plans are no longer sold. If you already subscribe on one of them, it keeps its price and billing interval until you cancel or we notify you of a change.
 
 ### 4.2 Pricing Display
 
-We display the plan price, billing interval, and auto-renewal terms before you complete purchase. By subscribing, you authorize us (through Stripe) to charge that recurring amount until you cancel.
+We display the plan price, billing interval, and auto-renewal terms before you complete purchase. Current prices are also listed at **[reelwalia.com/pricing](/pricing)**. By subscribing, you authorize us (through Stripe) to charge that recurring amount until you cancel.
 
 ### 4.3 Auto-Renewal
 

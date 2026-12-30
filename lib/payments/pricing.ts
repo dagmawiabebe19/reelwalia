@@ -5,6 +5,7 @@
  * Ethiopian (Chapa): explicit ETB amounts here
  * Kenyan (M-Pesa): whole KES from env via lib/payments/mpesa/config.ts
  */
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { STRIPE_PLANS, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 
 export type PaymentProvider = "stripe" | "chapa" | "mpesa";
@@ -53,7 +54,8 @@ export function getChapaPlan(plan: PlanKey): ChapaPlanConfig {
 /** Server-authoritative price for Stripe/Chapa. M-Pesa uses getMpesaPlanPricing. */
 export function getPlanPricing(
   provider: Exclude<PaymentProvider, "mpesa">,
-  plan: PlanKey
+  plan: PlanKey,
+  region: PriceRegion = "standard"
 ): PlanPricing {
   if (provider === "chapa") {
     const cfg = CHAPA_PLAN_CONFIG[plan];
@@ -67,7 +69,7 @@ export function getPlanPricing(
     };
   }
 
-  const stripePlan = getPlanDisplay(plan);
+  const stripePlan = getPlanDisplay(plan, region);
   return {
     provider,
     plan,

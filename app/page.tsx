@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
+import { HomePriceStrip } from "@/components/pricing/HomePriceStrip";
 import { TopNav } from "@/components/layout/TopNav";
 import { ComingSoon } from "@/components/home/ComingSoon";
 import { ComingSoonRow } from "@/components/home/ComingSoonRow";
@@ -286,6 +287,7 @@ export default async function HomePage() {
                 <HeroCarousel items={featuredWithEpisodes} />
               )}
               <SubtitlesPromoStrip />
+              <HomePriceStrip />
             </div>
             {fullSeries.length > 0 && <SeriesRow title={tr("Full Series")} series={fullSeries} layout="grid" />}
             <GamesRow />

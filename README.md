@@ -37,7 +37,7 @@ Copy `.env.example` to `.env.local` for local dev. Add the same keys in **Vercel
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `STRIPE_PRICE_*_INTRO` / `STRIPE_PRICE_*_STANDARD` | Intro + renewal price IDs per plan |
+| `STRIPE_PRICE_MONTHLY_STANDARD_399` / `STRIPE_PRICE_MONTHLY_REGIONAL_099` | Monthly price IDs: $3.99 standard, $0.99 Ethiopia and Kenya |
 
 **`NEXT_PUBLIC_SITE_URL` on Vercel** (required for correct Stripe post-checkout redirects):
 
@@ -68,23 +68,24 @@ Apply in order via Supabase SQL Editor or CLI:
 
 ## Stripe subscriptions
 
-Checkout charges `STRIPE_PRICE_*_INTRO` and renews at that same Price ID (legacy `*_STANDARD` env vars are unused for new checkouts).
+One plan, ReelWalia Premium (monthly), at two USD prices. Access is identical.
 
-Current display amounts (amountCents in `lib/stripe/plans.ts`) and the env var that must hold a Stripe Price whose `unit_amount` matches:
+| Price | Who | Env var |
+|-------|-----|---------|
+| $3.99 (399¢) / month | United States and everywhere else | `STRIPE_PRICE_MONTHLY_STANDARD_399` |
+| $0.99 (99¢) / month | Cards issued in Ethiopia or Kenya | `STRIPE_PRICE_MONTHLY_REGIONAL_099` |
 
-| Plan | Amount | Interval | Env var |
-|------|--------|----------|---------|
-| 1-Week | $1.00 (100¢) | week | `STRIPE_PRICE_1WEEK_INTRO` = `price_1U5pqeALnDgzqB3SotXHdFEx` |
-| 2-Week | $1.75 (175¢) | 2 weeks | `STRIPE_PRICE_2WEEK_INTRO` = `price_1U5pphALnDgzqB3SymDWmCj4` |
-| 1-Month | $4.00 (400¢) | month | `STRIPE_PRICE_1MONTH_INTRO` = `price_1U5pq6ALnDgzqB3Sl8DZ3G6Q` |
+**How the regional price is protected.** The site shows a price from the visitor's IP country, but that never decides the charge. Asking for $0.99 opens a Stripe Checkout that only saves the card (`mode: setup`). `/subscribe/confirm` then reads the card's issuing country from Stripe: ET or KE starts the $0.99 subscription; anything else shows $3.99 and charges only if the viewer accepts. Code: `lib/stripe/regions.ts`, `lib/stripe/regional-checkout.ts`.
 
-Checkout **retrieves** the Stripe Price and **refuses** to create a session if `unit_amount` ≠ `amountCents`. Stripe Prices are immutable — create a new Price and update the env var; never edit display amounts without a matching Price ID.
+**Retired plans.** 1-week ($1.00), 2-week ($1.75) and $4.00 monthly are no longer sold. Existing subscriptions keep their own Stripe Price. Do not delete the old `STRIPE_PRICE_*_INTRO` env vars or archive subscriptions.
 
-1. Create (or reuse) three Products in Stripe. Add a **new** recurring Price on each for the amounts above.
-2. Copy the new price IDs into the `STRIPE_PRICE_*_INTRO` env vars (exact names: `STRIPE_PRICE_1WEEK_INTRO`, not `1_WEEK`).
+Checkout **retrieves** the Stripe Price and **refuses** to continue if `unit_amount` or the interval differs from `lib/stripe/plans.ts`. Stripe Prices are immutable: to change an amount, create a new Price and update the env var and `plans.ts` together.
+
+1. In Stripe, create one Product, "ReelWalia Premium", with two recurring monthly USD Prices: 3.99 and 0.99.
+2. Copy the price IDs into the two env vars above.
 3. Restart the dev server after editing `.env.local` — Next.js loads env at startup.
 4. Add webhook endpoint: `{SITE_URL}/api/stripe/webhook`
-   - Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
+   - Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_succeeded`, `invoice.payment_failed`
 5. For local testing: `stripe listen --forward-to localhost:3000/api/stripe/webhook`
 
 Locked episodes show the paywall modal to everyone (signed-in or logged-out). Free episodes (`episode_number <= series.free_episode_count`, default 3) play with no sign-in — guests can browse the catalog and watch free episodes end-to-end.

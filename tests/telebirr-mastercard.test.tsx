@@ -82,8 +82,6 @@ function renderPaywall(availability: PaymentAvailability, country: string | null
       />
       <PaywallPlanList
         provider={checkoutProviderFor(state.selected) ?? "stripe"}
-        selected={DEFAULT_PAYWALL_PLAN}
-        onSelect={noop}
       />
       <PaywallCheckoutCta
         state={state}
@@ -166,7 +164,7 @@ describe("telebirr step", () => {
     expect(html).toContain('lang="am"');
     expect(html).toContain(am.title);
     for (const step of am.steps) expect(html).toContain(step);
-    expect(html).toContain(`${am.plans["1month"].label} · ${formatUsd(getPlanDisplay("1month").amount)}${am.plans["1month"].suffix}`);
+    expect(html).toContain(`${am.plans["1month"].label} · ${formatUsd(getPlanDisplay("1month").amount)} USD${am.plans["1month"].suffix}`);
     expect(html).toContain(am.plans["1month"].renewal);
     expect(html).toContain(">English</button>");
   });

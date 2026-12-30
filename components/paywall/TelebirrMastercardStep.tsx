@@ -5,6 +5,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatUsd, getPlanDisplay, type StripePlanKey } from "@/lib/stripe/plans";
 import { LOCALE_NAMES, LOCALE_TAGS } from "@/lib/i18n/config";
 import type { Translator } from "@/lib/i18n/translate";
+import type { PriceRegion } from "@/lib/stripe/regions";
 import { useT } from "#i18n";
 
 export type TelebirrStepLanguage = "am" | "en";
@@ -97,6 +98,7 @@ function localizeCopy(copy: StepCopy, tr: Translator): StepCopy {
 
 export function TelebirrMastercardStep({
   plan,
+  region = "standard",
   loading,
   error,
   showRetry,
@@ -105,6 +107,7 @@ export function TelebirrMastercardStep({
   initialLanguage,
 }: {
   plan: StripePlanKey;
+  region?: PriceRegion;
   loading: boolean;
   /** Checkout error from the server, shown as-is. */
   error: string | null;
@@ -120,7 +123,7 @@ export function TelebirrMastercardStep({
   );
   const siteLocale = tr.locale === "am" ? "en" : tr.locale;
   const copy = lang === "am" ? TELEBIRR_STEP_COPY.am : localizeCopy(TELEBIRR_STEP_COPY.en, tr);
-  const display = getPlanDisplay(plan);
+  const display = getPlanDisplay(plan, region);
   const planCopy = copy.plans[plan];
   const message = error ?? (showRetry ? copy.retry : null);
 
@@ -147,7 +150,7 @@ export function TelebirrMastercardStep({
       </div>
 
       <p className="mt-3 text-sm font-semibold text-white" data-telebirr-price>
-        {planCopy.label} · {formatUsd(display.amount)}
+        {planCopy.label} · {formatUsd(display.amount)} USD
         {planCopy.suffix}
       </p>
       <p className="mt-1 text-xs text-zinc-400">{planCopy.renewal}</p>

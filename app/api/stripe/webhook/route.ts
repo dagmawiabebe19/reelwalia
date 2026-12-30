@@ -15,6 +15,7 @@ import {
   findUserIdByCustomerId,
   syncSubscriptionToDatabase,
 } from "@/lib/stripe/sync";
+import { REGIONAL_FLOW } from "@/lib/stripe/regional-checkout";
 import { ensureUserFromEmail } from "@/lib/stripe/guest-auth";
 
 export async function POST(request: Request) {
@@ -232,6 +233,24 @@ export async function POST(request: Request) {
         const subscription = unwrapStripeResponse(
           await stripe.subscriptions.retrieve(subscriptionId)
         );
+
+        // Regional checkouts have no subscription-mode session, so this is where
+        // access is granted if the viewer closed the tab or approved with their bank.
+        if (subscription.metadata.flow === REGIONAL_FLOW) {
+          if (subscription.metadata.user_id) {
+            await syncSubscriptionToDatabase({
+              userId: subscription.metadata.user_id,
+              customerId,
+              subscription,
+              plan: subscription.metadata.plan,
+            });
+          }
+          await logCheckoutWebhookEvent(
+            "checkout_completed",
+            { id: subscription.metadata.checkout_session_id || subscription.id, metadata: subscription.metadata },
+            subscription.metadata.user_id
+          );
+        }
 
         const planKey = subscription.metadata.plan as StripePlanKey | undefined;
         const plan: StripePlanKey =

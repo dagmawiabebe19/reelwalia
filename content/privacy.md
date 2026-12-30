@@ -17,7 +17,7 @@ When you create an account, subscribe, or contact us, we may collect:
 - **Email address** — required for account creation, magic-link sign-in, and transactional messages
 - **Display name** — if you choose to set one or if provided through Google sign-in
 - **Profile photo** — if you sign in with Google OAuth and choose to share your Google profile image
-- **Payment-related information** — when you subscribe, payment details (such as card number, billing address, and payment method type) are collected and processed directly by **Stripe**. We do not store full card numbers on our servers. We may receive from Stripe your customer ID, subscription status, billing period dates, and limited billing metadata needed to manage your account
+- **Payment-related information** — when you subscribe, payment details (such as card number, billing address, and payment method type) are collected and processed directly by **Stripe**. We do not store full card numbers on our servers. We may receive from Stripe your customer ID, subscription status, billing period dates, the country where your card was issued (used to apply the correct regional price), and limited billing metadata needed to manage your account
 - **Communications** — if you email us for support, account requests, or privacy inquiries
 
 If you complete checkout as a guest without an existing account, we create an account using the email address you provide in Stripe Checkout.

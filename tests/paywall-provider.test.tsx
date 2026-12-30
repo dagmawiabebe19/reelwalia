@@ -21,7 +21,7 @@ function renderPaywall(availability: PaymentAvailability, preferred: PaymentProv
   const html = renderToStaticMarkup(
     <>
       <PaywallProviderPicker heading="Pay with" tabs={state.tabs} selected={state.selected} onSelect={noop} />
-      <PaywallPlanList provider={checkoutProviderFor(state.selected) ?? "stripe"} selected={DEFAULT_PAYWALL_PLAN} onSelect={noop} />
+      <PaywallPlanList provider={checkoutProviderFor(state.selected) ?? "stripe"} />
       <PaywallCheckoutCta
         state={state}
         plan={DEFAULT_PAYWALL_PLAN}
@@ -111,16 +111,16 @@ describe("paywall provider availability", () => {
   });
 });
 
-describe("paywall plan emphasis", () => {
-  it("1-Month is the default and the only featured plan", () => {
+describe("paywall plan", () => {
+  it("sells one monthly plan, $3.99 standard and $0.99 regional", () => {
     expect(DEFAULT_PAYWALL_PLAN).toBe("1month");
-    const html = renderToStaticMarkup(
-      <PaywallPlanList provider="stripe" selected={DEFAULT_PAYWALL_PLAN} onSelect={noop} />
-    );
-    expect(html.split('data-featured="true"').length - 1).toBe(1);
-    expect(html).toMatch(/data-plan="1month"[^>]*data-featured="true"|data-featured="true"[^>]*data-plan="1month"/);
-    expect(html).toContain("Lowest price per day");
-    expect(html).toContain('data-plan="1week"');
-    expect(html).toContain('data-plan="2week"');
+    const standard = renderToStaticMarkup(<PaywallPlanList provider="stripe" />);
+    const regional = renderToStaticMarkup(<PaywallPlanList provider="stripe" region="regional" />);
+    expect(standard).toContain("$3.99 USD/month");
+    expect(regional).toContain("$0.99 USD/month");
+    for (const html of [standard, regional]) {
+      expect(html.split("data-plan=").length - 1).toBe(1);
+      expect(html).toContain('data-plan="1month"');
+    }
   });
 });
