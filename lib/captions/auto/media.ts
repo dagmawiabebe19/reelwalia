@@ -65,8 +65,8 @@ async function probeMedia(url: string): Promise<MediaProbe> {
       redirect: "follow",
       cache: "no-store",
     });
+    // Never await body.cancel() here: under Next's patched fetch it does not resolve.
     const contentType = ranged.headers.get("content-type") ?? "";
-    await ranged.body?.cancel().catch(() => undefined);
     const total = Number(ranged.headers.get("content-range")?.split("/")[1]);
     return {
       reachable: ranged.ok && MEDIA_TYPE.test(contentType),

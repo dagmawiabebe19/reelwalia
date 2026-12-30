@@ -122,6 +122,19 @@ describe("captions for a video Bunny is still encoding", () => {
     expect(await resolveCaptionMediaUrl("vid-1")).toBe("https://cdn.example/vid-1/original");
   });
 
+  it("does not hang when the response body never finishes cancelling", async () => {
+    encoded = true;
+    vi.stubGlobal("fetch", async () => {
+      const body = new ReadableStream({ cancel: () => new Promise<void>(() => undefined) });
+      return new Response(body, {
+        status: 206,
+        headers: { "content-type": "video/mp4", "content-range": `bytes 0-1/${12 * MB}` },
+      });
+    });
+    const { resolveCaptionMediaUrl } = await import("@/lib/captions/auto/media");
+    expect(await resolveCaptionMediaUrl("vid-1")).toContain("play_");
+  });
+
   it("gives up with a clear message after two hours", async () => {
     job.transcript = {
       waiting_reason: VIDEO_ENCODING_WAIT_REASON,
