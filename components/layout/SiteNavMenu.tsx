@@ -27,7 +27,7 @@ const menuItemClass =
   "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-zinc-300 transition hover:bg-white/[0.06] hover:text-white";
 
 /**
- * Header links: Commercials (everyone), account dropdown, and a mobile menu.
+ * Header links: Games and Commercials (everyone), account dropdown, and a mobile menu.
  * Lives inside the site header, so it is hidden wherever the header is
  * (vertical feed, player fullscreen).
  */
@@ -45,6 +45,7 @@ export function SiteNavMenu({
   const tr = useT();
   const pathname = usePathname();
   const commercialsActive = isCommercialsPath(pathname);
+  const gamesActive = pathname === "/games";
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -75,6 +76,15 @@ export function SiteNavMenu({
 
   return (
     <nav className="flex items-center gap-2 sm:gap-4" aria-label={tr("Main")}>
+      <Link
+        href="/games"
+        aria-current={gamesActive ? "page" : undefined}
+        className={`hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition duration-200 hover:bg-white/[0.06] sm:inline-flex ${
+          gamesActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
+        }`}
+      >
+        {tr("Games")}
+      </Link>
       <Link
         href={COMMERCIALS_NAV_HREF}
         aria-current={commercialsActive ? "page" : undefined}
@@ -152,6 +162,13 @@ export function SiteNavMenu({
           data-site-menu
           className="absolute inset-x-0 top-full border-b border-white/[0.08] bg-black/95 px-4 pb-4 pt-2 backdrop-blur-md sm:hidden"
         >
+          <Link
+            href="/games"
+            aria-current={gamesActive ? "page" : undefined}
+            className={`${menuItemClass} ${gamesActive ? "text-obsidian-red" : ""}`}
+          >
+            {tr("Games")}
+          </Link>
           <Link
             href={COMMERCIALS_NAV_HREF}
             aria-current={commercialsActive ? "page" : undefined}

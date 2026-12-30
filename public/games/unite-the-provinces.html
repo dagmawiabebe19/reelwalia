@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Unite the Provinces | The Age of Princes</title><meta name="description" content="Five battles. One crown. Lead Kassa's warriors.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://reelwalia.com/games/unite-the-provinces">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ReelWalia"><meta property="og:title" content="Unite the Provinces | The Age of Princes"><meta property="og:description" content="Five battles. One crown. Lead Kassa’s warriors."><meta property="og:url" content="https://reelwalia.com/games/unite-the-provinces"><meta property="og:image" content="https://reelwalia.com/games/art/og-unite-the-provinces.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="./common.css">
+<style>
+:root{--display:'Marcellus SC',serif}
+.top{align-items:center}
+.share{flex:1;height:12px;border-radius:6px;overflow:hidden;display:flex;border:1px solid rgba(11,9,8,.8);background:#6d6455}
+.share i{height:100%;transition:width .3s}
+.orders{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#14100d;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.orders .purse{grid-column:1/-1;display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.orders button{min-height:58px;border-radius:8px;border:1.5px solid var(--line);font-weight:700;font-size:16px;line-height:1.15;background:#2a221b}
+.orders button small{display:block;font-weight:600;font-size:13px;color:var(--muted)}
+.orders button:disabled{opacity:.42;cursor:default}
+.orders button.on{background:var(--cream);color:#1b1410}.orders button.on small{color:#4a3c2c}
+.hint{position:absolute;z-index:3;left:16px;right:16px;top:calc(60px + env(safe-area-inset-top));background:var(--cream);color:#1b1410;font-weight:600;padding:7px 12px;border-radius:8px;text-align:center;pointer-events:none}
+.when{font-weight:600;color:#f1c15b;margin-bottom:6px}
+#story{background:rgba(11,9,8,.62)}#story p{font-size:18px;margin-top:12px;color:var(--cream)}
+#story .tip{font-size:16px;color:var(--muted)}
+.stars{display:flex;gap:8px;margin:14px 0 4px}.stars svg{width:38px;height:38px;fill:rgba(246,234,210,.2)}.stars svg.on{fill:#f1c15b}
+.perk{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:8px;border:1.5px solid var(--line);background:rgba(27,20,16,.94)}
+.perk b{display:block;font-size:18px}.perk span{color:var(--muted)}
+#about{padding-top:80px}#about p{margin-top:12px}#about a{text-decoration:underline}
+</style></head><body>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="Strategy map. Drag from your camp to another camp to send warriors."></canvas>
+<div class="top"><button class="icon" id="back" aria-label="Back"></button><div class="share" id="bar" role="img" aria-label="Share of all warriors" hidden></div><button class="icon" id="mute" aria-label="Turn sound off"></button></div>
+<div class="hint" id="hint" hidden></div>
+<div class="orders" id="orders" hidden><div class="purse"><span id="silver"></span><span id="clock"></span></div>
+<button id="half">Send<small>Half</small></button><button id="rally">Rally<small>10 silver</small></button><button id="ambush">Ambush<small>15 silver</small></button><button id="cannon">Cannon<small>25 silver</small></button></div>
+<section class="screen" id="menu" style="background-image:url(./art/hub_prince.webp)"><div class="show">The Age of Princes</div><h1 style="font-size:clamp(42px,12vw,58px)">Unite the Provinces</h1><p style="margin-top:12px;font-size:18px">Ethiopia is split between rival princes. Lead Kassa from outlaw to emperor in five battles.</p><div class="btns"><button class="btn main" id="go" disabled>Loading</button><button class="btn line" id="aboutBtn">About the history</button></div></section>
+<section class="screen" id="story" hidden><div class="when" id="sWhen"></div><h2 id="sName"></h2><p id="sText"></p><p class="tip" id="sTip"></p><div class="btns"><button class="btn main" id="fight">To battle</button></div></section>
+<section class="screen plain" id="result" hidden><h2 id="rName"></h2><div class="stars" id="stars" role="img"></div><p id="rText"></p><div class="btns" id="rBtns"></div></section>
+<section class="screen" id="end" style="background-image:url(./art/crown.webp)" hidden><div class="when">February 1855</div><h2>Tewodros II, King of Kings</h2><p style="margin-top:10px" id="eText"></p><div class="btns"><a class="btn main" target="_blank" rel="noopener" href="https://reelwalia.com/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182?utm_source=games&utm_medium=game&utm_campaign=unite_the_provinces">Watch Episode 1</a><button class="btn line" id="eShare">Share my victory</button><button class="btn line" id="eAgain">Play again</button></div></section>
+<section class="screen plain" id="about" style="background:#14100d" hidden><h2>About the history</h2><p>Kassa Hailu began as an outlaw and went on to defeat the rival princes of the north. He was crowned Emperor Tewodros II in February 1855.</p><p>The rivals and the order of the last four battles follow the historical record. The camps, army sizes, orders and battlefields are invented for the game.</p><p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Tewodros_II">Read about Tewodros II</a></p><div class="btns"><button class="btn main" id="aboutClose">Close</button></div></section>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="./common.js"></script><script src="./unite-the-provinces.js"></script></body></html>

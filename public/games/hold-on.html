@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hold On | Redbird</title><meta name="description" content="Stay on the horse for eight seconds.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://reelwalia.com/games/hold-on">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ReelWalia"><meta property="og:title" content="Hold On | Redbird"><meta property="og:description" content="Stay on the horse for eight seconds."><meta property="og:url" content="https://reelwalia.com/games/hold-on"><meta property="og:image" content="https://reelwalia.com/games/art/og-hold-on.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="./common.css">
+<style>
+:root{--display:'Anton',sans-serif}
+.clock{position:absolute;z-index:3;top:calc(58px + env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 3px 0 #000}
+.clock b{font:400 84px/1 var(--display);font-variant-numeric:tabular-nums;display:block}
+.clock span{font-weight:700;font-size:18px}
+.sides{position:absolute;z-index:3;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}
+.sides div{width:46%;padding:14px 8px;border:2px solid var(--cream);border-radius:10px;background:rgba(11,9,8,.72);text-align:center;font-weight:700;font-size:18px}
+.sides div.hit{background:var(--red)}
+.big{font:400 112px/.95 var(--display);color:var(--cream);font-variant-numeric:tabular-nums}
+.big small{font:700 22px var(--body);margin-left:8px}
+#rLine{font-size:20px;color:var(--cream);font-weight:600;margin-top:8px}
+#dots{display:flex;gap:6px;margin-top:16px}
+#dots i{flex:1;height:6px;border-radius:3px;background:rgba(246,234,210,.25)}#dots i.on{background:var(--red)}
+</style></head><body>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="Rodeo game. Press the left and right arrow keys to balance."></canvas>
+<div class="top"><a class="icon" href="/games" aria-label="Back to games" id="back"></a><button class="icon" id="mute" aria-label="Turn sound off"></button></div>
+<div class="clock" id="clock" hidden><b id="time">0.0</b><span id="horseName"></span></div>
+<div class="sides" id="sides" hidden><div id="sl">Lean back</div><div id="sr">Lean forward</div></div>
+<section class="screen" id="menu" style="background-image:url(./art/hub_red.webp)">
+<div class="show">Redbird</div><h1>Hold On</h1><p style="margin-top:12px;font-size:18px">Tap the opposite side when the horse throws you. Last eight seconds.</p>
+<div class="btns"><button class="btn main" id="go" disabled>Loading</button></div></section>
+<section class="screen plain" id="result" hidden>
+<div class="show" id="rHorse"></div><div class="big"><span id="rTime"></span><small id="rUnit">seconds</small></div>
+<div id="rLine"></div><p id="rScore"></p><div id="dots" role="img"></div>
+<div class="btns"><button class="btn main" id="again"></button><a class="btn line" target="_blank" rel="noopener" href="https://reelwalia.com/watch/fece753c-3f46-411f-a8f5-39edd9ab8a75?utm_source=games&utm_medium=game&utm_campaign=hold_on">Watch Redbird Episode 1</a><button class="btn line" id="share">Share my score</button></div></section>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="./common.js"></script><script src="./hold-on.js"></script></body></html>

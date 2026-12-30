@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ride, Tatek | The Age of Princes</title><meta name="description" content="Race Kassa's horse across five provinces.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://reelwalia.com/games/ride-tatek">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ReelWalia"><meta property="og:title" content="Ride, Tatek | The Age of Princes"><meta property="og:description" content="Race Kassa’s horse across five provinces."><meta property="og:url" content="https://reelwalia.com/games/ride-tatek"><meta property="og:image" content="https://reelwalia.com/games/art/og-ride-tatek.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="./common.css">
+<style>
+:root{--display:'Marcellus SC',serif}
+.top{align-items:center}
+.track{flex:1;height:14px;border-radius:7px;background:rgba(11,9,8,.72);position:relative;margin:0 8px}
+.track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #0b0908}
+.track i.me{width:20px;height:20px;margin:-10px 0 0 -10px;background:#fff;z-index:2}
+.place{position:absolute;z-index:3;left:16px;top:calc(62px + env(safe-area-inset-top));font:400 54px/1 var(--display);text-shadow:0 2px 0 #0b0908,0 0 14px rgba(11,9,8,.7);pointer-events:none}
+.place small{font:700 18px var(--body);margin-left:6px}
+.call{position:absolute;z-index:3;left:0;right:0;top:27%;text-align:center;font:400 44px/1 var(--display);text-shadow:0 3px 0 #0b0908,0 0 18px #0b0908;pointer-events:none}
+.pad{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.7fr;gap:10px}
+.wind{grid-column:1/-1;height:16px;border-radius:8px;background:rgba(11,9,8,.8);border:2px solid #0b0908;overflow:hidden}
+.wind i{display:block;height:100%;width:100%;background:#f1c15b}.wind.low i{background:#ff6a4d}.wind.tuck i{background:#8fd694}
+.pad button{min-height:72px;border-radius:12px;border:2px solid var(--cream);background:rgba(11,9,8,.76);font-weight:700;font-size:20px;touch-action:none}
+.pad button.on{background:var(--cream);color:#1b1410}.pad button.spent{opacity:.5}
+.when{font-weight:600;color:#f1c15b;margin-bottom:6px}
+#story{background:rgba(11,9,8,.5)}#story p{font-size:18px;margin-top:12px;color:var(--cream)}#story .tip{font-size:16px;color:var(--muted)}
+.stars{display:flex;gap:8px;margin:14px 0 4px}.stars svg{width:38px;height:38px;fill:rgba(246,234,210,.2)}.stars svg.on{fill:#f1c15b}
+.perk{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:8px;border:1.5px solid var(--line);background:rgba(27,20,16,.94)}
+.perk b{display:block;font-size:18px}.perk span{color:var(--muted)}
+#about{padding-top:80px}#about p{margin-top:12px}#about a{text-decoration:underline}
+</style></head><body>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="Horse race. Left and right arrows steer, up arrow gallops, space jumps."></canvas>
+<div class="top"><button class="icon" id="back" aria-label="Back"></button><div class="track" id="track" role="img" aria-label="Race progress" hidden></div><button class="icon" id="mute" aria-label="Turn sound off"></button></div>
+<div class="place" id="place" hidden></div><div class="call" id="call" hidden></div>
+<div class="pad" id="pad" hidden><div class="wind" id="wind" role="img" aria-label="Tatek's breath"><i></i></div><button id="jump">Jump</button><button id="gal">Hold to gallop</button></div>
+<section class="screen" id="menu" style="background-image:url(./art/hub_race.webp)"><div class="show">The Age of Princes</div><h1>Ride, Tatek</h1><p style="margin-top:12px;font-size:18px">Kassa’s warhorse was so famous that people called the man after him. Win five races from Qwara to Gondar.</p><div class="btns"><button class="btn main" id="go" disabled>Loading</button><button class="btn line" id="aboutBtn">About the history</button></div></section>
+<section class="screen" id="story" hidden><div class="when" id="sWhen"></div><h2 id="sName"></h2><p id="sText"></p><p class="tip" id="sTip"></p><div class="btns"><button class="btn main" id="ride">Ride</button></div></section>
+<section class="screen plain" id="result" hidden><h2 id="rName"></h2><div class="stars" id="stars" role="img"></div><p id="rText"></p><div class="btns" id="rBtns"></div></section>
+<section class="screen" id="end" style="background-image:url(./art/hub_race.webp)" hidden><h2>First through the gates of Gondar</h2><p style="margin-top:10px" id="eText"></p><div class="btns"><a class="btn main" target="_blank" rel="noopener" href="https://reelwalia.com/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182?utm_source=games&utm_medium=game&utm_campaign=ride_tatek">Watch Episode 1</a><button class="btn line" id="eShare">Share my ride</button><button class="btn line" id="eAgain">Race again</button></div></section>
+<section class="screen plain" id="about" style="background:#14100d" hidden><h2>About the history</h2><p>Ethiopian leaders were often known by a “horse name”: Abba, then the name of their warhorse. Kassa Hailu, later Emperor Tewodros II, was Abba Tatek.</p><p>Tatek is real. These five races, the riders and the courses are invented for the game.</p><p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Horse_name">Read about horse names</a></p><div class="btns"><button class="btn main" id="aboutClose">Close</button></div></section>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="./common.js"></script><script src="./ride-tatek.js"></script></body></html>

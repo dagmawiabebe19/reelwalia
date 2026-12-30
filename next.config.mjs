@@ -39,7 +39,14 @@ const nextConfig = {
   async rewrites() {
     // The public URL is /ads, but the route folder is app/commercials so no
     // build chunk path contains "/ads/" (ad blockers block those subresources).
-    return { beforeFiles: [{ source: "/ads", destination: "/commercials" }] };
+    // Games are plain static pages in public/games, listed by app/games/page.tsx.
+    const games = ["hold-on", "unite-the-provinces", "ride-tatek", "match-point"];
+    return {
+      beforeFiles: [
+        { source: "/ads", destination: "/commercials" },
+        ...games.map((slug) => ({ source: `/games/${slug}`, destination: `/games/${slug}.html` })),
+      ],
+    };
   },
 };
 
