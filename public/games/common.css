@@ -33,7 +33,7 @@ p{color:var(--muted);text-wrap:pretty}
 .show{font-weight:600;color:var(--cream);margin-bottom:8px}
 .btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:12px 18px;border-radius:8px;font-weight:700;font-size:18px;text-align:center;width:100%}
 .btn.main{background:#f5a524;color:var(--ink)}
-.btn.main:active{background:#b92c21}
+.btn.main:active{background:#d98608}
 .btn.line{border:1.5px solid var(--cream);background:rgba(11,9,8,.55)}
 .btns{display:grid;gap:10px;margin-top:20px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
