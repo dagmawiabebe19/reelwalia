@@ -23,6 +23,7 @@ export function generateMetadata(): Metadata {
 export default function GamesPage() {
   const tr = getT();
   const text: Record<GameSlug, string> = {
+    "the-lions-den": tr("Someone at court knows your real name. Find them before the feast."),
     "ride-with-kassa": tr("You are the newest rider in his band. Your choices follow you."),
     "hold-on": tr("Stay on the horse for eight seconds."),
     "unite-the-provinces": tr("Five battles. One crown. Lead Kassa’s warriors."),
@@ -36,9 +37,9 @@ export default function GamesPage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <h1 className="text-3xl font-bold sm:text-4xl">{tr("Games")}</h1>
         <p className="mt-2 text-base text-zinc-400">{tr("Free to play. Games are in English.")}</p>
-        <ul className="mt-6 grid gap-4 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-5">
+        <ul className="mt-6 grid gap-4 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-3">
           {GAMES.map((game, i) => (
-            <li key={game.slug} className="min-[600px]:max-[1099px]:first:col-span-2">
+            <li key={game.slug}>
               {/* A plain link: games are static pages outside the Next router. */}
               <a
                 href={`/games/${game.slug}`}
@@ -48,7 +49,7 @@ export default function GamesPage() {
                   src={`/games/art/${game.art}.webp`}
                   alt=""
                   fill
-                  sizes="(min-width: 1100px) 250px, 100vw"
+                  sizes="(min-width: 1100px) 420px, (min-width: 600px) 50vw, 100vw"
                   priority={i < 2}
                   className="object-cover object-top"
                 />

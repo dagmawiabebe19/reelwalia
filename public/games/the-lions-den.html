@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Lion’s Den | Wedded To The Enemy</title><meta name="description" content="A first-person story. You married the King under a false name. Someone at court knows. Find them first.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://reelwalia.com/games/the-lions-den">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ReelWalia"><meta property="og:title" content="The Lion’s Den | Wedded To The Enemy"><meta property="og:description" content="You married the King under a false name. Someone at court knows. Find them first."><meta property="og:url" content="https://reelwalia.com/games/the-lions-den"><meta property="og:image" content="https://reelwalia.com/games/art/og-the-lions-den.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="./common.css">
+<style>
+:root{--display:'Marcellus SC',serif;--ink:#0a0706;--gold:#e2b566;--wine:#8f1d2b;--red:#8f1d2b;--panel:rgba(10,7,6,.86);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+.stage{max-width:none;background:#050403}
+.btn.main:active{background:#6f1420}
+.wide{max-width:560px;margin-inline:auto;width:100%}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(5,3,2,.62))}
+#black{position:absolute;inset:0;z-index:2;background:#050403;opacity:0;transition:opacity .5s;pointer-events:none}
+#hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 30px #7d1020}
+.view{position:absolute;pointer-events:none;max-width:none;will-change:transform}
+#hCandle{left:50%;bottom:-4vh;height:34vh;margin-left:-41vh;filter:brightness(.8)}
+#hDagger{right:-3vh;bottom:-7vh;height:46vh;transform-origin:70% 100%}
+.sh{text-shadow:0 1px 0 #050403,0 0 12px #050403,0 0 4px #050403}
+#card{position:absolute;inset:0;z-index:3;display:grid;place-content:center;gap:6px;text-align:center;pointer-events:none;animation:card 2.5s both}
+#card b{font:600 18px var(--body);color:var(--gold)}#card span{font:400 clamp(40px,12vw,76px)/1 var(--display);padding-inline:16px}
+@keyframes card{0%,100%{opacity:0}22%,76%{opacity:1}}
+#mask{position:absolute;z-index:3;left:68px;top:calc(12px + var(--st));height:40px;display:flex;align-items:center;gap:5px;font-weight:600;pointer-events:none}
+#mask span{margin-right:3px}#mask i{width:11px;height:16px;border-radius:50% 50% 50% 50%/35% 35% 65% 65%;border:1.5px solid var(--gold);background:rgba(10,7,6,.5)}#mask i.on{background:var(--gold)}
+#mask.hit{animation:hit .6s}@keyframes hit{0%,60%{transform:translateX(-5px)}30%,90%{transform:translateX(5px)}100%{transform:none}}
+#caseBtn{position:absolute;z-index:5;right:64px;top:calc(10px + var(--st));min-height:44px;padding:0 14px;border-radius:22px;background:rgba(11,9,8,.72);border:1px solid var(--line);font-weight:600}
+#note{position:absolute;z-index:6;left:20px;right:20px;top:calc(76px + var(--st));margin-inline:auto;width:fit-content;max-width:min(480px,calc(100% - 40px));text-align:center;font-weight:700;font-size:19px;line-height:1.3;pointer-events:none;text-wrap:balance}
+#note.low{top:calc(100px + var(--st))}
+.panel{position:absolute;z-index:4;left:14px;right:14px;bottom:calc(14px + var(--sb));margin-inline:auto;max-width:600px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+#say{min-height:122px;pointer-events:none}#say b{color:var(--gold)}#say p{color:var(--cream);font-size:19px;line-height:1.36;margin-top:3px;padding-bottom:20px}#say.think p{color:#e4d6bd}#say small{position:absolute;right:16px;bottom:9px;color:var(--muted);font-size:14px}
+#cQ{font-weight:600;font-size:18px;margin-bottom:12px;text-wrap:balance}#cBtns{display:grid;gap:9px}
+.opt{min-height:52px;padding:10px 16px;border-radius:8px;border:1.5px solid rgba(246,234,210,.7);background:#17100c;text-align:left}.opt span{display:block;font-weight:600;font-size:17px;line-height:1.3}.opt small{display:block;color:var(--muted);font-size:14.5px;line-height:1.3;margin-top:2px}
+.opt.gold{border-color:var(--gold)}.opt.gold span{color:var(--gold)}.opt:active{background:#3a2317}@media(hover:hover) and (pointer:fine){.opt:hover{background:#3a2317}}
+#item{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;padding:24px;text-align:center;background:rgba(5,3,2,.78);pointer-events:none}
+#item img{width:min(250px,58vw);max-height:36vh;object-fit:contain;margin-bottom:18px;filter:drop-shadow(0 12px 26px #000)}#item h2{font-size:28px;color:var(--gold)}#item p{color:var(--cream);font-size:19px;max-width:440px;margin-top:10px}#item small{color:var(--muted);margin-top:18px;font-size:14px}
+#maskGame{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(16px + var(--sb));margin-inline:auto;max-width:520px;pointer-events:none;text-align:center}
+#mirror{position:relative;width:min(172px,24vh);aspect-ratio:560/635;margin:0 auto 14px;border-radius:50%;overflow:hidden;border:3px solid var(--gold);box-shadow:0 0 0 5px #0a0706,0 14px 40px #000}#mirror img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#sSoft,#sSharp{opacity:0}
+#mTip{font-weight:600;margin-bottom:12px;text-wrap:balance}
+#gauge{position:relative;height:34px;border-radius:17px;background:rgba(10,7,6,.88);border:1.5px solid var(--cream);overflow:hidden}
+#band{position:absolute;left:0;top:0;bottom:0;background:rgba(226,181,102,.38)}#gauge.in #band{background:rgba(226,181,102,.9)}#needle{position:absolute;left:-3px;top:0;bottom:0;width:6px;background:#fff;box-shadow:0 0 0 2px #0a0706}
+#mEnds{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-top:5px}#mTime{height:3px;background:var(--gold);transform-origin:0 0;margin-top:8px}
+#spots{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.spot{position:absolute;left:-32px;top:-32px;width:64px;height:64px;display:grid;place-items:center;opacity:0}.spot i{width:15px;height:15px;transform:rotate(45deg);background:var(--gold);border:2px solid #0a0706;box-shadow:0 0 16px 5px rgba(226,181,102,.6);animation:glint 1.3s infinite alternate}@keyframes glint{from{scale:.75}to{scale:1.15}}
+.spot span{position:absolute;top:45px;white-space:nowrap;font-weight:600;font-size:15px;text-shadow:0 1px 0 #050403,0 0 8px #050403,0 0 3px #050403}.spot.done i{animation:none;background:none;box-shadow:none;border-color:var(--muted)}
+#leave{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(20px + var(--sb));min-height:54px;padding:10px 28px;border-radius:27px;background:var(--wine);font-weight:700;font-size:18px;box-shadow:0 0 0 2px #0a0706}
+#steps{position:absolute;z-index:3;left:0;right:0;bottom:calc(84px + var(--sb));text-align:center;font-weight:600;pointer-events:none}#steps[data-k="2"]{color:var(--gold)}#steps[data-k="3"]{color:#ff8d7b;font-size:19px}#steps.b{animation:beat .3s}@keyframes beat{40%{scale:1.05}}
+#sneakPad{position:absolute;z-index:3;left:16px;right:16px;bottom:calc(20px + var(--sb));display:flex;justify-content:space-between;max-width:620px;margin-inline:auto;pointer-events:none}
+.round{pointer-events:auto;width:104px;height:104px;border-radius:50%;border:2px solid var(--cream);background:rgba(11,9,8,.74);font-weight:700;font-size:19px;touch-action:none}.round.on{background:var(--cream);color:#17100c}
+#prog{position:absolute;z-index:3;left:50%;translate:-50%;top:calc(66px + var(--st));width:min(250px,60vw);height:6px;border-radius:3px;background:rgba(246,234,210,.25);overflow:hidden}#prog i{display:block;height:100%;background:var(--gold);transform-origin:0 0}
+#eye{--k:0;position:absolute;z-index:3;left:50%;top:32%;width:84px;height:48px;margin-left:-42px;opacity:0;transition:opacity .2s;pointer-events:none}#eye.on{opacity:1}#eye svg{width:100%;height:100%;overflow:visible}#eye path{fill:rgba(10,7,6,.6);stroke:#fff;stroke-width:2}#eye circle{fill:#ff6b55;transform-origin:42px 24px;transform:scale(var(--k))}
+#warn{position:absolute;z-index:3;left:0;right:0;bottom:calc(142px + var(--sb));text-align:center;font:400 34px var(--display);color:#ff8d7b;pointer-events:none}
+#duelPad{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(20px + var(--sb));display:flex;gap:10px;max-width:460px;margin-inline:auto}#duelPad button{flex:1;min-height:62px;border-radius:10px;border:2px solid rgba(246,234,210,.75);background:rgba(11,9,8,.72);font-weight:700;font-size:17px;touch-action:none}#duelPad button:active,#duelPad .lit{background:var(--gold);color:#17100c;border-color:var(--gold)}
+#strike{position:absolute;z-index:4;left:50%;top:50%;width:132px;height:132px;margin:-66px;border-radius:50%;background:rgba(143,29,43,.94);border:3px solid var(--gold);font:400 27px var(--display);animation:pop .16s}@keyframes pop{from{scale:.5}}
+#life{position:absolute;z-index:3;left:18px;right:18px;top:calc(66px + var(--st));display:flex;justify-content:space-between;pointer-events:none}#life div{display:flex;gap:5px;align-items:center}#life b{margin-right:4px}#life i{width:16px;height:10px;border-radius:2px;background:rgba(10,7,6,.6);outline:1px solid rgba(246,234,210,.5)}#life i.on{background:var(--gold)}#life i.r.on{background:#d3443f}
+.full{position:absolute;inset:0;z-index:4;overflow-y:auto;touch-action:pan-y;background:#0d0908;padding:calc(70px + var(--st)) 16px calc(24px + var(--sb))}.full>div{max-width:900px;margin-inline:auto}
+#mapHead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:16px}#mapHead h2{font-size:34px}#mapDays{margin-top:4px}
+#mapLeft{display:flex;align-items:center;gap:6px;font-weight:600}#mapLeft i{width:9px;height:22px;border-radius:2px 2px 1px 1px;background:#3a2c22}#mapLeft i.on{background:linear-gradient(#ffd98a 26%,#e9dcc0 26%)}#mapLeft span{margin-left:4px}
+#places{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(min-width:760px){#places{grid-template-columns:repeat(3,1fr);gap:16px}}
+.place{position:relative;min-height:168px;border-radius:10px;overflow:hidden;text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--line);isolation:isolate}.place img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.place::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 12%,rgba(8,5,4,.93) 72%)}
+.pn{font:400 20px/1.08 var(--display)}.pw{font-size:14.5px;line-height:1.28;color:#e4d6bd;margin-top:4px}.place:disabled img{filter:grayscale(.8) brightness(.5)}.place:disabled{cursor:default}@media(hover:hover) and (pointer:fine){.place:not(:disabled):hover{border-color:var(--gold)}}
+@media(min-width:760px){.place{min-height:210px}.pn{font-size:23px}}
+#case h2{margin-bottom:14px}#caseTable{display:grid;gap:7px}.row{display:grid;grid-template-columns:1.62fr 1fr 1fr 1.08fr;gap:4px;align-items:center;width:100%;text-align:left}.sus,.letter{background:#19110d;border:1px solid var(--line);border-radius:9px;min-height:62px;padding-right:4px}.letter{border-color:var(--gold);min-height:52px}button.sus:active{background:#3a2317}@media(hover:hover) and (pointer:fine){button.sus:hover{border-color:var(--gold)}}
+.cell{font-size:15px;line-height:1.2;overflow-wrap:anywhere}.headr .cell{color:var(--muted);font-weight:600}.nm{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;overflow:hidden}.letter .nm{padding-left:12px;color:var(--gold)}.nm i{flex:none;width:50px;height:60px;border-radius:8px 0 0 8px;background-size:cover;background-position:center}.nm b{color:#ff8d7b;font-size:14px}
+.dim{color:#8f806a}.gold{color:var(--gold)}.cell.gold,.yes{font-weight:700}.yes{color:var(--gold)}.no{color:#a8987f;text-decoration:line-through;text-decoration-color:rgba(168,152,127,.6)}
+#caseHelp{margin:14px 0 18px;font-size:15.5px}
+#menu{background-position:center 14%}#found{margin-top:10px;color:var(--gold);font-weight:600}#menu .btn small{display:none}
+#menu p.lead{margin-top:12px;font-size:18px;color:#e4d6bd}
+#end{background:rgba(8,5,4,.25)}#end p{margin-top:12px;font-size:18px;color:var(--cream)}#end #eMore{color:var(--gold);font-size:16px}#eNew{color:var(--gold)}
+#about p{margin-top:12px}
+@media(min-width:760px){.panel{bottom:5vh}#menu,#end,#about{padding-bottom:7vh}#menu{background-image:linear-gradient(90deg,#0a0706 calc(100% - 62vh),transparent calc(100% - 62vh + 200px)),var(--art)!important;background-size:auto,auto 112%;background-position:0,right 20%;background-repeat:no-repeat;background-color:#0a0706;padding-left:7vw;justify-content:center}#menu::before{display:none}#menu .wide{margin-left:0;max-width:430px}}
+@media(max-width:350px){#mask span{display:none}}
+@media(max-height:480px){.panel{padding:10px 16px}#say{min-height:84px}#mirror{width:70px;margin-bottom:6px}.round{width:80px;height:80px}#strike{top:42%}}
+@media(prefers-reduced-motion:reduce){#card,.spot i,#mask.hit,#steps.b{animation:none}}
+</style></head><body>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="First-person view inside the castle. Drag or use the arrow keys to look around."></canvas>
+<div id="vig"></div><img class="view" id="hCandle" src="./art/lion/h_candle.webp" alt="" hidden><img class="view" id="hDagger" src="./art/lion/h_dagger.webp" alt="" hidden><div id="hurt"></div>
+<div id="spots" hidden></div><div id="steps" class="sh" role="status" hidden></div><button id="leave" hidden>Slip out</button>
+<div id="prog" hidden><i></i></div><div id="eye" hidden><svg viewBox="0 0 84 48"><path d="M2 24Q42-16 82 24Q42 64 2 24Z"/><circle cx="42" cy="24" r="17"/></svg></div><div id="warn" class="sh" hidden>Hide</div>
+<div id="sneakPad" hidden><button class="round" id="hide">Hide</button><button class="round" id="walk">Walk</button></div>
+<div id="life" class="sh" hidden></div><div id="duelPad" hidden><button data-d="left">Left</button><button data-d="high">High</button><button data-d="right">Right</button></div><button id="strike" hidden>Strike</button>
+<div id="maskGame" hidden><div id="mirror"><img src="./art/lion/s_mask.webp" alt=""><img id="sSoft" src="./art/lion/s_soft.webp" alt=""><img id="sSharp" src="./art/lion/s_sharp.webp" alt=""></div><div id="mTip" class="sh"></div><div id="gauge"><div id="band"></div><div id="needle"></div></div><div id="mEnds" class="sh"><span>Soft</span><span>Hard</span></div><div id="mTime"></div></div>
+<div id="black"></div><div id="card" class="sh" hidden><b></b><span></span></div>
+<div id="mask" class="sh" role="img" hidden></div>
+<div class="panel" id="say" hidden><b id="sName"></b><p id="sText" aria-live="polite"></p><small>Tap to go on</small></div>
+<div class="panel" id="choice" hidden><div id="cQ"></div><div id="cBtns"></div></div>
+<section class="full" id="map" hidden><div><div id="mapHead"><div><h2 id="mapNight"></h2><p id="mapDays"></p></div><div id="mapLeft"></div></div><div id="places"></div></div></section>
+<div id="item" hidden><img id="iImg" alt=""><h2 id="iHead"></h2><p id="iText"></p><small>Tap to go on</small></div>
+<section class="full" id="case" hidden><div><h2 id="caseTitle"></h2><div id="caseTable"></div><p id="caseHelp"></p><button class="btn line" id="caseClose">Close</button></div></section>
+<button id="caseBtn" hidden>Evidence</button><div id="note" class="sh" role="status" hidden></div>
+<div class="top"><button class="icon" id="back" aria-label="Back"></button><button class="icon" id="mute" aria-label="Turn sound off"></button></div>
+<section class="screen" id="menu" style="--art:url(./art/hub_lion.webp);background-image:var(--art)"><div class="wide"><div class="show">Wedded To The Enemy</div><h1>The Lion’s Den</h1><p class="lead">You married the King under a false name. Someone at court knows. Find them before the feast.</p><div id="found"></div></div><div class="btns wide"><button class="btn main" id="go" disabled>Loading</button><button class="btn line" id="aboutBtn">About this story</button></div></section>
+<section class="screen" id="end" hidden><div class="wide"><div class="show" id="eNew"></div><h2 id="eName"></h2><p id="eText"></p><p id="eWho"></p><p id="eMore"></p></div><div class="btns wide"><button class="btn main" id="eAgain"></button><a class="btn line" target="_blank" rel="noopener" href="https://reelwalia.com/watch/08add11f-6629-4b49-9132-3b1224e918f2?utm_source=games&utm_medium=game&utm_campaign=the_lions_den">Watch the show, Episode 1</a><button class="btn line" id="eShare">Share your ending</button></div></section>
+<section class="screen" id="about" style="background:#120c0a" hidden><div class="wide"><h2>About this story</h2><p>Sera, Kaelen and Rhys come from the ReelWalia show Wedded To The Enemy. This is a side story, set nine days after the wedding.</p><p>Lord Crane, Captain Hessa, Doctor Ferren, Maren and the burnt letter are invented for the game. What happens here doesn’t change the show, and it gives nothing away.</p><p>The guilty person is different each time you play.</p></div><div class="btns wide"><button class="btn main" id="aboutClose">Close</button></div></section>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="./common.js"></script><script>window.RW={Saved,Sound,menuButtons,countPlay,shareScore,wireMute,ICONS,home:"/games"}</script><script src="./the-lions-den.js"></script></body></html>

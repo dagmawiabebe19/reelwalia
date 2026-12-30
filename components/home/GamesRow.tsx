@@ -11,7 +11,7 @@ export function GamesRow() {
         <h2 id="home-games" className="rw-section-title">{tr("Games")}</h2>
         <p className="mt-1 text-sm text-zinc-400">{tr("Free to play. Games are in English.")}</p>
       </div>
-      <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-5">
+      <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
         {GAMES.map((game) => (
           // A plain link: games are static pages outside the Next router.
           <a key={game.slug} href={`/games/${game.slug}`} className="group min-w-0">
@@ -20,7 +20,7 @@ export function GamesRow() {
                 src={`/games/art/${game.art}.webp`}
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 240px, 33vw"
+                sizes="(min-width: 1024px) 200px, 33vw"
                 className="object-cover object-top"
               />
             </div>
