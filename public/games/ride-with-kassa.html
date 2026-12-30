@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ride with Kassa | The Age of Princes</title><meta name="description" content="A first-person story. Join Kassa’s outlaw riders and decide what kind of rider you are.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="canonical" href="https://reelwalia.com/games/ride-with-kassa">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ReelWalia"><meta property="og:title" content="Ride with Kassa | The Age of Princes"><meta property="og:description" content="Join Kassa’s outlaw riders and decide what kind of rider you are."><meta property="og:url" content="https://reelwalia.com/games/ride-with-kassa"><meta property="og:image" content="https://reelwalia.com/games/art/og-ride-with-kassa.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="./common.css">
+<style>
+:root{--display:'Marcellus SC',serif;--ink:#0b0908;--gold:#f1c15b;--panel:rgba(11,9,8,.84)}
+.stage{max-width:none}
+.wide{max-width:560px;margin-inline:auto;width:100%}
+.view{position:absolute;left:50%;bottom:0;pointer-events:none;transform-origin:50% 100%;will-change:transform;max-width:none}
+#v_shield{transform-origin:50% 60%}
+.edge{position:absolute;inset:0;pointer-events:none;opacity:0}
+#hurt{box-shadow:inset 0 0 90px 24px #a3160c}#danger{background:linear-gradient(to top,rgba(163,22,12,.75),transparent 34%)}
+#black{position:absolute;inset:0;background:#0b0908;opacity:0;transition:opacity .45s;pointer-events:none;z-index:2}
+#card{position:absolute;inset:0;z-index:3;display:grid;place-content:center;text-align:center;pointer-events:none;text-shadow:0 2px 0 #0b0908,0 0 26px #0b0908;animation:card 2.6s both}
+#card b{font:600 18px var(--body)}#card span{font:400 clamp(44px,13vw,72px)/1 var(--display)}
+@keyframes card{0%,100%{opacity:0}20%,75%{opacity:1}}
+.goal{position:absolute;z-index:3;left:66px;right:66px;top:calc(12px + env(safe-area-inset-top));min-height:40px;display:grid;place-content:center;text-align:center;font-weight:600;text-shadow:0 1px 0 #0b0908,0 0 12px #0b0908;pointer-events:none;text-wrap:balance}
+.stat{position:absolute;z-index:3;top:calc(62px + env(safe-area-inset-top));pointer-events:none;display:flex;gap:4px;align-items:center;font-weight:700;font-size:18px;text-shadow:0 1px 0 #0b0908,0 0 10px #0b0908}
+#life{left:16px}#life i{width:17px;height:10px;border-radius:2px;background:rgba(11,9,8,.6);outline:1px solid rgba(246,234,210,.5)}#life i.on{background:#e0593f}
+#sacks{right:16px}#sacks img{height:30px}
+#mark{position:absolute;z-index:2;left:0;top:0;pointer-events:none}#mark i{position:absolute;width:16px;height:16px;margin:-8px;background:var(--gold);transform:rotate(45deg);border:2px solid #0b0908}#mark b{position:absolute;top:12px;left:-40px;width:80px;text-align:center;font-size:15px;text-shadow:0 1px 0 #0b0908,0 0 8px #0b0908}
+#mark.l i,#mark.r i{clip-path:polygon(0 0,100% 0,0 100%);border:0;transform:rotate(-45deg);width:22px;height:22px;margin:-11px}#mark.r i{transform:rotate(135deg)}
+.note{position:absolute;z-index:3;left:20px;right:20px;top:25%;text-align:center;font-weight:700;font-size:20px;text-shadow:0 1px 0 #0b0908,0 0 14px #0b0908,0 0 4px #0b0908;pointer-events:none;text-wrap:balance}
+#tip{top:32%;color:var(--gold)}
+#bark{position:absolute;z-index:3;left:18px;right:18px;top:calc(100px + env(safe-area-inset-top));margin-inline:auto;width:fit-content;max-width:min(460px,calc(100% - 36px));background:var(--panel);padding:8px 14px;border-radius:8px;pointer-events:none}
+#bark b,#say b{color:var(--gold);font-weight:700}#bark b{margin-right:8px}
+.panel{position:absolute;z-index:4;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;max-width:600px;margin-inline:auto}
+#say{min-height:128px;pointer-events:none}#say p{color:var(--cream);font-size:19px;line-height:1.35;margin-top:4px;padding-bottom:18px}#say small{position:absolute;right:16px;bottom:10px;color:var(--muted);font-size:14px}
+#cQ{font-weight:600;font-size:18px;margin-bottom:12px;text-wrap:balance}#cBtns{display:grid;gap:9px}.opt{min-height:52px;padding:10px 16px;border-radius:8px;border:1.5px solid var(--cream);background:#1b1410;font-weight:600;font-size:17px;text-align:left}.opt:active{background:var(--cream);color:#1b1410}@media(hover:hover) and (pointer:fine){.opt:hover{background:var(--cream);color:#1b1410}}
+#act{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));min-height:54px;padding:10px 24px;border-radius:27px;background:var(--red);color:#fff;font-weight:700;font-size:18px;white-space:nowrap;box-shadow:0 0 0 2px #0b0908}
+.pad{position:absolute;z-index:3;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));touch-action:none}
+.round{position:absolute;border-radius:50%;border:2px solid var(--cream);background:rgba(11,9,8,.72);font-weight:700;touch-action:none;display:grid;place-content:center}
+.round.on,.round:active{background:var(--cream);color:#1b1410}
+#strike{width:86px;height:86px;right:0;bottom:0;font-size:18px;background:rgba(224,60,47,.92)}#block{width:86px;height:86px;right:98px;bottom:0;font-size:18px}#shoot{width:62px;height:62px;right:6px;bottom:98px;font-size:15px;background:linear-gradient(to top,rgba(150,96,30,.95) calc(var(--l,1)*100%),rgba(11,9,8,.8) 0)}
+#gal{width:112px;height:112px;right:0;bottom:0;font-size:18px;overflow:hidden;background:rgba(11,9,8,.72)}#gal u{display:block;width:70px;height:8px;border-radius:4px;background:rgba(246,234,210,.25);margin-top:7px;overflow:hidden;text-decoration:none}#breath{display:block;height:100%}
+#stick{position:absolute;z-index:3;left:0;top:0;width:0;height:0;pointer-events:none}#stick::before{content:"";position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid rgba(246,234,210,.55);background:rgba(11,9,8,.3)}#stick i{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(246,234,210,.85)}
+.how{position:absolute;z-index:3;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:min(210px,48%);font-weight:600;text-shadow:0 1px 0 #0b0908,0 0 10px #0b0908,0 0 3px #0b0908;pointer-events:none}
+kbd{display:none;font:600 13px var(--body);opacity:.8}@media(hover:hover) and (pointer:fine){kbd{display:block}#act kbd{display:inline;margin-left:8px}.how .t{display:none}}@media(hover:none),(pointer:coarse){.how .k{display:none}}
+#end{background:rgba(11,9,8,.45)}#end ul{list-style:none;padding:0;margin-top:16px;display:grid;gap:8px}#end li{padding-left:16px;position:relative;font-size:17px}#end li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+#about p{margin-top:12px}#about a{text-decoration:underline}
+#menu{background-position:center 18%}
+@media(min-width:760px){#menu,#end,#down,#about{padding-bottom:7vh}#menu{background-image:linear-gradient(90deg,#0b0908 calc(100% - 66.6vh),transparent calc(100% - 66.6vh + 190px)),var(--art)!important;background-size:auto,auto 100%;background-position:0,right center;background-repeat:no-repeat;background-color:#0b0908;padding-left:7vw;justify-content:center}#menu::before{display:none}#menu .wide{margin-left:0;max-width:430px}}
+@media(max-height:480px){.panel{padding:10px 16px}#say{min-height:84px}#act{bottom:20px}}
+@media(prefers-reduced-motion:reduce){#card{animation:none}}
+</style></head><body>
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="First-person view. W A S D or arrows to move, drag to look, E to use, Space to strike or gallop, Shift to block, F to shoot."></canvas>
+<img class="view" id="v_horse" src="./art/grain/fp_horse.webp" alt="" hidden><img class="view" id="v_shield" src="./art/grain/fp_shield.webp" alt="" hidden><img class="view" id="v_sword" src="./art/grain/fp_sword.webp" alt="" hidden><img class="view" id="v_gun" src="./art/grain/fp_gun.webp" alt="" hidden><img class="view" id="v_sack" src="./art/grain/sacks.webp" alt="" hidden>
+<div class="edge" id="danger"></div><div class="edge" id="hurt"></div>
+<div id="mark" hidden><i></i><b></b></div><div id="stick" hidden><i></i></div>
+<div class="goal" id="obj" hidden></div><div class="stat" id="life" role="img" hidden><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="stat" id="sacks" hidden><span id="sackN"></span><img src="./art/grain/sacks.webp" alt="sacks of grain"></div>
+<div class="note" id="note" role="status" hidden></div><div class="note" id="tip" hidden></div><div id="bark" hidden><b id="bName"></b><span id="bText"></span></div>
+<div class="how" id="how" hidden><span class="t">Push up here to ride. Push sideways to steer. Hold Gallop to go faster.</span><span class="k">W to ride, A and D to steer. Hold Space to gallop. Drag to look.</span></div>
+<div class="how" id="how2" hidden><span class="t">Hold Gallop. Steer round the rocks.</span><span class="k">Hold Space to gallop. A and D steer round the rocks.</span></div>
+<button id="act" hidden><span></span><kbd>E</kbd></button>
+<div class="pad" id="fightPad" hidden><button class="round" id="block">Block<kbd>Shift</kbd></button><button class="round" id="shoot">Shoot<kbd>F</kbd></button><button class="round" id="strike">Strike<kbd>Space</kbd></button></div>
+<div class="pad" id="ridePad" hidden><button class="round" id="gal"><span>Gallop</span><u><i id="breath"></i></u></button></div>
+<div id="black"></div>
+<div id="card" hidden><b></b><span></span></div>
+<div class="panel" id="say" hidden><b id="sName"></b><p id="sText" aria-live="polite"></p><small>Tap to go on</small></div>
+<div class="panel" id="choice" hidden><div id="cQ"></div><div id="cBtns"></div></div>
+<div class="top"><button class="icon" id="back" aria-label="Back"></button><button class="icon" id="mute" aria-label="Turn sound off"></button></div>
+<section class="screen" id="menu" style="--art:url(./art/hub_grain.webp);background-image:var(--art)"><div class="wide"><div class="show">The Age of Princes</div><h1>Ride with Kassa</h1><p style="margin-top:12px;font-size:18px">You are the newest rider in his band. There is grain to take, and people are watching how you take it.</p></div><div class="btns wide"><button class="btn main" id="go" disabled>Loading</button><button class="btn line" id="aboutBtn">About the history</button></div></section>
+<section class="screen plain" id="down" hidden><div class="wide"><h2>You fell</h2><p id="dText" style="margin-top:10px;font-size:18px;color:var(--cream)"></p></div><div class="btns wide"><button class="btn main" id="again">Try again</button><button class="btn line" id="quit">Menu</button></div></section>
+<section class="screen" id="end" hidden><div class="wide"><div class="show">They call you</div><h2 id="eName"></h2><ul id="eList"></ul></div><div class="btns wide"><a class="btn main" target="_blank" rel="noopener" href="https://reelwalia.com/watch/cfefdc87-2dfc-4f6c-9908-9ac9e30e8182?utm_source=games&utm_medium=game&utm_campaign=ride_with_kassa">Watch Kassa’s story, Episode 1</a><button class="btn line" id="eShare">Share what they call me</button><button class="btn line" id="eAgain">Ride again, choose differently</button></div></section>
+<section class="screen" id="about" style="background:#14100d" hidden><div class="wide"><h2>About the history</h2><p>Before he became Emperor Tewodros II, Kassa Hailu lived as an outlaw leader, a shifta, in the lowlands near Qwara. Accounts of his early life say he shared what he took with poor farmers.</p><p>This raid, the village, the other riders and you are invented for the game. The clothes, weapons and houses are an artist’s impression.</p><p><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Tewodros_II">Read about Tewodros II</a></p></div><div class="btns wide"><button class="btn main" id="aboutClose">Close</button></div></section>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="./common.js"></script><script>window.RW={Saved,Sound,menuButtons,countPlay,shareScore,wireMute,ICONS,home:"/games"}</script><script src="./ride-with-kassa.js"></script></body></html>

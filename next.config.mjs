@@ -40,7 +40,7 @@ const nextConfig = {
     // The public URL is /ads, but the route folder is app/commercials so no
     // build chunk path contains "/ads/" (ad blockers block those subresources).
     // Games are plain static pages in public/games, listed by app/games/page.tsx.
-    const games = ["hold-on", "unite-the-provinces", "ride-tatek", "match-point"];
+    const games = ["ride-with-kassa", "hold-on", "unite-the-provinces", "ride-tatek", "match-point"];
     return {
       beforeFiles: [
         { source: "/ads", destination: "/commercials" },
