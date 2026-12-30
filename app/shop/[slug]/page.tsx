@@ -38,14 +38,14 @@ export default async function ShopProductPage({ params }: Props) {
   const name = tr.maybe(product.name);
 
   return (
-    <ShopFrame preview={access.mode === "preview"}>
+    <ShopFrame preview={access.mode === "preview"} selling={view.selling}>
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         {product.images.length > 0 && <Gallery images={product.images} name={name} />}
         <div className="lg:pt-4">
           <h1 className="text-balance text-3xl font-bold leading-tight sm:text-5xl">{name}</h1>
           <p className="mt-4 text-lg leading-relaxed text-zinc-300">{tr.maybe(product.description)}</p>
           <div className="mt-6">
-            <BuyPanel options={view.options(product)} />
+            <BuyPanel options={view.options(product)} selling={view.selling} />
           </div>
           <ul className="mt-6 list-disc space-y-2 pl-5 text-base text-zinc-300 marker:text-zinc-600">
             {product.details.map((d) => (

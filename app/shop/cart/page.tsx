@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CartCheckout } from "@/components/shop/CartCheckout";
 import { ShopFrame } from "@/components/shop/ShopFrame";
 import { LOCALE_TAGS } from "@/lib/i18n/config";
@@ -19,6 +19,7 @@ export default async function ShopCartPage() {
   if (access.mode === "closed") notFound();
   const tr = getT();
   const [products, view] = await Promise.all([loadProducts(), storeView(tr)]);
+  if (!view.selling) redirect("/shop");
   const countries = view.open.map((c) => ({ code: c.code, name: tr.maybe(c.name), currency: c.currency }));
   const priceCountries = view.open.length ? view.open : [USD_RATE];
 

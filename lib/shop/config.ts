@@ -7,9 +7,14 @@ export function printfulConfigured(): boolean {
   return Boolean(process.env.PRINTFUL_API_TOKEN?.trim());
 }
 
-/** Off until the owner switches it on AND both payment and printing are connected. */
+/** Everyone can see the shop. Whether they can buy is a separate question: see canSell. */
 export function shopIsOpen(): boolean {
-  return process.env.SHOP_ENABLED === "1" && printfulConfigured() && Boolean(process.env.STRIPE_SECRET_KEY);
+  return process.env.SHOP_ENABLED === "1";
+}
+
+/** Payment and printing are both connected. A country must also be confirmed before anyone can buy. */
+export function canSell(): boolean {
+  return printfulConfigured() && Boolean(process.env.STRIPE_SECRET_KEY);
 }
 
 export type ShopAccess = { mode: "open" | "preview" | "closed"; userId: string | null; isAdmin: boolean };

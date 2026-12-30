@@ -3,7 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { parseAddress } from "@/lib/shop/address";
-import { getShopAccess, type ShopAccess } from "@/lib/shop/config";
+import { canSell, getShopAccess, type ShopAccess } from "@/lib/shop/config";
 import { buildQuote, parseCart, QuoteError, type Quote } from "@/lib/shop/quote";
 
 type Ready = { access: ShopAccess; quote: Quote; address: ReturnType<typeof parseAddress>["address"]; email: string; body: Record<string, unknown> };
@@ -12,7 +12,7 @@ type Ready = { access: ShopAccess; quote: Quote; address: ReturnType<typeof pars
 export async function readQuoteRequest(request: Request, bucket: string, limit: number): Promise<Ready | NextResponse> {
   const fail = (error: string, status: number, extra: object = {}) => NextResponse.json({ error, ...extra }, { status });
   const access = await getShopAccess();
-  if (access.mode === "closed") return fail("closed", 404);
+  if (access.mode === "closed" || !canSell()) return fail("closed", 404);
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!checkRateLimit(`shop:${bucket}:${ip}`, limit, 60_000).ok) return fail("busy", 429);
 

@@ -22,11 +22,11 @@ export default async function AdminShopCountriesPage({ searchParams }: { searchP
   const updates = connected ? await webhookUrl().then((u) => Boolean(u?.includes("/api/shop/printful/")), () => false) : false;
   const steps: [boolean, string, string][] = [
     [connected, "Printful connected", "Add PRINTFUL_API_TOKEN in Vercel, then redeploy"],
-    [countries.some((c) => c.enabled && c.confirmed_at), "At least one country confirmed", "Press Check shipping below"],
+    [countries.some((c) => c.enabled && c.confirmed_at), "At least one country confirmed", "Press Check shipping below. If the shop is visible, customers can buy as soon as one country is confirmed"],
     [updates, "Printful sends shipping updates", "Set PRINTFUL_WEBHOOK_SECRET in Vercel, then press Connect updates. Without it, tracking still updates once an hour"],
     [emailConfigured(), "Order emails", "Add RESEND_API_KEY and RESEND_FROM_EMAIL in Vercel. Without them customers only get Stripe’s receipt and their order page"],
     [process.env.SHOP_STRIPE_TAX === "1", "Sales tax collected by Stripe", "Ask your accountant first, then set SHOP_STRIPE_TAX=1 in Vercel"],
-    [shopIsOpen(), "Shop open to everyone", "Set SHOP_ENABLED=1 in Vercel. Until then only you can see it"],
+    [shopIsOpen(), "Shop visible to everyone", "Set SHOP_ENABLED=1 in Vercel. Until then only you can see it"],
   ];
   return (
     <div>

@@ -4,7 +4,7 @@ import { TopNav } from "@/components/layout/TopNav";
 import { CartLink } from "@/components/shop/CartLink";
 import { useT } from "#i18n";
 
-export function ShopFrame({ preview, children }: { preview?: boolean; children: React.ReactNode }) {
+export function ShopFrame({ preview, selling = true, children }: { preview?: boolean; selling?: boolean; children: React.ReactNode }) {
   const tr = useT();
   return (
     <div className="flex min-h-screen flex-col bg-black text-white">
@@ -17,7 +17,7 @@ export function ShopFrame({ preview, children }: { preview?: boolean; children: 
       <div className="border-b border-white/[0.08]">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link href="/shop" className="inline-flex min-h-11 items-center text-base font-semibold transition hover:text-zinc-300">{tr("Shop")}</Link>
-          <CartLink />
+          {selling && <CartLink />}
         </div>
       </div>
       <main className="flex-1">{children}</main>

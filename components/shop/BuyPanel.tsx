@@ -9,7 +9,7 @@ import { MAX_PER_LINE } from "@/lib/shop/pricing";
 
 export type BuyOption = { id: string; size: string; price: string };
 
-export function BuyPanel({ options }: { options: BuyOption[] }) {
+export function BuyPanel({ options, selling }: { options: BuyOption[]; selling: boolean }) {
   const tr = useT();
   const cart = useCart(MAX_PER_LINE);
   const [chosen, setChosen] = useState<string | null>(options.length === 1 ? options[0].id : null);
@@ -17,6 +17,16 @@ export function BuyPanel({ options }: { options: BuyOption[] }) {
   const [added, setAdded] = useState(false);
   const [missing, setMissing] = useState(false);
   const current = options.find((o) => o.id === chosen);
+
+  if (!selling) {
+    return (
+      <div>
+        <p className="text-2xl font-semibold tabular-nums">{options[0].price}</p>
+        <p className="mt-4 text-base text-zinc-300">{options.map((o) => tr.maybe(o.size)).join(" · ")}</p>
+        <p className="mt-6 inline-flex min-h-12 items-center rounded-lg border border-white/30 px-6 text-base font-bold">{tr("Coming soon")}</p>
+      </div>
+    );
+  }
 
   return (
     <div>

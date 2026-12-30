@@ -32,7 +32,7 @@ export default async function ShopPage() {
   const [products, view] = await Promise.all([loadProducts(), storeView(tr)]);
 
   return (
-    <ShopFrame preview={access.mode === "preview"}>
+    <ShopFrame preview={access.mode === "preview"} selling={view.selling}>
       <section className="relative isolate overflow-hidden">
         <div className="relative mx-auto max-w-[1600px] sm:h-[min(74vh,700px)]">
           <div className="relative h-[min(50svh,400px)] sm:absolute sm:inset-0 sm:h-auto">
@@ -67,7 +67,7 @@ export default async function ShopPage() {
               </h2>
               <p className="mt-3 text-lg leading-relaxed text-zinc-300">{tr.maybe(p.description)}</p>
               <div className="mt-6">
-                <BuyPanel options={view.options(p)} />
+                <BuyPanel options={view.options(p)} selling={view.selling} />
               </div>
             </div>
           </section>
