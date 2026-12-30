@@ -9,6 +9,7 @@ import {
 } from "@/lib/captions/auto/ai-budget";
 import { computeSeriesCastTranscriptHash } from "@/lib/captions/auto/cache";
 import { completeWithJsonRecovery } from "@/lib/captions/auto/json-recovery";
+import { correctCaptionNames, knownCaptionNames } from "@/lib/captions/auto/names";
 import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import {
   factsFromCastNote,
@@ -239,6 +240,22 @@ export function shouldRegenerateSeriesCast(params: {
   return true;
 }
 
+/** Stored transcripts keep what was heard, so apply the saved name corrections before reading a cast from them. */
+export function withCorrectedNames(transcripts: EpisodeTranscript[], glossary: CaptionGlossary): EpisodeTranscript[] {
+  const known = knownCaptionNames({ glossary: { terms: glossary.terms ?? [] } }).filter((name) => name.mishearings);
+  if (!known.length) return transcripts;
+  return transcripts.map((item) => ({
+    ...item,
+    text: correctCaptionNames({
+      cueId: `cast-ep${item.episodeNumber}`,
+      text: item.text,
+      language: "en",
+      known,
+      fixMishearings: true,
+    }).text,
+  }));
+}
+
 export async function ensureSeriesCastNotes(
   seriesId: string,
   options?: { refreshAuto?: boolean }
@@ -260,7 +277,7 @@ export async function ensureSeriesCastNotes(
 
     const glossary = (series?.caption_glossary ?? { terms: [] }) as CaptionGlossary;
     const existing = parseCastNotes(glossary.cast);
-    const transcripts = await loadSeriesEpisodeTranscripts(seriesId);
+    const transcripts = withCorrectedNames(await loadSeriesEpisodeTranscripts(seriesId), glossary);
     const currentEpisodeNumbers = Array.from(
       new Set(transcripts.map((item) => item.episodeNumber))
     ).sort((a, b) => a - b);

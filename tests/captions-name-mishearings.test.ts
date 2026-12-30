@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withCorrectedNames } from "@/lib/captions/auto/cast";
 import { glossaryKeyterms, parseGlossary } from "@/lib/captions/auto/context";
 import { correctCueNames, knownCaptionNames } from "@/lib/captions/auto/names";
 import { replaceTrackCueText } from "@/lib/captions/auto/repair";
@@ -92,6 +93,18 @@ describe("glossary name mishearings", () => {
     expect(fixed.map((item) => item.text)).toEqual(["You will marry Tewabech.", "Ras Ali knows. Goshu is dead.", "Gosh, a beach."]);
     const untouched = correctCueNames({ cues: lines.slice(0, 1), language: "es", known: princes }).cues;
     expect(untouched[0].text).toBe(lines[0].text);
+  });
+
+  it("reads the cast from corrected names, not the raw transcript", () => {
+    const text = "Raz Ali sent me. Daja. You will marry Tewa Beach.";
+    const fixed = withCorrectedNames([{ episodeNumber: 4, text }], {
+      terms: [
+        { term: "Ras Ali", mishearings: ["Raz Ali"] },
+        { term: "Dejazmach", mishearings: ["Daja"] },
+        { term: "Tewabech", mishearings: ["Tewa Beach"] },
+      ],
+    });
+    expect(fixed).toEqual([{ episodeNumber: 4, text: "Ras Ali sent me. Dejazmach. You will marry Tewabech." }]);
   });
 
   it("sends Kassa and Kassa Hailu as keyterms, never the mishearings", () => {
