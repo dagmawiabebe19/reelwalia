@@ -78,7 +78,7 @@ export function PaywallCheckoutCta({
 
       {provider === "telebirr" && (
         <p className="mt-3 text-center text-sm leading-relaxed text-zinc-300">
-          {tr("Next: get the free virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same plan and price as card — renews until you cancel.")}
+          {tr("Next: get the virtual Mastercard in the telebirr SuperApp, then pay on Stripe. Same plan and price as card — renews until you cancel.")}
         </p>
       )}
 
