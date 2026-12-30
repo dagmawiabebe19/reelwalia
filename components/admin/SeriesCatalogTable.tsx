@@ -43,7 +43,7 @@ export function SeriesCatalogTable({ rows }: { rows: SeriesCatalogRow[] }) {
               </td>
               <td>
                 <Link href={`/admin/series/${row.id}`} className="group block">
-                  <p className="font-medium text-white transition group-hover:text-obsidian-red">
+                  <p className="font-medium text-white transition group-hover:text-brand-gold">
                     {row.title}
                   </p>
                   <p className="text-xs text-zinc-500">/{row.slug}</p>
@@ -58,7 +58,7 @@ export function SeriesCatalogTable({ rows }: { rows: SeriesCatalogRow[] }) {
               </td>
               <td>
                 {row.is_featured ? (
-                  <span className="rw-admin-pill-red">Featured</span>
+                  <span className="rw-admin-pill-gold">Featured</span>
                 ) : (
                   <span className="text-zinc-600">—</span>
                 )}
@@ -92,7 +92,7 @@ export function SeriesCatalogMobileList({ rows }: { rows: SeriesCatalogRow[] }) 
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <SeriesStatusPill status={row.status} />
-                {row.is_featured && <span className="rw-admin-pill-red">Featured</span>}
+                {row.is_featured && <span className="rw-admin-pill-gold">Featured</span>}
               </div>
             </div>
           </Link>

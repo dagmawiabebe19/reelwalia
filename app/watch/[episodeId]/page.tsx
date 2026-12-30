@@ -330,7 +330,7 @@ export default async function WatchPage(props: WatchPageProps) {
                     {(series.genre ?? []).map((genre: string) => (
                       <span
                         key={genre}
-                        className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red"
+                        className="rounded-full border border-brand-gold/40 px-2 py-0.5 text-xs uppercase tracking-wide text-brand-gold"
                       >
                         {tr.maybe(genre)}
                       </span>
@@ -363,7 +363,7 @@ export default async function WatchPage(props: WatchPageProps) {
               {unlocked && episode.video_url ? (
                 <>
                   {justSubscribed && isAuthenticated && (
-                    <p className="w-full rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red">
+                    <p className="w-full rounded-lg border border-brand-gold/30 bg-brand-gold/10 px-4 py-2 text-center text-sm text-brand-gold">
                       {tr("Subscription active — enjoy full access!")}
                     </p>
                   )}
@@ -474,7 +474,7 @@ export default async function WatchPage(props: WatchPageProps) {
               {unlocked && episode.video_url ? (
                 <>
                   {justSubscribed && isAuthenticated && (
-                    <p className="w-full max-w-md rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red lg:max-w-none">
+                    <p className="w-full max-w-md rounded-lg border border-brand-gold/30 bg-brand-gold/10 px-4 py-2 text-center text-sm text-brand-gold lg:max-w-none">
                       {tr("Subscription active — enjoy full access!")}
                     </p>
                   )}

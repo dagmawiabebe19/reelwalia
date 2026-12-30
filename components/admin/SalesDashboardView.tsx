@@ -101,7 +101,7 @@ export function SalesDashboardView({
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                       <div
-                        className="h-full rounded-full bg-obsidian-red"
+                        className="h-full rounded-full bg-brand-gold"
                         style={{ width: `${pct}%` }}
                       />
                     </div>

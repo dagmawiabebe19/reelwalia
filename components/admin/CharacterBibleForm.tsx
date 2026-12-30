@@ -238,7 +238,7 @@ export function CharacterBibleForm({
           ))}
           <button
             type="button"
-            className="text-sm text-obsidian-red hover:underline"
+            className="text-sm text-brand-gold hover:underline"
             onClick={() =>
               setSpeechExamples([...speechExamples, { register: "", line: "" }])
             }
@@ -316,7 +316,7 @@ export function CharacterBibleForm({
           ))}
           <button
             type="button"
-            className="text-sm text-obsidian-red hover:underline"
+            className="text-sm text-brand-gold hover:underline"
             onClick={() => {
               const max = episodeKnowledge.reduce((m, row) => {
                 const n = Number(row.episode);

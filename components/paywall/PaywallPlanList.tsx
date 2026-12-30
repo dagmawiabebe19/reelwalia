@@ -22,7 +22,7 @@ export function PaywallPlanList({
     <div
       data-plan={plan.key}
       data-region={region}
-      className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-obsidian-red/70 px-4 py-4 shadow-lg shadow-obsidian-red/20"
+      className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-brand-gold/70 px-4 py-4 shadow-lg shadow-brand-gold/20"
     >
       <p className="font-display text-lg font-extrabold uppercase leading-tight tracking-[0.08em] text-white">
         ReelWalia Premium

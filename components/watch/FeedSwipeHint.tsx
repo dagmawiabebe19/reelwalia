@@ -39,7 +39,7 @@ export function FeedSwipeHint({
       <div className="rw-swipe-up-hint flex flex-col items-center gap-1 rounded-full border border-white/10 bg-black/55 px-3.5 py-2 backdrop-blur-sm">
         <svg
           viewBox="0 0 24 24"
-          className="h-5 w-5 fill-obsidian-red"
+          className="h-5 w-5 fill-brand-gold"
           aria-hidden
         >
           <path d="M12 4l-7 7h4.5v7h5v-7H19l-7-7z" />

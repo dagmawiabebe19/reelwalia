@@ -54,7 +54,7 @@ export function PaywallProviderPicker({
                 tab.disabled
                   ? "cursor-not-allowed border-white/[0.06] opacity-45"
                   : active
-                    ? "border-obsidian-red bg-obsidian-red/10 ring-2 ring-obsidian-red/80"
+                    ? "border-brand-gold bg-brand-gold/10 ring-2 ring-brand-gold/80"
                     : "border-white/[0.12] hover:border-white/25"
               }`}
             >

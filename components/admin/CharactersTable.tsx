@@ -94,7 +94,7 @@ export function CharactersTable({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/admin/characters/${row.id}`}
-                      className="font-medium text-white hover:text-obsidian-red"
+                      className="font-medium text-white hover:text-brand-gold"
                     >
                       {row.name}
                     </Link>
@@ -126,7 +126,7 @@ function CharacterRow({ row }: { row: CharacterListRow }) {
       <td>
         <Link
           href={`/admin/characters/${row.id}`}
-          className="font-medium text-white hover:text-obsidian-red"
+          className="font-medium text-white hover:text-brand-gold"
         >
           {row.name}
         </Link>
@@ -159,7 +159,7 @@ function AvatarThumb({ name, url }: { name: string; url: string | null }) {
     !!url?.trim() && !url.includes("<PLACEHOLDER");
 
   return (
-    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-obsidian-red/30 bg-zinc-900 text-sm font-semibold text-obsidian-red">
+    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-brand-gold/30 bg-zinc-900 text-sm font-semibold text-brand-gold">
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url!} alt="" className="h-full w-full object-cover" />
@@ -196,7 +196,7 @@ function ActiveToggle({
           type="checkbox"
           checked={isActive}
           disabled={pending}
-          className="h-4 w-4 accent-obsidian-red"
+          className="h-4 w-4 accent-brand-gold"
           onChange={(e) => {
             const next = e.target.checked;
             setError(null);

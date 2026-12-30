@@ -29,7 +29,7 @@ export function CommercialsAdmin({
 
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-semibold transition ${
-      active ? "border-obsidian-red text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"
+      active ? "border-brand-gold text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"
     }`;
 
   return (
@@ -42,7 +42,7 @@ export function CommercialsAdmin({
         <button type="button" role="tab" aria-selected={tab === "inquiries"} className={tabClass(tab === "inquiries")} onClick={() => selectTab("inquiries")}>
           Inquiries
           {newCount > 0 && (
-            <span className="rounded-full bg-obsidian-red px-2 py-0.5 text-[10px] font-bold text-white" aria-label={`${newCount} new`}>
+            <span className="rounded-full bg-brand-gold px-2 py-0.5 text-[10px] font-bold text-brand-ink" aria-label={`${newCount} new`}>
               {newCount}
             </span>
           )}

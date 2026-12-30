@@ -12,12 +12,12 @@
 .clock span{font-weight:700;font-size:18px}
 .sides{position:absolute;z-index:3;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}
 .sides div{width:46%;padding:14px 8px;border:2px solid var(--cream);border-radius:10px;background:rgba(11,9,8,.72);text-align:center;font-weight:700;font-size:18px}
-.sides div.hit{background:var(--red)}
+.sides div.hit{background:var(--gold);color:var(--ink)}
 .big{font:400 112px/.95 var(--display);color:var(--cream);font-variant-numeric:tabular-nums}
 .big small{font:700 22px var(--body);margin-left:8px}
 #rLine{font-size:20px;color:var(--cream);font-weight:600;margin-top:8px}
 #dots{display:flex;gap:6px;margin-top:16px}
-#dots i{flex:1;height:6px;border-radius:3px;background:rgba(246,234,210,.25)}#dots i.on{background:var(--red)}
+#dots i{flex:1;height:6px;border-radius:3px;background:rgba(246,234,210,.25)}#dots i.on{background:var(--gold)}
 </style></head><body>
 <div class="stage" id="stage">
 <canvas id="cv" aria-label="Rodeo game. Press the left and right arrow keys to balance."></canvas>

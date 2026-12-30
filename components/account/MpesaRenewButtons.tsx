@@ -46,7 +46,7 @@ export function MpesaRenewButtons({
             type="button"
             disabled={loading !== null}
             onClick={() => handle(plan.planKey)}
-            className="min-h-[48px] rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold text-white transition hover:border-obsidian-red/60 disabled:opacity-60"
+            className="min-h-[48px] rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold text-white transition hover:border-brand-gold/60 disabled:opacity-60"
           >
             {loading === plan.planKey
               ? tr("Redirecting…")
@@ -55,7 +55,7 @@ export function MpesaRenewButtons({
         ))}
       </div>
       <p className="mt-2 text-xs text-gray-500">{tr("One-time payment. Does not auto-renew.")}</p>
-      {error && <p className="mt-2 text-xs text-obsidian-red">{tr.maybe(error)}</p>}
+      {error && <p className="mt-2 text-xs text-red-400">{tr.maybe(error)}</p>}
     </div>
   );
 }

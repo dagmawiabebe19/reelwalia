@@ -50,7 +50,7 @@ function FunnelBar({ label, value, max }: { label: string; value: number; max: n
         <span className="text-zinc-500">{value.toLocaleString()}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-        <div className="h-full rounded-full bg-obsidian-red" style={{ width: `${width}%` }} />
+        <div className="h-full rounded-full bg-brand-gold" style={{ width: `${width}%` }} />
       </div>
     </div>
   );
@@ -265,7 +265,7 @@ export function AnalyticsDashboardView({
                           <td className="py-2.5 pr-3 text-zinc-500">
                             {formatPercent(arm.conversionRate)}
                           </td>
-                          <td className="py-2.5 font-medium text-obsidian-red">
+                          <td className="py-2.5 font-medium text-brand-gold">
                             {arm.subsPerUser == null
                               ? "Not yet tracked"
                               : arm.subsPerUser.toFixed(3)}
@@ -366,7 +366,7 @@ export function AnalyticsDashboardView({
                             <td className="py-2.5">
                               <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                                 <div
-                                  className="h-full rounded-full bg-obsidian-red/80"
+                                  className="h-full rounded-full bg-brand-gold/80"
                                   style={{ width: `${Math.max(ep.started ? bar : 0, 0)}%` }}
                                 />
                               </div>
@@ -429,7 +429,7 @@ export function AnalyticsDashboardView({
                       <span className="text-zinc-300">
                         {index + 1}. {countryDisplay(row.country)}
                       </span>
-                      <span className="font-medium text-obsidian-red">
+                      <span className="font-medium text-brand-gold">
                         {row.count.toLocaleString()}
                       </span>
                     </li>
@@ -515,7 +515,7 @@ export function AnalyticsDashboardView({
                   <dt>Net Revenue</dt>
                   <dd>{formatUsdCents(data.revenue.netCents)}</dd>
                 </div>
-                <div className="flex justify-between gap-4 text-obsidian-red">
+                <div className="flex justify-between gap-4 text-brand-gold">
                   <dt>Licensor share (50%)</dt>
                   <dd>{formatUsdCents(data.revenue.licensorShareCents)}</dd>
                 </div>

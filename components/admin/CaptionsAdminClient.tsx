@@ -580,7 +580,7 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
                 `Start captioning ${estimate?.episodeCount ?? 0} episodes (reuses saved transcripts)`
               }
               onClick={() => void runBulk()}
-              className="rounded-md bg-obsidian-red px-3.5 py-1.5 text-xs font-medium text-white hover:bg-obsidian-red/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-brand-gold px-3.5 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Start ({estimate?.episodeCount ?? 0})
             </button>
@@ -786,7 +786,7 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
                 `Retry all ${bulk.summary.failed || progress?.failed || 0} failed episodes`
               }
               onClick={() => void runBulk("retry-failed")}
-              className="rounded-md bg-obsidian-red px-3 py-1.5 text-xs font-medium text-white hover:bg-obsidian-red/90 disabled:cursor-not-allowed disabled:opacity-45"
+              className="rounded-md bg-brand-gold px-3 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-gold/90 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Retry all failed ({progress?.failed ?? bulk.summary.failed})
             </button>
@@ -871,7 +871,7 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
               onClick={() => setFilter(item.id)}
               className={`rounded-md border px-3 py-1.5 text-xs transition ${
                 filter === item.id
-                  ? "border-obsidian-red bg-obsidian-red/10 text-white"
+                  ? "border-brand-gold bg-brand-gold/10 text-white"
                   : "border-white/10 text-zinc-400 hover:border-white/25 hover:text-zinc-200"
               }`}
             >
@@ -947,7 +947,7 @@ export function CaptionsAdminClient({ disableRealtime = false }: { disableRealti
               )}
               <Link
                 href={`/admin/episodes/${row.id}/captions`}
-                className="text-xs text-obsidian-red hover:underline"
+                className="text-xs text-brand-gold hover:underline"
               >
                 Edit captions
               </Link>

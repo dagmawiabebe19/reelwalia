@@ -30,7 +30,7 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red sm:text-xs sm:tracking-[0.28em]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-gold sm:text-xs sm:tracking-[0.28em]">
               {tr("Our Work")}
             </p>
             <h2 className="mt-3 font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
@@ -50,7 +50,7 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
                     onClick={() => setCategory(cat)}
                     className={`commercial-chip shrink-0 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
                       active
-                        ? "border-commercial-red bg-commercial-red text-white"
+                        ? "border-brand-gold bg-brand-gold text-brand-ink"
                         : "border-white/15 text-zinc-300 hover:border-white/40 hover:text-white"
                     }`}
                   >
@@ -63,7 +63,7 @@ export function CommercialGallery({ commercials }: { commercials: Commercial[] }
         </div>
 
         {commercials.length === 0 ? (
-          <div className="commercial-empty mt-10 flex flex-col items-center justify-center rounded-3xl border border-white/[0.07] bg-[radial-gradient(ellipse_at_top,rgba(229,57,53,0.14),transparent_60%)] px-6 py-20 text-center">
+          <div className="commercial-empty mt-10 flex flex-col items-center justify-center rounded-3xl border border-white/[0.07] bg-[radial-gradient(ellipse_at_top,rgba(245,165,36,0.14),transparent_60%)] px-6 py-20 text-center">
             <div className="flex gap-2" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <span

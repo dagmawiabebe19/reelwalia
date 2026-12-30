@@ -76,14 +76,14 @@ export default async function AdminEditCharacterPage(
           Series page:{" "}
           <Link
             href={`/series/${seriesRow.slug}`}
-            className="text-obsidian-red hover:underline"
+            className="text-brand-gold hover:underline"
           >
             /series/{seriesRow.slug}
           </Link>
           {" · "}
           <Link
             href={`/admin/world/${seriesRow.id}`}
-            className="text-obsidian-red hover:underline"
+            className="text-brand-gold hover:underline"
           >
             Edit world bible
           </Link>

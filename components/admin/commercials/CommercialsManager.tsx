@@ -88,7 +88,7 @@ export function CommercialsManager({ commercials }: { commercials: Commercial[] 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-obsidian-red/25 bg-obsidian-red/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-brand-gold/25 bg-brand-gold/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-zinc-400">
           Lower sort order shows first. All featured advertisements play in order in the /ads hero (by sort order). If none are featured, all published ones play.
         </p>
@@ -162,7 +162,7 @@ export function CommercialsManager({ commercials }: { commercials: Commercial[] 
                       <span className={c.is_published ? "rw-admin-pill-green" : "rw-admin-pill-zinc"}>
                         {c.is_published ? "Published" : "Hidden"}
                       </span>
-                      {c.is_featured && <span className="rw-admin-pill-red">Featured</span>}
+                      {c.is_featured && <span className="rw-admin-pill-gold">Featured</span>}
                     </td>
                     <td className="whitespace-nowrap text-right text-xs">
                       <button type="button" className="px-2 py-1 text-zinc-300 hover:text-white" disabled={busy} onClick={() => setEditing(c)}>

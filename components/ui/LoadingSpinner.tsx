@@ -12,7 +12,7 @@ export function LoadingSpinner({
   const tr = useT();
   return (
     <div
-      className={`inline-block animate-spin rounded-full border-2 border-white/20 border-t-obsidian-red ${className}`}
+      className={`inline-block animate-spin rounded-full border-2 border-white/20 border-t-brand-gold ${className}`}
       role="status"
       aria-label={label ?? tr("Loading")}
     />

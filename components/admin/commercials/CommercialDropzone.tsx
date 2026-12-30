@@ -55,7 +55,7 @@ export function CommercialDropzone({
         onDrop={onDrop}
         className={`commercial-dropzone relative mt-1 flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border-2 border-dashed p-4 transition ${
           dragging
-            ? "border-obsidian-red bg-obsidian-red/10"
+            ? "border-brand-gold bg-brand-gold/10"
             : "border-white/15 bg-white/[0.02] hover:border-white/30 hover:bg-white/[0.04]"
         } ${disabled ? "pointer-events-none opacity-60" : ""}`}
       >
@@ -117,7 +117,7 @@ export function CommercialDropzone({
 
         {progress !== null && (
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full bg-obsidian-red transition-[width] duration-150" style={{ width: `${Math.round(progress * 100)}%` }} />
+            <div className="h-full bg-brand-gold transition-[width] duration-150" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
         )}
       </label>

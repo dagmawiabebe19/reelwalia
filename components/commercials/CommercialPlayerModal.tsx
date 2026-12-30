@@ -97,7 +97,7 @@ export function CommercialPlayerModal({
 
         <div className={`w-full max-w-md text-center ${wide ? "" : "lg:text-left"}`}>
           {commercial.category && (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-commercial-red">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-gold">
               {tr.maybe(commercial.category)}
             </p>
           )}
@@ -113,7 +113,7 @@ export function CommercialPlayerModal({
           <button
             type="button"
             onClick={() => onWantOne(commercial)}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white shadow-[0_10px_36px_rgba(229,57,53,0.35)] transition hover:from-commercial-deep hover:to-commercial-deep"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-gold to-brand-gold-deep px-6 py-3 text-sm font-bold uppercase tracking-[0.14em] text-brand-ink shadow-[0_10px_36px_rgba(245,165,36,0.35)] transition hover:from-brand-gold-light hover:to-brand-gold"
           >
             {tr("Want one like this?")}
             <ArrowRightIcon className="h-4 w-4" />

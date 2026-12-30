@@ -182,7 +182,7 @@ export function CharacterForm({
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 accent-obsidian-red"
+            className="h-4 w-4 accent-brand-gold"
           />
           Active (visible in Meet the Characters / promo when published)
         </label>
@@ -204,7 +204,7 @@ export function CharacterForm({
             type="button"
             disabled={deleting}
             onClick={onDelete}
-            className="rounded-lg border border-obsidian-red/40 px-4 py-2 text-sm font-semibold text-obsidian-red transition hover:bg-obsidian-red/10"
+            className="rounded-lg border border-brand-gold/40 px-4 py-2 text-sm font-semibold text-brand-gold transition hover:bg-brand-gold/10"
           >
             {deleting ? "Deleting…" : "Delete"}
           </button>

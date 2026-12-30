@@ -52,7 +52,7 @@ export function PaywallCheckoutCta({
         aria-disabled={loading || !state.cta.enabled}
         data-provider={provider ?? "none"}
         onClick={state.cta.enabled ? onCheckout : undefined}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-obsidian-red via-red-500 to-obsidian-red py-4 text-base font-extrabold tracking-wide text-white shadow-[0_8px_32px_rgba(224,60,47,0.45),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold py-4 text-base font-extrabold tracking-wide text-brand-ink shadow-[0_8px_32px_rgba(245,165,36,0.45),inset_0_1px_0_rgba(255,255,255,0.2)] transition duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
       >
         {loading ? (
           <>

@@ -56,7 +56,7 @@ export async function sendCaptionBulkSummaryEmail(
         <tr><td style="padding:4px 16px 4px 0;color:#a1a1aa;">Total fal cost</td><td>$${summary.totalFalCostUsd.toFixed(2)}</td></tr>
       </table>
       ${failureListHtml}
-      <a href="${adminUrl}" style="display:inline-block;margin-top:16px;background:#E03C2F;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;font-weight:600;">Open Admin Captions</a>
+      <a href="${adminUrl}" style="display:inline-block;margin-top:16px;background:#F5A524;color:#0B0A09;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;font-weight:600;">Open Admin Captions</a>
     </div>
   `;
 

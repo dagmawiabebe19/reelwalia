@@ -74,7 +74,7 @@ function Field({
     <label className="block space-y-1.5">
       <span className="rw-form-label">
         {tr.maybe(label)}
-        {required && <span className="text-obsidian-red"> *</span>}
+        {required && <span className="text-brand-gold"> *</span>}
       </span>
       {hint && <span className="rw-form-hint block">{tr.maybe(hint)}</span>}
       {children}
@@ -107,7 +107,7 @@ function RadioGroup({
             value={option.value}
             checked={value === option.value}
             onChange={() => onChange(option.value)}
-            className="h-4 w-4 accent-obsidian-red"
+            className="h-4 w-4 accent-brand-gold"
           />
           {tr.maybe(option.label)}
         </label>
@@ -199,9 +199,9 @@ export function CreatorSubmissionForm() {
   if (submitted) {
     return (
       <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-8 text-center sm:p-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-obsidian-red/40 bg-obsidian-red/10">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-brand-gold/40 bg-brand-gold/10">
           <svg
-            className="h-7 w-7 text-obsidian-red"
+            className="h-7 w-7 text-brand-gold"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden
@@ -654,7 +654,7 @@ export function CreatorSubmissionForm() {
       </Section>
 
       {error && (
-        <p className="rounded-lg border border-obsidian-red/35 bg-obsidian-red/10 px-4 py-3 text-sm text-red-200">
+        <p className="rounded-lg border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {tr.maybe(error)}
         </p>
       )}
@@ -664,12 +664,12 @@ export function CreatorSubmissionForm() {
           type="checkbox"
           checked={form.rightsConfirmed === "yes"}
           onChange={(e) => update("rightsConfirmed", e.target.checked ? "yes" : "")}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-obsidian-red"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-brand-gold"
           required
         />
         <span>
           {tr("I own or control the rights necessary to submit this project to ReelWalia.")}
-          <span className="text-obsidian-red"> *</span>
+          <span className="text-brand-gold"> *</span>
         </span>
       </label>
 

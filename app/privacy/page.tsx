@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
             {tr("This document is available in English only. The English version applies.")}
           </p>
         )}
-        <article lang="en" className="prose prose-invert max-w-none prose-headings:font-display prose-headings:uppercase prose-headings:tracking-wide prose-a:text-obsidian-red">
+        <article lang="en" className="prose prose-invert max-w-none prose-headings:font-display prose-headings:uppercase prose-headings:tracking-wide prose-a:text-brand-gold">
           <ReactMarkdown>{content}</ReactMarkdown>
         </article>
       </main>

@@ -621,7 +621,7 @@ export function EpisodeManager({
           <div className="mt-4 space-y-2">
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full bg-obsidian-red transition-all"
+                className="h-full bg-brand-gold transition-all"
                 style={{ width: `${replaceProgress}%` }}
               />
             </div>
@@ -797,7 +797,7 @@ export function EpisodeManager({
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full bg-obsidian-red transition-all"
+                    className="h-full bg-brand-gold transition-all"
                     style={{ width: `${item.percent}%` }}
                   />
                 </div>

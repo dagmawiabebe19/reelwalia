@@ -91,7 +91,7 @@ export default async function AccountPage(props: AccountPageProps) {
         <p className="mt-2 text-sm text-gray-400">{tr("Manage your ReelWalia profile.")}</p>
 
         {justSubscribed && (
-          <p className="mt-4 rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-3 text-sm text-obsidian-red">
+          <p className="mt-4 rounded-lg border border-brand-gold/30 bg-brand-gold/10 px-4 py-3 text-sm text-brand-gold">
             {tr("Subscription activated! Enjoy full access to every series.")}
           </p>
         )}
@@ -106,7 +106,7 @@ export default async function AccountPage(props: AccountPageProps) {
                 className="h-16 w-16 rounded-full object-cover"
               />
             ) : (
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-obsidian-red text-xl font-semibold">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-gold text-brand-ink text-xl font-semibold">
                 {displayName.charAt(0).toUpperCase()}
               </span>
             )}
@@ -239,7 +239,7 @@ export default async function AccountPage(props: AccountPageProps) {
           <form action={signOut}>
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center text-sm text-obsidian-red hover:underline"
+              className="inline-flex min-h-11 items-center text-sm text-brand-gold hover:underline"
             >
               {tr("Sign out")}
             </button>

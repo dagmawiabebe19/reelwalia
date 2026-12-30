@@ -17,18 +17,18 @@ function HeroCopy() {
   const [before, highlight, after] = tr("We make advertisements that [stop the scroll]").split(/[[\]]/);
   return (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red lg:hidden">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-gold lg:hidden">
         {tr("Advertisements")}
       </p>
       <div className="hidden items-center gap-3 lg:flex">
         <ReelWaliaLogo variant="mark" markClassName="h-10 w-10 sm:h-12 sm:w-12" />
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-commercial-red">
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand-gold">
           {tr("ReelWalia Studio · Advertisements")}
         </p>
       </div>
       <h1 className="commercial-headline mt-2.5 font-display text-[2.25rem] uppercase leading-[0.95] tracking-[0.01em] text-white [text-wrap:balance] sm:mt-4 sm:text-5xl lg:text-[3.5rem] xl:text-6xl">
         {before}
-        <span className="text-commercial-red">{highlight}</span>
+        <span className="text-brand-gold">{highlight}</span>
         {after}
       </h1>
       <p className="mt-3 max-w-[22rem] text-base leading-snug text-white/70 sm:mt-4 sm:max-w-xl sm:leading-relaxed sm:text-lg sm:text-zinc-300">
@@ -40,7 +40,7 @@ function HeroCopy() {
       <div id="hero-ctas" className="mt-4 flex flex-row gap-3 sm:mt-7">
         <a
           href={`#${COMMERCIAL_GALLERY_ANCHOR}`}
-          className="commercial-btn-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-4 text-xs font-bold uppercase tracking-[0.08em] text-white shadow-none transition hover:from-commercial-deep hover:to-commercial-deep sm:h-auto sm:flex-none sm:px-7 sm:py-3.5 sm:text-sm sm:tracking-[0.14em] sm:shadow-[0_10px_40px_rgba(229,57,53,0.35)]"
+          className="commercial-btn-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-gold to-brand-gold-deep px-4 text-xs font-bold uppercase tracking-[0.08em] text-brand-ink shadow-none transition hover:from-brand-gold-light hover:to-brand-gold sm:h-auto sm:flex-none sm:px-7 sm:py-3.5 sm:text-sm sm:tracking-[0.14em] sm:shadow-[0_10px_40px_rgba(245,165,36,0.35)]"
         >
           {tr("See our work")}
         </a>
@@ -80,7 +80,7 @@ export function CommercialHero({
   if (count === 0) {
     return (
       <section className="commercial-hero relative isolate">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(229,57,53,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(183,28,28,0.18),transparent_50%)]" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(245,165,36,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(217,134,8,0.14),transparent_50%)]" />
         <div className="mx-auto max-w-7xl px-5 pb-10 pt-6 sm:px-8 sm:pb-14 sm:pt-10 lg:py-16">
           <div className="max-w-4xl">
             <HeroCopy />

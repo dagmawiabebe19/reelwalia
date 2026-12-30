@@ -27,7 +27,7 @@ export function CommercialCard({
   return (
     <CommercialInlineVideo
       commercial={commercial}
-      className="commercial-card group mb-3 block w-full break-inside-avoid rounded-2xl border border-white/[0.07] bg-zinc-900 shadow-[0_12px_40px_rgba(0,0,0,0.5)] transition duration-300 hover:-translate-y-0.5 hover:border-commercial-red/50 sm:mb-4"
+      className="commercial-card group mb-3 block w-full break-inside-avoid rounded-2xl border border-white/[0.07] bg-zinc-900 shadow-[0_12px_40px_rgba(0,0,0,0.5)] transition duration-300 hover:-translate-y-0.5 hover:border-brand-gold/50 sm:mb-4"
       style={{ aspectRatio: ASPECT_CSS[commercial.aspect_ratio] }}
       overlay={({ playing }) => (
         <>
@@ -36,13 +36,13 @@ export function CommercialCard({
           <button
             type="button"
             onClick={() => onOpen(commercial)}
-            className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-commercial-red"
+            className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold"
             aria-label={tr("Play {0} — {1}", [commercial.title, commercialClientLabel(commercial)])}
           />
 
           {!playing && (
             <span
-              className={`pointer-events-none absolute z-10 flex items-center justify-center rounded-full bg-black/45 text-white opacity-90 ring-1 ring-white/25 backdrop-blur transition duration-300 group-hover:bg-commercial-red ${
+              className={`pointer-events-none absolute z-10 flex items-center justify-center rounded-full bg-black/45 text-white opacity-90 ring-1 ring-white/25 backdrop-blur transition duration-300 group-hover:bg-brand-gold group-hover:text-brand-ink ${
                 vertical
                   ? "left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 group-hover:scale-110"
                   : "left-2.5 top-2.5 h-8 w-8"
@@ -60,7 +60,7 @@ export function CommercialCard({
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 pr-14 sm:p-4 sm:pr-14">
             {commercial.category && (
-              <p className={`${vertical ? "" : "hidden sm:block"} text-[10px] font-semibold uppercase tracking-[0.2em] text-commercial-red`}>
+              <p className={`${vertical ? "" : "hidden sm:block"} text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-gold`}>
                 {tr.maybe(commercial.category)}
               </p>
             )}

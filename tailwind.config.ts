@@ -11,16 +11,16 @@ const config: Config = {
       colors: {
         brand: {
           gold: "#F5A524",
+          "gold-light": "#FFBE4D",
+          "gold-deep": "#D98608",
+          // Text on gold. White on gold is too hard to read.
+          ink: "#0B0A09",
         },
         commercial: {
           bg: "#0A0A0A",
-          red: "#E53935",
-          deep: "#B71C1C",
         },
         obsidian: {
           bg: "#000000",
-          red: "#E03C2F",
-          "red-hover": "#C93428",
           card: "rgba(255,255,255,0.08)",
         },
       },

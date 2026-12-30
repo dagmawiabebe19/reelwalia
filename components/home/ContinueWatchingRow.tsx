@@ -55,7 +55,7 @@ export function ContinueWatchingRow({ items }: ContinueWatchingRowProps) {
                 <span className="absolute left-2 top-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{tr("Ep {0}", [item.episodeNumber])}</span>
                 <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
                   <div
-                    className="h-full bg-obsidian-red"
+                    className="h-full bg-brand-gold"
                     style={{ width: `${Math.max(pct, 4)}%` }}
                   />
                 </div>

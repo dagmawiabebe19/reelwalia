@@ -6,7 +6,7 @@ import { getProjectStageLabel } from "@/lib/submissions/project-stage";
 
 function linkLine(label: string, url: string | null): string {
   if (!url) return "";
-  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;"><a href="${escapeHtml(url)}" style="color:#E03C2F;">${escapeHtml(url)}</a></td></tr>`;
+  return `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top;">${label}</td><td style="padding:6px 0;"><a href="${escapeHtml(url)}" style="color:#F5A524;">${escapeHtml(url)}</a></td></tr>`;
 }
 
 function textRow(label: string, value: string | null | undefined): string {
@@ -87,7 +87,7 @@ export async function sendSubmissionNotification(
           ? `<p style="margin:0 0 8px;color:#a1a1aa;font-size:13px;">Additional Notes</p><p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${escapeHtml(submission.additional_notes).replace(/\n/g, "<br>")}</p>`
           : ""
       }
-      <a href="${adminUrl}" style="display:inline-block;background:#E03C2F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-size:14px;font-weight:600;">Review in Admin</a>
+      <a href="${adminUrl}" style="display:inline-block;background:#F5A524;color:#0B0A09;text-decoration:none;padding:12px 20px;border-radius:6px;font-size:14px;font-weight:600;">Review in Admin</a>
     </div>
   `;
 

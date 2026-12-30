@@ -59,7 +59,7 @@ function DetailRow({
             href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-obsidian-red hover:underline"
+            className="break-all text-brand-gold hover:underline"
           >
             {value}
           </a>

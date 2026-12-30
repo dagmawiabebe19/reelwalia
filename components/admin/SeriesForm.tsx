@@ -172,7 +172,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
               value="vertical"
               checked={orientation === "vertical"}
               onChange={() => setOrientation("vertical")}
-              className="accent-obsidian-red"
+              className="accent-brand-gold"
             />
             Vertical (9:16)
           </label>
@@ -183,7 +183,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
               value="landscape"
               checked={orientation === "landscape"}
               onChange={() => setOrientation("landscape")}
-              className="accent-obsidian-red"
+              className="accent-brand-gold"
             />
             Landscape (16:9)
           </label>
@@ -297,7 +297,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
             type="checkbox"
             checked={burnedInCaptions}
             onChange={(e) => setBurnedInCaptions(e.target.checked)}
-            className="h-4 w-4 accent-obsidian-red"
+            className="h-4 w-4 accent-brand-gold"
           />
           Video already has burned-in captions
         </label>
@@ -311,7 +311,7 @@ export function SeriesForm({ initial }: SeriesFormProps) {
               type="checkbox"
               checked={isFeatured}
               onChange={(e) => setIsFeatured(e.target.checked)}
-              className="h-4 w-4 accent-obsidian-red"
+              className="h-4 w-4 accent-brand-gold"
             />
             Featured
           </label>
@@ -320,14 +320,14 @@ export function SeriesForm({ initial }: SeriesFormProps) {
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4 accent-obsidian-red"
+              className="h-4 w-4 accent-brand-gold"
             />
             Published
           </label>
         </div>
         <p className="mt-2 text-xs text-zinc-500">
           Homepage Featured order is managed under{" "}
-          <a href="/admin/featured" className="text-obsidian-red hover:underline">
+          <a href="/admin/featured" className="text-brand-gold hover:underline">
             Featured order
           </a>
           .

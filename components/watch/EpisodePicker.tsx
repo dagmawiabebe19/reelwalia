@@ -56,7 +56,7 @@ export function EpisodePicker({
           onPointerDown={() => handleEpisodeTap(ep.id, ep.episode_number)}
           className={`relative min-h-11 overflow-hidden rounded border text-center transition ${
             ep.id === currentEpisodeId
-              ? "border-obsidian-red bg-obsidian-red/10"
+              ? "border-brand-gold bg-brand-gold/10"
               : "border-white/[0.08] hover:border-white/20"
           } ${ep.locked ? "opacity-80" : ""}`}
         >
@@ -98,7 +98,7 @@ export function EpisodePicker({
       <aside className="w-full lg:hidden">
         <Link
           href={`/series/${seriesSlug}`}
-          className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-obsidian-red"
+          className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-brand-gold"
         >
           {tr("← Series page")}
         </Link>
@@ -111,7 +111,7 @@ export function EpisodePicker({
         <div className="sticky top-20 space-y-3">
           <Link
             href={`/series/${seriesSlug}`}
-            className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-obsidian-red"
+            className="inline-flex min-h-11 items-center text-sm text-gray-400 hover:text-brand-gold"
           >
             {tr("← Series page")}
           </Link>

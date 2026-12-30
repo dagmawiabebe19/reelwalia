@@ -153,7 +153,7 @@ export function CommercialInlineVideo({
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(229,57,53,0.35),transparent_65%),linear-gradient(160deg,#1a0a0a,#0A0A0A)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,165,36,0.35),transparent_65%),linear-gradient(160deg,#1a0a0a,#0A0A0A)]" />
       )}
 
       {mountVideo && (

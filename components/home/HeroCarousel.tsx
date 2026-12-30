@@ -341,7 +341,7 @@ export function HeroCarousel({ items }: HeroCarouselProps) {
               onClick={() => goTo(index)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === activeIndex
-                  ? "w-4 bg-obsidian-red sm:w-8"
+                  ? "w-4 bg-brand-gold sm:w-8"
                   : "w-1.5 bg-white/40 sm:w-4 hover:bg-white/60"
               }`}
             />

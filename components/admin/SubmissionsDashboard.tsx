@@ -227,7 +227,7 @@ export function SubmissionsDashboard({
                     <td>
                       <Link
                         href={`/admin/submissions/${item.id}`}
-                        className="font-medium text-white transition hover:text-obsidian-red"
+                        className="font-medium text-white transition hover:text-brand-gold"
                       >
                         {item.project_title}
                       </Link>

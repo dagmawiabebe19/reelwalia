@@ -51,7 +51,7 @@ export function MeetTheCharacters({
             <li key={character.id}>
               <Link
                 href={chatHref}
-                className="group relative flex gap-4 overflow-hidden rounded-2xl border border-obsidian-red/20 bg-zinc-950/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:border-obsidian-red/45 hover:shadow-[0_12px_36px_rgba(224,60,47,0.18)] active:scale-[0.99]"
+                className="group relative flex gap-4 overflow-hidden rounded-2xl border border-brand-gold/20 bg-zinc-950/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:border-brand-gold/45 hover:shadow-[0_12px_36px_rgba(245,165,36,0.18)] active:scale-[0.99]"
               >
                 {seriesPosterUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -75,7 +75,7 @@ export function MeetTheCharacters({
 
                 <div className="relative min-w-0 flex-1">
                   {seriesTitle && (
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-obsidian-red/90">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-gold/90">
                       {seriesTitle}
                     </p>
                   )}
@@ -92,7 +92,7 @@ export function MeetTheCharacters({
                       {tr.maybe(character.personality_summary)}
                     </p>
                   )}
-                  <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-obsidian-red/25 transition group-hover:brightness-110">{tr("Chat with {0}", [character.name])}</span>
+                  <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-brand-gold/25 transition group-hover:brightness-110">{tr("Chat with {0}", [character.name])}</span>
                 </div>
               </Link>
             </li>

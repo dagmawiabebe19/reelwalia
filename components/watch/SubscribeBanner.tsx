@@ -70,7 +70,7 @@ export function SubscribeBanner({
                   type="button"
                   onClick={openPaywall}
                   aria-label={tr("Get full access to all episodes")}
-                  className="min-h-11 shrink-0 rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:ml-auto"
+                  className="min-h-11 shrink-0 rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:ml-auto"
                 >
                   {tr("Get Full Access")}
                 </button>
@@ -96,7 +96,7 @@ export function SubscribeBanner({
                 type="button"
                 onClick={openPaywall}
                 aria-label={tr("Get full access to all episodes")}
-                className="min-h-11 shrink-0 rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                className="min-h-11 shrink-0 rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-black"
               >
                 {tr("Get Full Access")}
               </button>
@@ -118,7 +118,7 @@ export function SubscribeBanner({
               type="button"
               onClick={openPaywall}
               aria-label={tr("Get full access to all episodes")}
-              className="mt-3 min-h-11 w-full rounded-full bg-obsidian-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-obsidian-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="mt-3 min-h-11 w-full rounded-full bg-brand-gold px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {tr("Get Full Access")}
             </button>

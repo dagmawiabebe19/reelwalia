@@ -67,14 +67,14 @@ export function FeedEpisodeSheet({
                   onClick={() => onSelect(index)}
                   className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${
                     active
-                      ? "bg-obsidian-red/20 text-white"
+                      ? "bg-brand-gold/20 text-white"
                       : "text-white/90 hover:bg-white/5"
                   }`}
                 >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold tabular-nums ${
                       active
-                        ? "bg-obsidian-red text-white"
+                        ? "bg-brand-gold text-brand-ink"
                         : "bg-white/10 text-white/80"
                     }`}
                   >
@@ -98,7 +98,7 @@ export function FeedEpisodeSheet({
                         {tr("Unlock with Full Access")}
                       </span>
                     ) : active ? (
-                      <span className="block text-xs text-obsidian-red">{tr("Now playing")}</span>
+                      <span className="block text-xs text-brand-gold">{tr("Now playing")}</span>
                     ) : null}
                   </span>
                 </button>

@@ -33,7 +33,7 @@ export function EndOfSeriesOverlay({
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center p-4">
       <div className="max-h-[85%] w-full max-w-md overflow-y-auto rounded-xl bg-black/80 p-4 backdrop-blur-md sm:p-5">
-        <p className="font-display text-xs uppercase tracking-wide text-obsidian-red">
+        <p className="font-display text-xs uppercase tracking-wide text-brand-gold">
           {tr("You're up to date")}
         </p>
         <h2 className="mt-2 font-display text-xl uppercase text-white sm:text-2xl">

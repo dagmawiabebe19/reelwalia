@@ -54,10 +54,10 @@ export function ComingSoonRow({ series }: ComingSoonRowProps) {
                 />
               )}
             </div>
-            <p className="mt-2.5 font-display text-sm uppercase leading-tight tracking-wide text-white group-hover:text-obsidian-red">
+            <p className="mt-2.5 font-display text-sm uppercase leading-tight tracking-wide text-white group-hover:text-brand-gold">
               {item.title}
             </p>
-            <p className="mt-1 text-xs uppercase tracking-wide text-obsidian-red/90">
+            <p className="mt-1 text-xs uppercase tracking-wide text-brand-gold/90">
               {formatGenreLabel(item.genre.map((g) => tr.maybe(g)))}
             </p>
           </Link>

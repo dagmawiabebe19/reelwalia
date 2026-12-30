@@ -43,7 +43,7 @@ function WatchPostCheckoutInner({
 
   if (subscribed && isAuthenticated) {
     return (
-      <p className="w-full max-w-md rounded-lg border border-obsidian-red/30 bg-obsidian-red/10 px-4 py-2 text-center text-sm text-obsidian-red lg:max-w-none">
+      <p className="w-full max-w-md rounded-lg border border-brand-gold/30 bg-brand-gold/10 px-4 py-2 text-center text-sm text-brand-gold lg:max-w-none">
         {tr("Activating your subscription…")}
       </p>
     );

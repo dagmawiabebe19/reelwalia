@@ -30,7 +30,7 @@ function DealCheckbox({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-obsidian-red"
+        className="h-4 w-4 accent-brand-gold"
       />
       {label}
     </label>

@@ -61,7 +61,7 @@ export function ChapaReturnStatus({ txRef }: { txRef: string }) {
     <div className="w-full max-w-sm text-center" aria-live="polite">
       {(state === "confirming" || state === "success") && (
         <>
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-obsidian-red" />
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-brand-gold" />
           <h1 className="mt-6 font-display text-2xl uppercase">
             {state === "success" ? tr("Payment confirmed") : tr("Confirming your payment…")}
           </h1>
@@ -81,7 +81,7 @@ export function ChapaReturnStatus({ txRef }: { txRef: string }) {
           </p>
           <Link
             href="/"
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Back to ReelWalia")}
           </Link>
@@ -97,7 +97,7 @@ export function ChapaReturnStatus({ txRef }: { txRef: string }) {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Check again")}
           </button>
@@ -112,7 +112,7 @@ export function ChapaReturnStatus({ txRef }: { txRef: string }) {
           </p>
           <Link
             href={`/auth/sign-in?redirect=${encodeURIComponent(returnPath)}`}
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Sign in")}
           </Link>
@@ -127,7 +127,7 @@ export function ChapaReturnStatus({ txRef }: { txRef: string }) {
           </p>
           <Link
             href="/account"
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Go to account")}
           </Link>

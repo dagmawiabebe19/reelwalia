@@ -282,7 +282,7 @@ export function CommercialHeroStage({
               style={{ filter: "blur(40px) brightness(0.5) saturate(1.2)", transform: "scale(1.15)" }}
             />
           ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(229,57,53,0.25),#0A0A0A_70%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(245,165,36,0.25),#0A0A0A_70%)]" />
           )}
           <div className="absolute inset-0 bg-black/20" />
         </div>
@@ -465,7 +465,7 @@ export function CommercialHeroStage({
             type="button"
             onClick={onVideoClick}
             aria-label={tr("Play {0}", [active.title])}
-            className="absolute left-1/2 top-1/2 z-30 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-commercial-red text-white shadow-[0_10px_30px_rgba(229,57,53,0.45)] ring-1 ring-white/25"
+            className="absolute left-1/2 top-1/2 z-30 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-brand-gold text-brand-ink shadow-[0_10px_30px_rgba(245,165,36,0.45)] ring-1 ring-white/25"
           >
             <PlayIcon className="ml-0.5 h-6 w-6" />
           </button>

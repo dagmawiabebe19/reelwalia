@@ -43,7 +43,7 @@ export default async function PricingPage() {
         <h1 className="font-display text-3xl uppercase">{tr("Pricing")}</h1>
         <p className="mt-2 text-zinc-300">{tr("One plan. Every series, every episode.")}</p>
 
-        <section className="mt-8 rounded-2xl border border-obsidian-red/60 bg-zinc-950 p-6">
+        <section className="mt-8 rounded-2xl border border-brand-gold/60 bg-zinc-950 p-6">
           <h2 className="font-display text-xl">ReelWalia Premium</h2>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2" data-pricing-amount>
             <span className="font-display text-5xl font-extrabold">{formatUsd(plan.amount)}</span>
@@ -52,7 +52,7 @@ export default async function PricingPage() {
           <ul className="mt-6 space-y-2.5 text-sm text-zinc-200">
             {PAYWALL_INCLUDED.map((row) => (
               <li key={row.id} className="flex gap-3">
-                <span className="text-obsidian-red" aria-hidden>
+                <span className="text-brand-gold" aria-hidden>
                   ✓
                 </span>
                 {tr.maybe(row.label)}

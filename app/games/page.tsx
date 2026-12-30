@@ -57,7 +57,7 @@ export default function GamesPage() {
                 <span className="relative text-sm font-medium text-zinc-300">{game.show}</span>
                 <span className="relative mt-1 text-2xl font-bold">{game.name}</span>
                 <span className="relative mt-2 text-base text-zinc-200">{text[game.slug]}</span>
-                <span className="relative mt-4 flex min-h-12 items-center justify-center rounded-lg bg-obsidian-red text-base font-bold transition duration-200 group-hover:brightness-110">
+                <span className="relative mt-4 flex min-h-12 items-center justify-center rounded-lg bg-brand-gold text-brand-ink text-base font-bold transition duration-200 group-hover:brightness-110">
                   {tr("Play game")}
                 </span>
               </a>

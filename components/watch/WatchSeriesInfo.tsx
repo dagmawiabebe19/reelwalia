@@ -30,7 +30,7 @@ export function WatchSeriesInfo({
           {genres.map((genre) => (
             <span
               key={genre}
-              className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red"
+              className="rounded-full border border-brand-gold/40 px-2 py-0.5 text-xs uppercase tracking-wide text-brand-gold"
             >
               {tr.maybe(genre)}
             </span>

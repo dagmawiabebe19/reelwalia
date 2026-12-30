@@ -523,7 +523,7 @@ function SlideOverlay({
   const pic = layout.picture;
   const info = (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-gold">{data.series.title}</p>
       <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">{episodeLabel(tr, data.series, player.episodes, episode.number)}</p>
       {(episode.description || data.series.description) && (
         <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/80">{tr.maybe(episode.description) || tr.maybe(data.series.description)}</p>
@@ -602,14 +602,14 @@ function Rail({
     {
       key: "like",
       label: tr("Like"),
-      icon: <HeartIcon className={`h-7 w-7 ${liked ? "text-obsidian-red" : "text-white"}`} />,
+      icon: <HeartIcon className={`h-7 w-7 ${liked ? "text-brand-gold" : "text-white"}`} />,
       onClick: () => player.toggleLike(episode.id, "button"),
       active: liked,
     },
     {
       key: "list",
       label: tr("My List"),
-      icon: <BookmarkIcon filled={player.inWatchlist} className={`h-7 w-7 ${player.inWatchlist ? "text-obsidian-red" : "text-white"}`} />,
+      icon: <BookmarkIcon filled={player.inWatchlist} className={`h-7 w-7 ${player.inWatchlist ? "text-brand-gold" : "text-white"}`} />,
       onClick: player.toggleWatchlist,
       active: player.inWatchlist,
     },
@@ -624,7 +624,7 @@ function Rail({
     items.push({
       key: "cc",
       label: captionsOn ? tr("CC on") : "CC",
-      icon: <CcIcon className={`h-7 w-7 ${captionsOn ? "text-obsidian-red" : "text-white"}`} />,
+      icon: <CcIcon className={`h-7 w-7 ${captionsOn ? "text-brand-gold" : "text-white"}`} />,
       onClick: () => onOpenSheet("captions"),
       active: captionsOn,
     });
@@ -822,7 +822,7 @@ function LandscapeControls({
           </span>
           <span className="flex-1" />
           {hasCaptions && (
-            <button type="button" aria-label={tr("Captions")} aria-pressed={captionsOn} onClick={() => onOpenSheet("captions")} className={`rounded-full p-2 ${captionsOn ? "text-obsidian-red" : ""}`}>
+            <button type="button" aria-label={tr("Captions")} aria-pressed={captionsOn} onClick={() => onOpenSheet("captions")} className={`rounded-full p-2 ${captionsOn ? "text-brand-gold" : ""}`}>
               <CcIcon className="h-6 w-6" />
             </button>
           )}

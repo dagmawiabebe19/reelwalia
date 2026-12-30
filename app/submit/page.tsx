@@ -22,7 +22,7 @@ export default function SubmitPage() {
       <TopNav />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <header className="mb-10 border-b border-white/[0.08] pb-8">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-obsidian-red">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-brand-gold">
             {tr("Creator Submission")}
           </p>
           <h1 className="mt-3 font-display text-3xl uppercase tracking-wide sm:text-4xl">

@@ -45,7 +45,7 @@ export function CharacterPicker({
       {groups.map((group) => (
         <section key={group.seriesId} className="space-y-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian-red">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-gold">
               {tr("From the series")}
             </p>
             <h2 className="mt-1 font-display text-lg uppercase tracking-wide text-white">
@@ -58,7 +58,7 @@ export function CharacterPicker({
               <li key={character.id}>
                 <Link
                   href={chatHref(character)}
-                  className="group relative flex gap-4 overflow-hidden rounded-2xl border border-obsidian-red/20 bg-zinc-950/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:border-obsidian-red/45 hover:shadow-[0_12px_36px_rgba(224,60,47,0.18)] active:scale-[0.99]"
+                  className="group relative flex gap-4 overflow-hidden rounded-2xl border border-brand-gold/20 bg-zinc-950/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:-translate-y-0.5 hover:border-brand-gold/45 hover:shadow-[0_12px_36px_rgba(245,165,36,0.18)] active:scale-[0.99]"
                 >
                   {group.seriesPosterUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -81,7 +81,7 @@ export function CharacterPicker({
                   </div>
 
                   <div className="relative min-w-0 flex-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-obsidian-red/90">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-gold/90">
                       {character.seriesTitle}
                     </p>
                     <p className="mt-0.5 font-display text-base uppercase tracking-wide text-white">
@@ -92,7 +92,7 @@ export function CharacterPicker({
                         {tr.maybe(character.short_bio)}
                       </p>
                     )}
-                    <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-obsidian-red/25 transition group-hover:brightness-110">
+                    <span className="rw-btn-primary mt-3 inline-flex min-h-10 px-5 text-xs shadow-brand-gold/25 transition group-hover:brightness-110">
                       {tr("Chat")}
                     </span>
                   </div>

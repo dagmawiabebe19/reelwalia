@@ -27,7 +27,7 @@ export function CharacterAvatar({
   return (
     <div className={`relative shrink-0 ${sizeClass} ${className}`}>
       <div
-        className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-obsidian-red/40 bg-gradient-to-br from-obsidian-red/30 via-zinc-900 to-black shadow-[0_0_24px_rgba(224,60,47,0.25)]`}
+        className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-brand-gold/40 bg-gradient-to-br from-brand-gold/30 via-zinc-900 to-black shadow-[0_0_24px_rgba(245,165,36,0.25)]`}
       >
         {showImage && isOptimizable(trimmedUrl) ? (
           <Image
@@ -47,7 +47,7 @@ export function CharacterAvatar({
             onError={() => setBroken(true)}
           />
         ) : (
-          <span className={`font-display font-bold text-obsidian-red ${textClass}`}>
+          <span className={`font-display font-bold text-brand-gold ${textClass}`}>
             {initial}
           </span>
         )}

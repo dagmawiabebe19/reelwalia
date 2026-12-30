@@ -45,7 +45,7 @@ function context(order: ShopOrderWithItems) {
 
 function layout(title: string, intro: string, body: string, button: string, url: string): string {
   return `<div style="background:#000;padding:32px 16px;font-family:Inter,Helvetica,Arial,sans-serif;color:#fff"><div style="max-width:520px;margin:0 auto">
-<p style="margin:0 0 28px;font-weight:800;letter-spacing:.04em;font-size:20px">REEL <span style="color:#E03C2F">WALIA</span></p>
+<p style="margin:0 0 28px;font-weight:800;letter-spacing:.04em;font-size:20px">REEL <span style="color:#F5A524">WALIA</span></p>
 <h1 style="margin:0 0 10px;font-size:26px;line-height:1.2">${escapeHtml(title)}</h1>
 <p style="margin:0 0 24px;color:#d4d4d8;font-size:16px;line-height:1.5">${escapeHtml(intro)}</p>${body}
 <a href="${escapeHtml(url)}" style="display:inline-block;margin-top:24px;background:#fff;color:#000;text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:700;font-size:15px">${escapeHtml(button)}</a>

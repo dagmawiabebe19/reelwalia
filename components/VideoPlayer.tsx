@@ -2215,7 +2215,7 @@ export function VideoPlayer({
                               setShowSpeedMenu(false);
                             }}
                             className={`block w-full px-4 py-2 text-left text-sm hover:bg-white/10 ${
-                              playbackRate === speed ? "text-obsidian-red" : "text-white"
+                              playbackRate === speed ? "text-brand-gold" : "text-white"
                             }`}
                           >
                             {speed}x
@@ -2243,7 +2243,7 @@ export function VideoPlayer({
                             type="button"
                             onClick={() => selectCaptionLang(null)}
                             className={`block w-full px-4 py-2 text-left text-sm hover:bg-white/10 ${
-                              !selectedCaptionLang ? "text-obsidian-red" : "text-white"
+                              !selectedCaptionLang ? "text-brand-gold" : "text-white"
                             }`}
                           >
                             {tr("Off")}
@@ -2255,7 +2255,7 @@ export function VideoPlayer({
                               onClick={() => selectCaptionLang(track.languageCode)}
                               className={`block w-full px-4 py-2 text-left text-sm hover:bg-white/10 ${
                                 selectedCaptionLang === track.languageCode
-                                  ? "text-obsidian-red"
+                                  ? "text-brand-gold"
                                   : "text-white"
                               }`}
                             >

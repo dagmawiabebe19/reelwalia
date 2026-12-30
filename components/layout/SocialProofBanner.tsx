@@ -35,13 +35,13 @@ export function SocialProofBanner() {
   return (
     <div
       data-social-proof-banner
-      className="relative border-b border-obsidian-red/25 bg-gradient-to-r from-obsidian-red/15 via-black to-obsidian-red/10"
+      className="relative border-b border-brand-gold/25 bg-gradient-to-r from-brand-gold/15 via-black to-brand-gold/10"
       role="status"
     >
       <div className="mx-auto flex h-8 max-w-7xl items-center justify-center gap-2 px-10 sm:h-9 sm:px-12">
         <svg
           viewBox="0 0 24 24"
-          className="h-3.5 w-3.5 shrink-0 fill-obsidian-red sm:h-4 sm:w-4"
+          className="h-3.5 w-3.5 shrink-0 fill-brand-gold sm:h-4 sm:w-4"
           aria-hidden
         >
           <path d="M8 5v14l11-7z" />

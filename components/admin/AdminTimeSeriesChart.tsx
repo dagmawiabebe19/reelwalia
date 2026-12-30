@@ -37,7 +37,7 @@ export function AdminTimeSeriesChart({
               >
                 <span className="text-[10px] text-zinc-500">{point.count}</span>
                 <div
-                  className="w-full min-w-[1.25rem] rounded-t bg-obsidian-red/80"
+                  className="w-full min-w-[1.25rem] rounded-t bg-brand-gold/80"
                   style={{ height: `${height}%` }}
                   title={`${point.label}: ${point.count}`}
                 />

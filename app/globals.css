@@ -4,8 +4,8 @@
 
 :root {
   --rw-bg: #000000;
-  --rw-red: #E03C2F;
-  --rw-red-hover: #C93428;
+  --rw-gold: #F5A524;
+  --rw-gold-hover: #FFBE4D;
   --rw-text: #FFFFFF;
   --rw-text-secondary: #A1A1AA;
   --rw-text-muted: #71717A;
@@ -31,7 +31,7 @@
 }
 
 ::selection {
-  background: rgba(224, 60, 47, 0.35);
+  background: rgba(245,165,36, 0.35);
 }
 
 html {
@@ -114,7 +114,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   button:focus-visible,
   input:focus-visible,
   [role="slider"]:focus-visible {
-    @apply outline-none ring-2 ring-obsidian-red ring-offset-2 ring-offset-black;
+    @apply outline-none ring-2 ring-brand-gold ring-offset-2 ring-offset-black;
   }
 }
 
@@ -140,7 +140,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   }
 
   .rw-genre-label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-obsidian-red;
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-gold;
   }
 
   .rw-hero-title {
@@ -234,7 +234,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   }
 
   .rw-btn-primary {
-    @apply inline-flex min-h-12 min-w-11 items-center justify-center rounded-lg bg-obsidian-red px-6 py-2.5 text-sm font-bold tracking-wide text-white shadow-lg shadow-obsidian-red/20 transition duration-200 ease-out hover:bg-obsidian-red-hover hover:brightness-110 active:scale-[0.98] active:brightness-95 disabled:opacity-50 sm:text-base;
+    @apply inline-flex min-h-12 min-w-11 items-center justify-center rounded-lg bg-brand-gold px-6 py-2.5 text-sm font-bold tracking-wide text-brand-ink shadow-lg shadow-brand-gold/20 transition duration-200 ease-out hover:bg-brand-gold-light hover:brightness-110 active:scale-[0.98] active:brightness-95 disabled:opacity-50 sm:text-base;
   }
 
   .rw-btn-secondary {
@@ -258,7 +258,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   }
 
   .rw-player-progress {
-    @apply h-1 cursor-pointer appearance-none rounded-full bg-white/25 accent-obsidian-red;
+    @apply h-1 cursor-pointer appearance-none rounded-full bg-white/25 accent-brand-gold;
   }
 
   .rw-player-progress:hover {
@@ -308,7 +308,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   }
 
   .rw-form-input {
-    @apply w-full rounded-md border border-white/[0.08] bg-black px-3 py-2.5 text-base text-white outline-none transition focus:border-obsidian-red focus:ring-2 focus:ring-obsidian-red/30;
+    @apply w-full rounded-md border border-white/[0.08] bg-black px-3 py-2.5 text-base text-white outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/30;
   }
 
   .rw-form-textarea {
@@ -345,7 +345,7 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
   }
 
   .rw-admin-nav-link-active {
-    @apply bg-obsidian-red/10 text-white ring-1 ring-obsidian-red/25;
+    @apply bg-brand-gold/10 text-white ring-1 ring-brand-gold/25;
   }
 
   .rw-admin-main {
@@ -428,8 +428,12 @@ body.player-css-fullscreen .rw-player-fs-root[data-rw-fs-portal] {
     @apply rw-admin-pill border-amber-500/30 bg-amber-500/10 text-amber-400;
   }
 
+  .rw-admin-pill-gold {
+    @apply rw-admin-pill border-brand-gold/35 bg-brand-gold/10 text-brand-gold;
+  }
+
   .rw-admin-pill-red {
-    @apply rw-admin-pill border-obsidian-red/35 bg-obsidian-red/10 text-obsidian-red;
+    @apply rw-admin-pill border-red-500/35 bg-red-500/10 text-red-300;
   }
 
   .rw-admin-pill-zinc {

@@ -17,7 +17,7 @@ function Avatar({ avatarUrl, displayName }: { avatarUrl: string | null; displayN
     // eslint-disable-next-line @next/next/no-img-element
     <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-white/10" />
   ) : (
-    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-obsidian-red text-sm font-bold">
+    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-gold text-brand-ink text-sm font-bold">
       {displayName?.charAt(0).toUpperCase()}
     </span>
   );
@@ -84,7 +84,7 @@ export function SiteNavMenu({
           href="/shop"
           aria-current={shopActive ? "page" : undefined}
           className={`hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition duration-200 hover:bg-white/[0.06] sm:inline-flex ${
-            shopActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
+            shopActive ? "text-brand-gold" : "text-zinc-300 hover:text-white"
           }`}
         >
           {tr("Shop")}
@@ -94,7 +94,7 @@ export function SiteNavMenu({
         href="/games"
         aria-current={gamesActive ? "page" : undefined}
         className={`hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition duration-200 hover:bg-white/[0.06] sm:inline-flex ${
-          gamesActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
+          gamesActive ? "text-brand-gold" : "text-zinc-300 hover:text-white"
         }`}
       >
         {tr("Games")}
@@ -103,7 +103,7 @@ export function SiteNavMenu({
         href={COMMERCIALS_NAV_HREF}
         aria-current={commercialsActive ? "page" : undefined}
         className={`hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition duration-200 hover:bg-white/[0.06] sm:inline-flex ${
-          commercialsActive ? "text-obsidian-red" : "text-zinc-300 hover:text-white"
+          commercialsActive ? "text-brand-gold" : "text-zinc-300 hover:text-white"
         }`}
       >
         {tr("Advertisements")}
@@ -135,7 +135,7 @@ export function SiteNavMenu({
                 {tr("Advertisements")}
               </Link>
               {isAdmin && (
-                <Link role="menuitem" href="/admin" className={`${menuItemClass} text-obsidian-red hover:text-obsidian-red`}>
+                <Link role="menuitem" href="/admin" className={`${menuItemClass} text-brand-gold hover:text-brand-gold`}>
                   {tr("Admin")}
                 </Link>
               )}
@@ -145,7 +145,7 @@ export function SiteNavMenu({
       ) : (
         <Link
           href="/auth/sign-in"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-white transition duration-200 hover:bg-white/[0.06] hover:text-obsidian-red sm:px-4"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-white transition duration-200 hover:bg-white/[0.06] hover:text-brand-gold sm:px-4"
         >
           {tr("Sign In")}
         </Link>
@@ -177,21 +177,21 @@ export function SiteNavMenu({
           className="absolute inset-x-0 top-full border-b border-white/[0.08] bg-black/95 px-4 pb-4 pt-2 backdrop-blur-md sm:hidden"
         >
           {showShop && (
-            <Link href="/shop" aria-current={shopActive ? "page" : undefined} className={`${menuItemClass} ${shopActive ? "text-obsidian-red" : ""}`}>
+            <Link href="/shop" aria-current={shopActive ? "page" : undefined} className={`${menuItemClass} ${shopActive ? "text-brand-gold" : ""}`}>
               {tr("Shop")}
             </Link>
           )}
           <Link
             href="/games"
             aria-current={gamesActive ? "page" : undefined}
-            className={`${menuItemClass} ${gamesActive ? "text-obsidian-red" : ""}`}
+            className={`${menuItemClass} ${gamesActive ? "text-brand-gold" : ""}`}
           >
             {tr("Games")}
           </Link>
           <Link
             href={COMMERCIALS_NAV_HREF}
             aria-current={commercialsActive ? "page" : undefined}
-            className={`${menuItemClass} ${commercialsActive ? "text-obsidian-red" : ""}`}
+            className={`${menuItemClass} ${commercialsActive ? "text-brand-gold" : ""}`}
           >
             {tr("Advertisements")}
           </Link>
@@ -205,7 +205,7 @@ export function SiteNavMenu({
             </Link>
           )}
           {isAdmin && (
-            <Link href="/admin" className={`${menuItemClass} text-obsidian-red`}>
+            <Link href="/admin" className={`${menuItemClass} text-brand-gold`}>
               {tr("Admin")}
             </Link>
           )}

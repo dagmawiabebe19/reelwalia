@@ -150,7 +150,7 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
               type="button"
               onClick={() => setLanguage(code)}
               className={`rounded-md border px-3 py-1.5 text-xs uppercase ${
-                language === code ? "border-obsidian-red text-white" : "border-white/10 text-zinc-400"
+                language === code ? "border-brand-gold text-white" : "border-white/10 text-zinc-400"
               }`}
             >
               {code}
@@ -226,7 +226,7 @@ export function CaptionEpisodeEditor({ episodeId }: { episodeId: string }) {
           <button
             type="button"
             onClick={() => void act({ action: "save", language, cues })}
-            className="rounded-md bg-obsidian-red px-3 py-1.5 text-xs text-white"
+            className="rounded-md bg-brand-gold px-3 py-1.5 text-xs text-brand-ink"
           >
             Save and publish
           </button>

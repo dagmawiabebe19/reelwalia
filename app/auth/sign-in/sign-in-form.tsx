@@ -13,7 +13,7 @@ import { useT } from "#i18n";
 function CheckIcon() {
   return (
     <svg
-      className="mx-auto h-12 w-12 text-obsidian-red"
+      className="mx-auto h-12 w-12 text-brand-gold"
       viewBox="0 0 48 48"
       fill="none"
       aria-hidden
@@ -109,7 +109,7 @@ function SignInForm() {
         </p>
 
         {err === "callback_failed" && (
-          <p className="mt-4 rounded-lg border border-obsidian-red/35 bg-obsidian-red/10 px-3 py-2 text-sm text-red-200">
+          <p className="mt-4 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-sm text-red-200">
             {tr("Sign-in did not complete. Try requesting a new magic link.")}
           </p>
         )}
@@ -120,7 +120,7 @@ function SignInForm() {
             <h3 className="text-lg font-semibold">{tr("Check your email")}</h3>
             <p className="text-sm">
               {linkSentBefore}
-              <span className="font-medium text-obsidian-red">{sentTo}</span>
+              <span className="font-medium text-brand-gold">{sentTo}</span>
               {linkSentAfter}
             </p>
             <p className="text-sm text-gray-400">
@@ -170,7 +170,7 @@ function SignInForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={tr("you@example.com")}
-                className="w-full rounded-md border border-white/[0.08] bg-black px-3 py-3 text-base text-white outline-none transition focus:border-obsidian-red focus:ring-2 focus:ring-obsidian-red/30"
+                className="w-full rounded-md border border-white/[0.08] bg-black px-3 py-3 text-base text-white outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/30"
               />
             </label>
 
@@ -190,7 +190,7 @@ function SignInForm() {
         )}
 
         <p className="mt-8 text-center text-xs text-gray-400">
-          <Link href="/" className="text-obsidian-red hover:underline">
+          <Link href="/" className="text-brand-gold hover:underline">
             {tr("Back to home")}
           </Link>
         </p>

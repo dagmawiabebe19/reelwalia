@@ -152,7 +152,7 @@ export function ProgressBar({
         style={{ height: barHeight }}
       >
         <div ref={bufferedRef} className="absolute inset-y-0 left-0 rounded-full bg-white/30" style={{ width: 0 }} />
-        <div ref={playedRef} className="absolute inset-y-0 left-0 rounded-full bg-obsidian-red" style={{ width: 0 }} />
+        <div ref={playedRef} className="absolute inset-y-0 left-0 rounded-full bg-brand-gold" style={{ width: 0 }} />
         <div
           ref={thumbRef}
           className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow transition-opacity ${

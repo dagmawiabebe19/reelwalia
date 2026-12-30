@@ -54,11 +54,11 @@ export function CharacterChatPromo({
 
   return (
     <section
-      className="relative overflow-hidden rounded-2xl border border-obsidian-red/25 bg-gradient-to-r from-obsidian-red/15 via-zinc-950 to-black px-4 py-4 sm:px-6 sm:py-5"
+      className="relative overflow-hidden rounded-2xl border border-brand-gold/25 bg-gradient-to-r from-brand-gold/15 via-zinc-950 to-black px-4 py-4 sm:px-6 sm:py-5"
       aria-label={tr("Chat with characters")}
     >
       <div
-        className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-obsidian-red/20 blur-3xl"
+        className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-brand-gold/20 blur-3xl"
         aria-hidden
       />
       <div
@@ -104,7 +104,7 @@ export function CharacterChatPromo({
               {supporting}
             </p>
             {teaser && (
-              <p className="mt-2 max-w-xl border-l-2 border-obsidian-red/50 pl-3 text-sm italic leading-snug text-zinc-400">“{teaser}”</p>
+              <p className="mt-2 max-w-xl border-l-2 border-brand-gold/50 pl-3 text-sm italic leading-snug text-zinc-400">“{teaser}”</p>
             )}
           </div>
         </div>

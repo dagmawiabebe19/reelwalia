@@ -112,7 +112,7 @@ export function DesktopWatch() {
   const infoBlock = (
     <div className={sideInfo ? "flex w-full max-w-sm flex-col gap-4 pt-2" : "flex flex-wrap items-start justify-between gap-4"}>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-red">{data.series.title}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-gold">{data.series.title}</p>
         <h1 className="mt-1 font-display text-xl uppercase leading-tight tracking-wide sm:text-2xl">
           {episodeLabel(tr, data.series, episodes, current.number)}
           {current.title && current.title !== `Episode ${current.number}` ? ` · ${current.title}` : ""}
@@ -127,10 +127,10 @@ export function DesktopWatch() {
           <ChevronDownIcon className="h-5 w-5" />
         </ActionButton>
         <ActionButton label={liked ? tr("Liked") : tr("Like")} pressed={liked} onClick={() => player.toggleLike(current.id, "button")}>
-          <HeartIcon className={`h-5 w-5 ${liked ? "text-obsidian-red" : ""}`} />
+          <HeartIcon className={`h-5 w-5 ${liked ? "text-brand-gold" : ""}`} />
         </ActionButton>
         <ActionButton label={tr("My List")} pressed={player.inWatchlist} onClick={player.toggleWatchlist}>
-          <BookmarkIcon filled={player.inWatchlist} className={`h-5 w-5 ${player.inWatchlist ? "text-obsidian-red" : ""}`} />
+          <BookmarkIcon filled={player.inWatchlist} className={`h-5 w-5 ${player.inWatchlist ? "text-brand-gold" : ""}`} />
         </ActionButton>
         <ActionButton label={tr("Share")} onClick={() => void onShare()}>
           <ShareIcon className="h-5 w-5" />
@@ -180,7 +180,7 @@ export function DesktopWatch() {
             {data.series.genre.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {data.series.genre.map((genre) => (
-                  <span key={genre} className="rounded-full border border-obsidian-red/40 px-2 py-0.5 text-xs uppercase tracking-wide text-obsidian-red">
+                  <span key={genre} className="rounded-full border border-brand-gold/40 px-2 py-0.5 text-xs uppercase tracking-wide text-brand-gold">
                     {tr.maybe(genre)}
                   </span>
                 ))}
@@ -447,7 +447,7 @@ function Stage({
                 pressed={Boolean(player.captionLangFor(current.id))}
                 onClick={() => setMenu(menu === "captions" ? null : "captions")}
               >
-                <CcIcon className={`h-6 w-6 ${player.captionLangFor(current.id) ? "text-obsidian-red" : ""}`} />
+                <CcIcon className={`h-6 w-6 ${player.captionLangFor(current.id) ? "text-brand-gold" : ""}`} />
               </IconButton>
               {menu === "captions" && (
                 <Popover onClose={() => setMenu(null)}>
@@ -558,7 +558,7 @@ function VolumeControl() {
         onChange={(e) => player.setVolume(Number(e.target.value))}
         onClick={(e) => e.stopPropagation()}
         aria-label={tr("Volume")}
-        className="w-0 cursor-pointer accent-obsidian-red opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100"
+        className="w-0 cursor-pointer accent-brand-gold opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100"
       />
     </div>
   );

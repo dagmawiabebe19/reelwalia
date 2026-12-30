@@ -149,7 +149,7 @@ export function EpisodeUploadQueue({
         <div className="rw-admin-panel">
           <button
             type="button"
-            className="flex min-h-[140px] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.12] bg-black/40 p-6 text-sm transition hover:border-obsidian-red/40 hover:bg-white/[0.02]"
+            className="flex min-h-[140px] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.12] bg-black/40 p-6 text-sm transition hover:border-brand-gold/40 hover:bg-white/[0.02]"
             onClick={() => fileRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -238,7 +238,7 @@ export function EpisodeUploadQueue({
                   </p>
                   {started && (item.state === "uploading" || item.state === "saving") && (
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full bg-obsidian-red transition-all" style={{ width: `${item.percent}%` }} />
+                      <div className="h-full bg-brand-gold transition-all" style={{ width: `${item.percent}%` }} />
                     </div>
                   )}
                   {item.error && <p className="mt-1 text-xs text-red-400">{item.error}</p>}

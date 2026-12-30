@@ -46,7 +46,7 @@ const EMPTY: FormState = {
 };
 
 const inputClass =
-  "commercial-input mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-600 transition focus:border-commercial-red focus:bg-white/[0.06] focus:outline-none sm:h-auto sm:py-3 sm:text-sm";
+  "commercial-input mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-600 transition focus:border-brand-gold focus:bg-white/[0.06] focus:outline-none sm:h-auto sm:py-3 sm:text-sm";
 
 function Field({
   label,
@@ -161,7 +161,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
     <section id={COMMERCIAL_FORM_ANCHOR} className="commercial-inquiry scroll-mt-6 border-t border-white/[0.06] py-8 sm:py-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red sm:text-xs sm:tracking-[0.28em]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-gold sm:text-xs sm:tracking-[0.28em]">
             {tr("Get a Quote")}
           </p>
           <h2 className="mt-3 font-display text-[1.9rem] uppercase leading-none tracking-wide text-white sm:text-5xl">
@@ -174,10 +174,10 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
 
         {done ? (
           <div
-            className="commercial-thanks flex flex-col items-center justify-center rounded-3xl border border-commercial-red/30 bg-gradient-to-b from-commercial-red/10 to-transparent px-6 py-16 text-center"
+            className="commercial-thanks flex flex-col items-center justify-center rounded-3xl border border-brand-gold/30 bg-gradient-to-b from-brand-gold/10 to-transparent px-6 py-16 text-center"
             role="status"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-commercial-red text-white">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-gold text-brand-ink">
               <CheckIcon className="h-7 w-7" />
             </span>
             <p className="mt-6 font-display text-3xl uppercase tracking-wide text-white">{tr("Thank you!")}</p>
@@ -210,9 +210,9 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             </div>
 
             {reference && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-commercial-red/40 bg-commercial-red/10 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-4 py-3">
                 <p className="min-w-0 text-sm text-zinc-200">
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-commercial-red">{tr("Like this:")} </span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-gold">{tr("Like this:")} </span>
                   <span className="font-semibold">{reference.title}</span>
                 </p>
                 <button
@@ -315,7 +315,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
                       onClick={() => togglePlatform(p)}
                       className={`commercial-chip rounded-full border px-4 py-2 text-xs font-semibold transition ${
                         active
-                          ? "border-commercial-red bg-commercial-red/15 text-white"
+                          ? "border-brand-gold bg-brand-gold/15 text-white"
                           : "border-white/15 text-zinc-400 hover:border-white/35 hover:text-white"
                       }`}
                     >
@@ -348,7 +348,7 @@ export function CommercialInquiryForm({ references }: { references: ReferenceOpt
             <button
               type="submit"
               disabled={submitting}
-              className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-none transition hover:from-commercial-deep hover:to-commercial-deep disabled:cursor-wait disabled:opacity-60 sm:h-auto sm:py-4 sm:tracking-[0.16em] sm:shadow-[0_10px_40px_rgba(229,57,53,0.3)]"
+              className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-brand-gold to-brand-gold-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-brand-ink shadow-none transition hover:from-brand-gold-light hover:to-brand-gold disabled:cursor-wait disabled:opacity-60 sm:h-auto sm:py-4 sm:tracking-[0.16em] sm:shadow-[0_10px_40px_rgba(245,165,36,0.3)]"
             >
               {submitting ? tr("Sending…") : tr("Send Inquiry")}
             </button>

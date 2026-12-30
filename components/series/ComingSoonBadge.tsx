@@ -16,7 +16,7 @@ export function ComingSoonBadge({
 
   return (
     <span
-      className={`font-display uppercase tracking-wide text-white ${sizeClass} rounded-md bg-obsidian-red ${className}`}
+      className={`font-display uppercase tracking-wide text-brand-ink ${sizeClass} rounded-md bg-brand-gold ${className}`}
     >
       {tr("Coming Soon")}
     </span>

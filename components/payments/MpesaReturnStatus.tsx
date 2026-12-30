@@ -95,7 +95,7 @@ export function MpesaReturnStatus({
     <div className="w-full max-w-sm text-center" aria-live="polite">
       {(state === "confirming" || state === "success") && (
         <>
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-obsidian-red" />
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-brand-gold" />
           <h1 className="mt-6 font-display text-2xl uppercase">
             {state === "success" ? tr("Payment confirmed") : tr("Confirming payment")}
           </h1>
@@ -125,7 +125,7 @@ export function MpesaReturnStatus({
           <p className="mt-2 text-xs text-gray-500">{tr("One-time payment. Does not auto-renew.")}</p>
           <Link
             href="/"
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Try again")}
           </Link>
@@ -141,7 +141,7 @@ export function MpesaReturnStatus({
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Check again")}
           </button>
@@ -158,7 +158,7 @@ export function MpesaReturnStatus({
             href={`/auth/sign-in?redirect=${encodeURIComponent(
               `/payments/mpesa/return?payment_id=${paymentId}`
             )}`}
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Sign in")}
           </Link>
@@ -171,7 +171,7 @@ export function MpesaReturnStatus({
           <p className="mt-2 text-sm text-gray-400">{tr("This checkout link is invalid or expired.")}</p>
           <Link
             href="/"
-            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-obsidian-red px-6 text-sm font-semibold"
+            className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-brand-gold text-brand-ink px-6 text-sm font-semibold"
           >
             {tr("Back to ReelWalia")}
           </Link>

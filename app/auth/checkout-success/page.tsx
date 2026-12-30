@@ -94,7 +94,7 @@ function CheckoutSuccessInner() {
         {!loading && error && (
           <>
             <p className="mt-6 text-sm text-red-400">{tr.maybe(error)}</p>
-            <Link href="/" className="mt-4 inline-block text-sm text-obsidian-red hover:underline">
+            <Link href="/" className="mt-4 inline-block text-sm text-brand-gold hover:underline">
               {tr("Back to home")}
             </Link>
           </>

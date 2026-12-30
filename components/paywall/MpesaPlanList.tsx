@@ -6,7 +6,7 @@ function Radio({ checked }: { checked: boolean }) {
     <span
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
         checked
-          ? "border-obsidian-red bg-obsidian-red shadow-[0_0_10px_rgba(224,60,47,0.55)]"
+          ? "border-brand-gold bg-brand-gold shadow-[0_0_10px_rgba(245,165,36,0.55)]"
           : "border-zinc-500"
       }`}
     >
@@ -43,11 +43,11 @@ export function MpesaPlanList({
         data-featured="true"
         className={`rounded-xl border transition duration-200 ${
           selected === featured.planKey
-            ? "border-obsidian-red/70 shadow-lg shadow-obsidian-red/20 ring-2 ring-obsidian-red/90"
-            : "border-obsidian-red/40"
+            ? "border-brand-gold/70 shadow-lg shadow-brand-gold/20 ring-2 ring-brand-gold/90"
+            : "border-brand-gold/40"
         }`}
       >
-        <div className="rounded-t-[0.65rem] border-b border-red-900/40 bg-gradient-to-r from-obsidian-red via-red-500 to-obsidian-red px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.22em] text-white">
+        <div className="rounded-t-[0.65rem] border-b border-brand-gold-deep/40 bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.22em] text-brand-ink">
           {tr("Best value")}
         </div>
         <button
@@ -83,7 +83,7 @@ export function MpesaPlanList({
             onClick={() => onSelect(p.planKey)}
             className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition ${
               selected === p.planKey
-                ? "border-obsidian-red/70 bg-white/[0.04]"
+                ? "border-brand-gold/70 bg-white/[0.04]"
                 : "border-white/[0.06] hover:border-white/15"
             }`}
           >

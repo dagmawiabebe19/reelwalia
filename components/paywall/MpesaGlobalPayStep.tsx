@@ -50,7 +50,7 @@ export function MpesaGlobalPayStep({
       <ol className="mt-5 space-y-3">
         {STEPS.map((text, i) => (
           <li key={text} className="flex gap-3 text-sm leading-snug text-zinc-200">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-obsidian-red/20 text-xs font-bold text-obsidian-red">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-xs font-bold text-brand-gold">
               {i + 1}
             </span>
             <span>{tr.maybe(text)}</span>
@@ -75,7 +75,7 @@ export function MpesaGlobalPayStep({
         type="button"
         disabled={loading}
         onClick={onContinue}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-obsidian-red via-red-500 to-obsidian-red py-4 text-base font-extrabold tracking-wide text-white shadow-[0_8px_32px_rgba(224,60,47,0.45)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold py-4 text-base font-extrabold tracking-wide text-brand-ink shadow-[0_8px_32px_rgba(245,165,36,0.45)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? (
           <>

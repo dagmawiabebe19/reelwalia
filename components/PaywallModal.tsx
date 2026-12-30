@@ -80,7 +80,7 @@ const MPESA_RETRY_MESSAGE =
   "Payment not completed. Check your M-Pesa balance and get a new CVV, then try again.";
 
 function BenefitIcon({ id }: { id: string }) {
-  const className = "h-5 w-5 shrink-0 text-obsidian-red";
+  const className = "h-5 w-5 shrink-0 text-brand-gold";
   if (id === "unlimited") {
     return (
       <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
@@ -612,7 +612,7 @@ export function PaywallModal({
               <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
                 {PAYWALL_SOCIAL_PROOF.rating != null && (
                   <p className="text-sm font-medium text-white">
-                    <span className="text-obsidian-red" aria-hidden>
+                    <span className="text-brand-gold" aria-hidden>
                       ★★★★★
                     </span>{" "}
                     {PAYWALL_SOCIAL_PROOF.rating.toFixed(1)}

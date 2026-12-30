@@ -260,7 +260,7 @@ export default async function SeriesPage(props: SeriesPageProps) {
                                   {ep.episode_number}
                                 </span>
                                 {ep.is_free ? (
-                                  <span className="absolute right-2 top-2 text-xs font-medium uppercase text-obsidian-red">
+                                  <span className="absolute right-2 top-2 text-xs font-medium uppercase text-brand-gold">
                                     {tr("Free")}
                                   </span>
                                 ) : ep.locked ? (

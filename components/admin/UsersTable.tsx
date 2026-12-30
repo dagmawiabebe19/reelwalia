@@ -87,7 +87,7 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
               <td className="text-zinc-300">{countryDisplay(row.country)}</td>
               <td>
                 {row.isAdmin ? (
-                  <span className="rw-admin-pill-red">Admin</span>
+                  <span className="rw-admin-pill-gold">Admin</span>
                 ) : (
                   <span className="rw-admin-pill-zinc">User</span>
                 )}

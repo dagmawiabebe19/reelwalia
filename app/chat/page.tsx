@@ -97,7 +97,7 @@ export default async function ChatPickerPage() {
             </p>
             <Link
               href="/"
-              className="mt-4 inline-flex text-sm text-obsidian-red hover:underline"
+              className="mt-4 inline-flex text-sm text-brand-gold hover:underline"
             >
               {tr("Back to home")}
             </Link>

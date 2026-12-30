@@ -282,7 +282,7 @@ export function ChatScreen({
               <div
                 className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-lg ${
                   mine
-                    ? "rounded-br-md bg-obsidian-red text-white shadow-obsidian-red/20"
+                    ? "rounded-br-md bg-brand-gold text-brand-ink shadow-brand-gold/20"
                     : "rounded-bl-md border border-amber-500/15 bg-gradient-to-br from-zinc-700/90 to-zinc-800/95 text-amber-50/95"
                 }`}
               >
@@ -356,12 +356,12 @@ export function ChatScreen({
           placeholder={tr("Message {0}…", [character.name])}
           disabled={sending}
           // text-base (16px) prevents iOS Safari zoom-on-focus; keep 16px on lg too
-          className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-white/[0.12] bg-zinc-900/90 px-4 py-2.5 text-base leading-snug text-white placeholder:text-zinc-500 focus:border-obsidian-red/60 focus:outline-none"
+          className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-white/[0.12] bg-zinc-900/90 px-4 py-2.5 text-base leading-snug text-white placeholder:text-zinc-500 focus:border-brand-gold/60 focus:outline-none"
         />
         <button
           type="submit"
           disabled={sending || !draft.trim()}
-          className="mb-1 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-obsidian-red px-3 text-sm font-semibold text-white shadow-lg shadow-obsidian-red/30 transition hover:bg-obsidian-red-hover disabled:opacity-40"
+          className="mb-1 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-brand-gold px-3 text-sm font-semibold text-brand-ink shadow-lg shadow-brand-gold/30 transition hover:bg-brand-gold-light disabled:opacity-40"
         >
           {tr("Send")}
         </button>
@@ -474,7 +474,7 @@ export function ChatScreen({
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 via-black to-obsidian-red/40" />
+          <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 via-black to-brand-gold/40" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/25" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/30" />
@@ -495,7 +495,7 @@ export function ChatScreen({
               textClass="text-3xl"
             />
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-obsidian-red">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-gold">
                 {seriesTitle}
               </p>
               <h1 className="mt-2 font-display text-4xl uppercase leading-none tracking-wide text-white drop-shadow-lg xl:text-5xl">

@@ -60,7 +60,7 @@ export function EpisodeGrid({
                     aria-label={ep.locked ? tr("Episode {0} (locked)", [ep.number]) : tr("Episode {0}", [ep.number])}
                     className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg text-sm font-semibold tabular-nums transition active:scale-95 ${
                       isCurrent
-                        ? "bg-obsidian-red text-white ring-2 ring-obsidian-red/60"
+                        ? "bg-brand-gold text-brand-ink ring-2 ring-brand-gold/60"
                         : ep.locked
                           ? "bg-white/[0.06] text-white/45"
                           : "bg-white/[0.1] text-white hover:bg-white/[0.16]"
@@ -70,7 +70,7 @@ export function EpisodeGrid({
                     {ep.locked && <LockIcon className="absolute right-1 top-1 h-3 w-3 opacity-70" />}
                     {!ep.locked && fraction > 0 && !isCurrent && (
                       <span className="absolute inset-x-1 bottom-1 h-[3px] overflow-hidden rounded-full bg-white/15">
-                        <span className="block h-full bg-obsidian-red" style={{ width: `${fraction * 100}%` }} />
+                        <span className="block h-full bg-brand-gold" style={{ width: `${fraction * 100}%` }} />
                       </span>
                     )}
                   </button>
@@ -109,7 +109,7 @@ export function CaptionMenu({ onDone }: { onDone?: () => void }) {
             onDone?.();
           }}
           className={`flex w-full items-center justify-between gap-6 px-4 py-2.5 text-left text-sm ${
-            selected === option.code ? "font-semibold text-obsidian-red" : "text-white"
+            selected === option.code ? "font-semibold text-brand-gold" : "text-white"
           }`}
           style={{ fontFamily: option.code ? "var(--font-caption), var(--font-sans), sans-serif" : undefined }}
         >
@@ -137,7 +137,7 @@ export function SpeedMenu({ onDone }: { onDone?: () => void }) {
             onDone?.();
           }}
           className={`flex w-full items-center justify-between gap-6 px-4 py-2.5 text-left text-sm ${
-            speed === value ? "font-semibold text-obsidian-red" : "text-white"
+            speed === value ? "font-semibold text-brand-gold" : "text-white"
           }`}
         >
           {value === 1 ? tr("Normal") : `${value}x`}
@@ -194,7 +194,7 @@ export function LockedOverlay({
       <div className="absolute inset-0 bg-black/35" />
       <div className="relative flex flex-col items-center">
         <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/60">
-          <LockIcon className="h-7 w-7 text-obsidian-red" />
+          <LockIcon className="h-7 w-7 text-brand-gold" />
         </div>
         <p className="text-xs uppercase tracking-widest text-gray-300">{data.series.title}</p>
         <p className="mt-1 font-display text-lg uppercase text-white">{tr("Episode {0}", [episodeNumber])}</p>
@@ -277,7 +277,7 @@ export function HeartBurst({ bursts }: { bursts: Array<{ id: number; x: number; 
       {bursts.map((b) => (
         <span
           key={b.id}
-          className={`pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-obsidian-red ${
+          className={`pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-brand-gold ${
             reducedMotion ? "" : "animate-[rw-heart_700ms_ease-out_forwards]"
           }`}
           style={{ left: b.x, top: b.y }}

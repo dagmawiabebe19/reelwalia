@@ -40,7 +40,7 @@ export async function sendCommercialInquiryNotification(
       </table>
       <p style="margin:24px 0 8px;color:#a1a1aa;font-size:13px;">Message</p>
       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;">${escapeHtml(inquiry.message).replace(/\n/g, "<br>")}</p>
-      <a href="${adminUrl}" style="display:inline-block;background:#E53935;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-size:14px;font-weight:600;">Open in Admin</a>
+      <a href="${adminUrl}" style="display:inline-block;background:#F5A524;color:#0B0A09;text-decoration:none;padding:12px 20px;border-radius:6px;font-size:14px;font-weight:600;">Open in Admin</a>
     </div>
   `;
 

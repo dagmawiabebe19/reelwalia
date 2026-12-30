@@ -11,7 +11,7 @@ export function getComingSoonPosterClass(genres: string[]): string {
   if (joined.includes("historical")) {
     return "bg-gradient-to-br from-amber-900/80 via-zinc-950 to-black";
   }
-  return "bg-gradient-to-br from-red-950 via-zinc-950 to-black";
+  return "bg-gradient-to-br from-amber-950 via-zinc-950 to-black";
 }
 
 export function formatGenreLabel(genres: string[]): string {
@@ -31,5 +31,5 @@ export function getPrimaryGenrePillClass(genres: string[]): string {
   if (joined.includes("historical")) {
     return "border-amber-400/30 bg-amber-950/50 text-amber-200";
   }
-  return "border-red-400/30 bg-red-950/50 text-red-200";
+  return "border-amber-400/30 bg-amber-950/50 text-amber-200";
 }

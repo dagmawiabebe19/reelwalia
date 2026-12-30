@@ -11,7 +11,7 @@ import {
 } from "@/lib/commercials/constants";
 
 const STATUS_STYLE: Record<InquiryStatus, string> = {
-  new: "border-obsidian-red/40 text-obsidian-red",
+  new: "border-brand-gold/40 text-brand-gold",
   contacted: "border-sky-500/40 text-sky-400",
   quoted: "border-amber-500/40 text-amber-400",
   won: "border-emerald-500/40 text-emerald-400",

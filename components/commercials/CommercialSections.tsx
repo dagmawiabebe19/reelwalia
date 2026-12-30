@@ -40,7 +40,7 @@ const STEPS: { title: string; body: string }[] = [
 
 function Eyebrow({ children }: { children: string }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-commercial-red sm:text-xs sm:tracking-[0.28em]">
+    <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-gold sm:text-xs sm:tracking-[0.28em]">
       {children}
     </p>
   );
@@ -62,7 +62,7 @@ export function CommercialValueProps() {
               className="commercial-value rounded-2xl border border-white/[0.07] bg-gradient-to-b from-white/[0.04] to-transparent p-5 sm:p-6"
             >
               <div className="flex items-center gap-3 sm:block">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-commercial-red/15 text-commercial-red ring-1 ring-commercial-red/30 sm:h-11 sm:w-11">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/30 sm:h-11 sm:w-11">
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="font-display text-base uppercase tracking-wide text-white sm:mt-5 sm:text-xl">
@@ -96,7 +96,7 @@ export function CommercialProcess() {
           />
           {STEPS.map((step, i) => (
             <li key={step.title} className="relative grid grid-cols-[2.25rem_1fr] gap-3">
-              <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-commercial-bg font-display text-sm leading-none text-commercial-red ring-1 ring-commercial-red/40">
+              <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-commercial-bg font-display text-sm leading-none text-brand-gold ring-1 ring-brand-gold/40">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div>
@@ -111,7 +111,7 @@ export function CommercialProcess() {
         <ol className="mt-12 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, i) => (
             <li key={step.title} className="commercial-step relative rounded-2xl border border-white/[0.07] p-6">
-              <span className="font-display text-5xl leading-none text-commercial-red/90">
+              <span className="font-display text-5xl leading-none text-brand-gold/90">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-4 font-display text-xl uppercase tracking-wide text-white">{tr.maybe(step.title)}</h3>
@@ -127,14 +127,14 @@ export function CommercialProcess() {
 export function CommercialFooterCta() {
   const tr = useT();
   return (
-    <section className="commercial-footer-cta border-t border-white/[0.06] bg-gradient-to-b from-commercial-deep/25 to-transparent py-16 text-center sm:py-20">
+    <section className="commercial-footer-cta border-t border-white/[0.06] bg-gradient-to-b from-brand-gold-deep/25 to-transparent py-16 text-center sm:py-20">
       <div className="mx-auto max-w-3xl px-5">
         <h2 className="font-display text-[1.9rem] uppercase leading-tight tracking-wide text-white sm:text-5xl">
           {tr("Your story, told in seconds")}
         </h2>
         <a
           href={`#${COMMERCIAL_FORM_ANCHOR}`}
-          className="mt-8 inline-flex h-12 w-full max-w-sm items-center justify-center rounded-full bg-gradient-to-r from-commercial-red to-commercial-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-white transition hover:from-commercial-deep hover:to-commercial-deep sm:h-auto sm:w-auto sm:py-3.5 sm:tracking-[0.14em]"
+          className="mt-8 inline-flex h-12 w-full max-w-sm items-center justify-center rounded-full bg-gradient-to-r from-brand-gold to-brand-gold-deep px-8 text-sm font-bold uppercase tracking-[0.08em] text-brand-ink transition hover:from-brand-gold-light hover:to-brand-gold sm:h-auto sm:w-auto sm:py-3.5 sm:tracking-[0.14em]"
         >
           {tr("Get a Quote")}
         </a>

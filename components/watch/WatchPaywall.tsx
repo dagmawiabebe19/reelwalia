@@ -63,7 +63,7 @@ function WatchPaywallInner({
         )}
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 p-6 text-center">
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/60">
-            <svg viewBox="0 0 24 24" className="h-7 w-7 text-obsidian-red" fill="currentColor">
+            <svg viewBox="0 0 24 24" className="h-7 w-7 text-brand-gold" fill="currentColor">
               <path d="M18 8h-1V6a5 5 0 00-10 0v2H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2zm-6 9a2 2 0 110-4 2 2 0 010 4zm3.1-9H8.9V6a3.1 3.1 0 016.2 0v2z" />
             </svg>
           </div>

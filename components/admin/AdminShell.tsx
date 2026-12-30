@@ -118,7 +118,7 @@ function AccountFooter({ adminEmail }: { adminEmail: string }) {
   return (
     <div className="border-t border-white/[0.08] p-4">
       <div className="rw-admin-account-chip">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-obsidian-red/15 text-sm font-semibold text-obsidian-red">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gold/15 text-sm font-semibold text-brand-gold">
           {initial}
         </span>
         <div className="min-w-0 flex-1">
