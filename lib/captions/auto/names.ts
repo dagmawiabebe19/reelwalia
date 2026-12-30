@@ -12,6 +12,10 @@ export interface KnownCaptionName {
   amharic: string;
   /** Lower-case keys of known source-language mishearings of this name. */
   mishearings?: string[];
+  /** Mishearings of more than one word ("Tewa Beach"), as written in the glossary. */
+  phraseMishearings?: string[];
+  /** Wrong Amharic spellings of this name, listed in the glossary in Ethiopic script. */
+  amharicMisspellings?: string[];
 }
 
 const ORDINARY_WORDS = new Set([
@@ -27,6 +31,7 @@ const ORDINARY_WORDS = new Set([
   "by",
   "do",
   "for",
+  "gosh",
   "from",
   "he",
   "her",
@@ -127,11 +132,16 @@ export function knownCaptionNames(params: {
     if (!latin || seen.has(key)) continue;
     seen.add(key);
     const glossary = (params.glossary.terms ?? []).find((term) => latinKey(term.term) === key);
-    const mishearings = (glossary?.mishearings ?? []).map(latinKey).filter(Boolean);
+    const listed = glossary?.mishearings ?? [];
+    const mishearings = listed.map(latinKey).filter(Boolean);
+    const phraseMishearings = listed.filter((value) => /^[A-Za-z\u00C0-\u024F]+(\s+[A-Za-z\u00C0-\u024F]+)+$/.test(value));
+    const amharicMisspellings = listed.filter((value) => /^[\u1200-\u135A]+$/.test(value));
     known.push({
       latin,
       amharic: canonicalAmharicName(latin, glossary?.spellings?.am),
       ...(mishearings.length ? { mishearings } : {}),
+      ...(phraseMishearings.length ? { phraseMishearings } : {}),
+      ...(amharicMisspellings.length ? { amharicMisspellings } : {}),
     });
   }
   return known;
@@ -159,10 +169,24 @@ function misheardName(token: string, known: KnownCaptionName[]): KnownCaptionNam
   return matches.length === 1 ? matches[0] : null;
 }
 
+// Unicode groups Ethiopic letters in rows of eight: one consonant, eight vowels.
+function sameConsonants(left: string, right: string): boolean {
+  const a = Array.from(left);
+  const b = Array.from(right);
+  return a.length === b.length && a.every((char, i) => char.charCodeAt(0) >> 3 === b[i].charCodeAt(0) >> 3);
+}
+
+/**
+ * One Amharic letter is a whole syllable, so one letter of difference is usually another word:
+ * "field" (ማሳ) is one letter from Kassa (ካሳ), "bravo" (ጎሽ) one from Goshu (ጎሹ). Short names
+ * need an exact or glossary-listed spelling, or from three letters up the same consonants.
+ */
 function closeAmharicName(token: string, known: KnownCaptionName[]): KnownCaptionName | null {
   const matches = known.filter((name) => {
     if (!name.amharic || name.amharic === name.latin) return false;
-    if (token === name.amharic) return true;
+    if (token === name.amharic || name.amharicMisspellings?.includes(token)) return true;
+    if (name.amharic.length < 3) return false;
+    if (name.amharic.length < 5) return sameConsonants(token, name.amharic);
     if (Math.abs(token.length - name.amharic.length) > 1) return false;
     return editDistance(token, name.amharic) === 1;
   });
@@ -182,7 +206,22 @@ export function correctCaptionNames(params: {
 }): { text: string; corrections: NameCorrection[] } {
   const corrections: NameCorrection[] = [];
   const pattern = params.language === "am" ? /[\u1200-\u135A]+|[A-Za-z]+/g : /[A-Za-z\u00C0-\u024F]+/g;
-  const text = params.text.replace(pattern, (token) => {
+  const record = (from: string, to: string) => {
+    corrections.push({ cueId: params.cueId, language: params.language, from, to });
+    console.info("caption name correction", { cueId: params.cueId, language: params.language, from, to });
+    return to;
+  };
+  let source = params.text;
+  if (params.fixMishearings) {
+    for (const name of params.known) {
+      for (const phrase of name.phraseMishearings ?? []) {
+        const replacement = params.language === "am" ? name.amharic : name.latin;
+        const words = phrase.trim().split(/\s+/).join("\\s+");
+        source = source.replace(new RegExp(`(?<![\\p{L}])${words}(?![\\p{L}])`, "giu"), (from) => record(from, replacement));
+      }
+    }
+  }
+  const text = source.replace(pattern, (token) => {
     const misheard = misheardName(token, params.known);
     if (misheard && !params.fixMishearings) return token;
     const latinMatch = misheard ?? closeKnownName(token, params.known);
@@ -194,19 +233,7 @@ export function correctCaptionNames(params: {
     if (latinKey(token) === latinKey(match.latin) && params.language !== "am") {
       if (token === match.latin) return token;
     }
-    corrections.push({
-      cueId: params.cueId,
-      language: params.language,
-      from: token,
-      to: replacement,
-    });
-    console.info("caption name correction", {
-      cueId: params.cueId,
-      language: params.language,
-      from: token,
-      to: replacement,
-    });
-    return replacement;
+    return record(token, replacement);
   });
   return { text, corrections };
 }

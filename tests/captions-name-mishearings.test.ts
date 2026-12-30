@@ -53,9 +53,45 @@ describe("glossary name mishearings", () => {
     expect(cues[0].text).toBe("The Kasimir estate and a kasabian song.");
   });
 
-  it("fixes the Amharic misspelling ካሲ to the glossary spelling ካሳ", () => {
-    const { cues } = correctCueNames({ cues: [cue("c15", "ካሲ!")], language: "am", known });
+  it("fixes the Amharic misspelling ካሲ when the glossary lists it", () => {
+    const listed = knownCaptionNames({
+      glossary: { terms: [{ term: "Kassa", spellings: { am: "ካሳ" }, mishearings: ["Kasi", "ካሲ"] }] },
+    });
+    const { cues } = correctCueNames({ cues: [cue("c15", "ካሲ!")], language: "am", known: listed });
     expect(cues[0].text).toBe("ካሳ!");
+  });
+
+  it("leaves Amharic words one letter away from a short name alone", () => {
+    const princes = knownCaptionNames({
+      glossary: {
+        terms: [
+          { term: "Kassa", spellings: { am: "ካሳ" } },
+          { term: "Goshu", spellings: { am: "ጎሹ" } },
+          { term: "Quara", spellings: { am: "ቋራ" } },
+        ],
+      },
+    });
+    const text = "ይህችን ማሳ እና ውሃ። ጎሽ! ጎን። ተራ።"; // field, water, bravo, side, turn
+    const { cues, corrections } = correctCueNames({ cues: [cue("c13", text)], language: "am", known: princes });
+    expect(cues[0].text).toBe(text);
+    expect(corrections).toEqual([]);
+  });
+
+  it("corrects names misheard as two words, in the source transcript only", () => {
+    const princes = knownCaptionNames({
+      glossary: {
+        terms: [
+          { term: "Tewabech", mishearings: ["Tewa Beach"] },
+          { term: "Ras Ali", mishearings: ["Raz Ali"] },
+          { term: "Goshu", mishearings: ["Gosu"] },
+        ],
+      },
+    });
+    const lines = [cue("c1", "You will marry Tewa\nBeach."), cue("c2", "raz Ali knows. Gosu is dead."), cue("c3", "Gosh, a beach.")];
+    const fixed = correctCueNames({ cues: lines, language: "en", known: princes, fixMishearings: true }).cues;
+    expect(fixed.map((item) => item.text)).toEqual(["You will marry Tewabech.", "Ras Ali knows. Goshu is dead.", "Gosh, a beach."]);
+    const untouched = correctCueNames({ cues: lines.slice(0, 1), language: "es", known: princes }).cues;
+    expect(untouched[0].text).toBe(lines[0].text);
   });
 
   it("sends Kassa and Kassa Hailu as keyterms, never the mishearings", () => {
