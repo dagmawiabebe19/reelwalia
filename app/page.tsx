@@ -4,6 +4,7 @@ import { TopNav } from "@/components/layout/TopNav";
 import { ComingSoon } from "@/components/home/ComingSoon";
 import { ComingSoonRow } from "@/components/home/ComingSoonRow";
 import { CharacterChatPromo } from "@/components/home/CharacterChatPromo";
+import { GamesRow } from "@/components/home/GamesRow";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { splitCatalogByLength } from "@/lib/catalog-order";
 import { SeriesRow } from "@/components/home/SeriesRow";
@@ -279,7 +280,7 @@ export default async function HomePage() {
           </>
         ) : (
           <>
-            {/* Catalog order: Hero → full series → first episodes → Chat promo → Coming Soon */}
+            {/* Catalog order: Hero → full series → games → first episodes → Chat promo → Coming Soon */}
             <div className="space-y-3 sm:space-y-4">
               {featuredWithEpisodes.length > 0 && (
                 <HeroCarousel items={featuredWithEpisodes} />
@@ -287,6 +288,7 @@ export default async function HomePage() {
               <SubtitlesPromoStrip />
             </div>
             {fullSeries.length > 0 && <SeriesRow title={tr("Full Series")} series={fullSeries} layout="grid" />}
+            <GamesRow />
             {earlySeries.length > 0 && <SeriesRow title={tr("First Episodes")} series={earlySeries} />}
             {promoCharacters.length > 0 && (
               <CharacterChatPromo
