@@ -1,64 +1,52 @@
 import {
-  BRAND_RED,
-  BRAND_RED_DARK,
-  BRAND_RED_LIGHT,
-  MARK_FRAME,
-  MARK_PLAY,
+  BRAND_GOLD,
+  BRAND_INK,
+  BRAND_MARK_PATH,
+  BRAND_MARK_SMALL_PATH,
+  BRAND_MARK_VIEWBOX,
+  BRAND_WORDMARK,
 } from "@/lib/brand-mark-paths";
 
-/** Flat ReelWalia play mark — same geometry as FlatReelWaliaMarkSvg. */
-export function BrandMarkSvg({
-  width,
-  height,
-  premium = false,
-}: {
-  width: number;
-  height: number;
-  premium?: boolean;
-}) {
-  const { x, y, width: fw, height: fh, rx } = MARK_FRAME;
+/** App icon: dark ibex on gold. `rounded` is for browser tabs; phones round the corners themselves. */
+export function BrandIcon({ size, rounded = false }: { size: number; rounded?: boolean }) {
+  const small = size < 64;
+  const mark = Math.round(size * (small ? 0.84 : 0.7));
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: BRAND_GOLD,
+        borderRadius: rounded ? size * 0.2 : 0,
+      }}
+    >
+      <svg width={mark} height={mark} viewBox={BRAND_MARK_VIEWBOX} xmlns="http://www.w3.org/2000/svg">
+        <path d={small ? BRAND_MARK_SMALL_PATH : BRAND_MARK_PATH} fill={BRAND_INK} />
+      </svg>
+    </div>
+  );
+}
 
-  if (!premium) {
-    return (
+/** Mark and name side by side, for link preview images. */
+export function BrandLockup({ height }: { height: number }) {
+  const word = height * 0.6;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: height * 0.2 }}>
+      <svg width={height} height={height} viewBox={BRAND_MARK_VIEWBOX} xmlns="http://www.w3.org/2000/svg">
+        <path d={BRAND_MARK_PATH} fill={BRAND_GOLD} />
+      </svg>
       <svg
-        width={width}
-        height={height}
-        viewBox="0 0 48 48"
-        fill="none"
+        width={(word * BRAND_WORDMARK.width) / BRAND_WORDMARK.height}
+        height={word}
+        viewBox={`0 0 ${BRAND_WORDMARK.width} ${BRAND_WORDMARK.height}`}
         xmlns="http://www.w3.org/2000/svg"
       >
-        <rect x={x} y={y} width={fw} height={fh} rx={rx} fill={BRAND_RED} />
-        <path d={MARK_PLAY} fill="#FFFFFF" />
+        <path d={BRAND_WORDMARK.reel} fill="#FFFFFF" />
+        <path d={BRAND_WORDMARK.walia} fill={BRAND_GOLD} />
       </svg>
-    );
-  }
-
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <linearGradient id="mark-body" x1="24" y1={y} x2="24" y2={y + fh}>
-          <stop offset="0%" stopColor={BRAND_RED_LIGHT} />
-          <stop offset="42%" stopColor={BRAND_RED} />
-          <stop offset="100%" stopColor={BRAND_RED_DARK} />
-        </linearGradient>
-        <linearGradient id="mark-shine" x1="24" y1={y} x2="24" y2={y + fh * 0.55}>
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="mark-play" x1="18" y1="14" x2="36" y2="34">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#E2E2E2" />
-        </linearGradient>
-      </defs>
-      <rect x={x} y={y} width={fw} height={fh} rx={rx} fill="url(#mark-body)" />
-      <rect x={x} y={y} width={fw} height={fh} rx={rx} fill="url(#mark-shine)" />
-      <path d={MARK_PLAY} fill="url(#mark-play)" />
-    </svg>
+    </div>
   );
 }

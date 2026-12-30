@@ -1,29 +1,24 @@
 import { BRAND_TAGLINE } from "@/lib/brand";
-import { ReelWaliaMarkSvg } from "@/components/brand/ReelWaliaMarkSvg";
+import { BRAND_GOLD, BRAND_MARK_PATH, BRAND_MARK_VIEWBOX } from "@/lib/brand-mark-paths";
 
-/** ReelWalia production mark — premium glossy stream pod. */
-export function ReelWaliaMark({
-  className = "h-8 w-8",
-  title = "ReelWalia",
-  mode = "premium",
-}: {
-  className?: string;
-  title?: string;
-  mode?: "premium" | "flat";
-}) {
-  return <ReelWaliaMarkSvg className={className} title={title} mode={mode} />;
+/** ReelWalia production mark: the walia ibex with a film-strip horn. */
+export function ReelWaliaMark({ className = "h-8 w-8", title = "ReelWalia" }: { className?: string; title?: string }) {
+  return (
+    <svg viewBox={BRAND_MARK_VIEWBOX} xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={title}>
+      <title>{title}</title>
+      <path d={BRAND_MARK_PATH} fill={BRAND_GOLD} />
+    </svg>
+  );
 }
 
-export { PremiumReelWaliaMarkSvg, FlatReelWaliaMarkSvg } from "@/components/brand/ReelWaliaMarkSvg";
-
-/** Horizontal cinematic wordmark: REEL (white) + WALIA (red). */
+/** Horizontal cinematic wordmark: REEL (white) + WALIA (gold). */
 export function ReelWaliaWordmark({ className = "" }: { className?: string }) {
   return (
     <span
       className={`rw-brand-wordmark whitespace-nowrap font-display uppercase leading-[0.92] text-white ${className}`}
     >
       <span className="tracking-[0.045em]">Reel</span>
-      <span className="text-obsidian-red tracking-[0.02em]"> Walia</span>
+      <span className="text-brand-gold tracking-[0.02em]"> Walia</span>
     </span>
   );
 }

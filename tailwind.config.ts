@@ -9,6 +9,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        brand: {
+          gold: "#F5A524",
+        },
         commercial: {
           bg: "#0A0A0A",
           red: "#E53935",
