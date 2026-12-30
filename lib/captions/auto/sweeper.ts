@@ -48,6 +48,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PLACEHOLDER_VIDEO_REASON, isPlaceholderBunnyId } from "@/lib/video/missing-video";
 
 export const STUCK_MS = 10 * 60 * 1000; // 10 minutes
+/** Stop picking up new jobs after this long; functions running a sweep get 300 seconds. */
+export const SWEEP_START_LIMIT_MS = 150_000;
 export const BULK_CONCURRENCY = Math.max(
   1,
   Math.min(16, Number(process.env.CAPTION_CONCURRENCY) || 8)
@@ -75,6 +77,139 @@ function hasReusableTranscript(job: CaptionJobRow | undefined): boolean {
   if (!hasCompletedScribeTranscript(job.transcript)) return false;
   if (isUnverifiedNoDialogue(job)) return false;
   return hasDialogue(job.transcript.words, job.transcript.text);
+}
+
+async function recoverCaptionJob(
+  admin: ReturnType<typeof createAdminClient>,
+  job: CaptionJobRow
+): Promise<number> {
+  const age = Date.now() - new Date(job.updated_at).getTime();
+
+  if (isWaitingForEncoding(job)) {
+    return (await resumeCaptionJobAfterEncoding(job.episode_id)) ? 0 : 1;
+  }
+
+  if (job.status === "queued") {
+    if (age >= STUCK_MS) {
+      await startCaptionJobForEpisode(job.episode_id, { retryFailed: true });
+      return 1;
+    }
+    return 0;
+  }
+
+  if (
+    job.status === "failed" &&
+    job.attempts < MAX_JOB_ATTEMPTS &&
+    age >= backoffMs(job.attempts) &&
+    !isPermanentCaptionError(job.error)
+  ) {
+    await startCaptionJobForEpisode(job.episode_id);
+    return 1;
+  }
+
+  if (job.status === "transcribing" && age >= STUCK_MS) {
+    const transcript = job.transcript as CaptionTranscript | null;
+    if (hasCompletedScribeTranscript(transcript) && (transcript?.words?.length || transcript?.text)) {
+      await advanceCaptionJob(job.id);
+      return 1;
+    }
+
+    if (job.fal_request_id) {
+      try {
+        const model =
+          transcript?.extract_request_id && job.fal_request_id === transcript.extract_request_id
+            ? FAL_AUDIO_EXTRACT_MODEL
+            : FAL_SCRIBE_MODEL;
+        const status = await fetchFalQueueStatus(model, job.fal_request_id);
+        if (status === "COMPLETED") {
+          const payload = await fetchFalQueueResult<CaptionTranscript>(model, job.fal_request_id);
+          await handleFalCaptionResult({
+            requestId: job.fal_request_id,
+            status: "OK",
+            payload,
+          });
+          await advanceCaptionJob(job.id);
+          return 1;
+        }
+        if (status === "ERROR") {
+          let message = "fal transcription failed";
+          try {
+            await fetchFalQueueResult(model, job.fal_request_id);
+          } catch (pollError) {
+            message = pollError instanceof Error ? pollError.message : message;
+          }
+          if (job.attempts >= MAX_JOB_ATTEMPTS) {
+            await admin
+              .from("caption_jobs")
+              .update({
+                status: "failed",
+                error: message,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", job.id);
+          } else {
+            await handleFalCaptionResult({
+              requestId: job.fal_request_id,
+              status: "ERROR",
+              payload: null,
+              error: message,
+            });
+            await advanceCaptionJob(job.id);
+          }
+          return 1;
+        }
+      } catch (pollError) {
+        console.error("caption sweeper fal poll:", pollError);
+      }
+    }
+
+    if (job.attempts < MAX_JOB_ATTEMPTS) {
+      await startCaptionJobForEpisode(job.episode_id, { retryFailed: true });
+    } else {
+      await admin
+        .from("caption_jobs")
+        .update({
+          status: "failed",
+          error: "Captioning stalled for 10 minutes with no response",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", job.id);
+    }
+    return 1;
+  }
+
+  if (job.status === "translating" && age >= STUCK_MS) {
+    // Claim it: overlapping runs skip it, and if this run is cut off the job goes to the back of the line.
+    const { data: claimed } = await admin
+      .from("caption_jobs")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", job.id)
+      .eq("updated_at", job.updated_at)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) return 0;
+
+    // Recover stalled processing tracks without resetting attempts to 0 (prevents infinite retry loops).
+    const { data: stuckTracks } = await admin
+      .from("caption_tracks")
+      .select("id, status, attempts")
+      .eq("episode_id", job.episode_id)
+      .eq("video_version", job.video_version);
+    for (const tr of (stuckTracks ?? []) as Array<{ id: string; status: string; attempts: number }>) {
+      if (tr.status === "processing") {
+        await admin
+          .from("caption_tracks")
+          .update({
+            status: tr.attempts >= MAX_TRACK_ATTEMPTS ? "needs_review" : "failed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", tr.id);
+      }
+    }
+    await advanceCaptionJob(job.id);
+    return 1;
+  }
+  return 0;
 }
 
 /**
@@ -120,129 +255,15 @@ export async function sweepCaptionJobs(): Promise<{
   if (error) throw new Error(error.message);
 
   let recovered = 0;
+  const startedAt = Date.now();
   for (const row of data) {
-    const job = row as CaptionJobRow;
-    const age = Date.now() - new Date(job.updated_at).getTime();
-
-    if (isWaitingForEncoding(job)) {
-      if (!(await resumeCaptionJobAfterEncoding(job.episode_id))) recovered += 1;
-      continue;
-    }
-
-    if (job.status === "queued") {
-      if (age >= STUCK_MS) {
-        await startCaptionJobForEpisode(job.episode_id, { retryFailed: true });
-        recovered += 1;
-      }
-      continue;
-    }
-
-    if (
-      job.status === "failed" &&
-      job.attempts < MAX_JOB_ATTEMPTS &&
-      age >= backoffMs(job.attempts) &&
-      !isPermanentCaptionError(job.error)
-    ) {
-      await startCaptionJobForEpisode(job.episode_id);
-      recovered += 1;
-      continue;
-    }
-
-    if (job.status === "transcribing" && age >= STUCK_MS) {
-      const transcript = job.transcript as CaptionTranscript | null;
-      if (hasCompletedScribeTranscript(transcript) && (transcript?.words?.length || transcript?.text)) {
-        await advanceCaptionJob(job.id);
-        recovered += 1;
-        continue;
-      }
-
-      if (job.fal_request_id) {
-        try {
-          const model =
-            transcript?.extract_request_id && job.fal_request_id === transcript.extract_request_id
-              ? FAL_AUDIO_EXTRACT_MODEL
-              : FAL_SCRIBE_MODEL;
-          const status = await fetchFalQueueStatus(model, job.fal_request_id);
-          if (status === "COMPLETED") {
-            const payload = await fetchFalQueueResult<CaptionTranscript>(model, job.fal_request_id);
-            await handleFalCaptionResult({
-              requestId: job.fal_request_id,
-              status: "OK",
-              payload,
-            });
-            await advanceCaptionJob(job.id);
-            recovered += 1;
-            continue;
-          }
-          if (status === "ERROR") {
-            let message = "fal transcription failed";
-            try {
-              await fetchFalQueueResult(model, job.fal_request_id);
-            } catch (pollError) {
-              message = pollError instanceof Error ? pollError.message : message;
-            }
-            if (job.attempts >= MAX_JOB_ATTEMPTS) {
-              await admin
-                .from("caption_jobs")
-                .update({
-                  status: "failed",
-                  error: message,
-                  updated_at: new Date().toISOString(),
-                })
-                .eq("id", job.id);
-            } else {
-              await handleFalCaptionResult({
-                requestId: job.fal_request_id,
-                status: "ERROR",
-                payload: null,
-                error: message,
-              });
-              await advanceCaptionJob(job.id);
-            }
-            recovered += 1;
-            continue;
-          }
-        } catch (pollError) {
-          console.error("caption sweeper fal poll:", pollError);
-        }
-      }
-
-      if (job.attempts < MAX_JOB_ATTEMPTS) {
-        await startCaptionJobForEpisode(job.episode_id, { retryFailed: true });
-      } else {
-        await admin
-          .from("caption_jobs")
-          .update({
-            status: "failed",
-            error: "Captioning stalled for 10 minutes with no response",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", job.id);
-      }
-      recovered += 1;
-      continue;
-    }
-
-    if (job.status === "translating" && age >= STUCK_MS) {
-      // Recover stalled processing tracks without resetting attempts to 0 (prevents infinite retry loops).
-      const { data: stuckTracks } = await admin
-        .from("caption_tracks")
-        .select("id, status, attempts")
-        .eq("episode_id", job.episode_id)
-        .eq("video_version", job.video_version);
-      for (const tr of (stuckTracks ?? []) as Array<{ id: string; status: string; attempts: number }>) {
-        if (tr.status === "processing") {
-          await admin
-            .from("caption_tracks")
-            .update({
-              status: tr.attempts >= MAX_TRACK_ATTEMPTS ? "needs_review" : "failed",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", tr.id);
-        }
-      }
-      await advanceCaptionJob(job.id);
-      recovered += 1;
+    // Leave the rest for the next run instead of being cut off halfway through a job.
+    if (Date.now() - startedAt >= SWEEP_START_LIMIT_MS) break;
+    try {
+      recovered += await recoverCaptionJob(admin, row as CaptionJobRow);
+    } catch (jobError) {
+      // One bad episode must not keep the others waiting.
+      console.error("caption sweeper job:", (row as CaptionJobRow).id, jobError);
     }
   }
 

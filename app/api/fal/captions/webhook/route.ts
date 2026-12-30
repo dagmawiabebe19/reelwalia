@@ -6,7 +6,7 @@ import { isMissingCaptionSchema } from "@/lib/captions/auto/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const rawBody = Buffer.from(await request.arrayBuffer());

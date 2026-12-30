@@ -23,7 +23,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { signStreamUrl } from "@/lib/video/stream-urls";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 async function loadEpisodeTracks(episodeId: string) {
   const admin = createAdminClient();

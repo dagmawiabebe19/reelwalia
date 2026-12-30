@@ -3,7 +3,7 @@ import { requireAdminApi } from "@/lib/admin";
 import { sweepCaptionJobs } from "@/lib/captions/auto/sweeper";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function cronAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
