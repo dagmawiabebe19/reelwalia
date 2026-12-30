@@ -10,7 +10,7 @@ export function ProfitTable({ product, countries }: { product: ShopProduct; coun
   return (
     <div className="rw-admin-table-wrap">
       <table className="rw-admin-table tabular-nums">
-        <thead><tr><th>One {variant.size}, sent to</th><th>Your price</th><th>Making it</th><th>Shipping</th><th>Customer pays</th><th>Card fee</th><th>Profit</th></tr></thead>
+        <thead><tr><th>{variant.size === "One size" ? "One, sent to" : `One ${variant.size}, sent to`}</th><th>Your price</th><th>Making it</th><th>Shipping</th><th>Customer pays</th><th>Card fee</th><th>Profit</th></tr></thead>
         <tbody>
           {countries.map((c) => {
             const price = unitPriceCents(product, variant, c);
