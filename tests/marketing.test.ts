@@ -56,6 +56,23 @@ describe("cuts", () => {
     const [cut] = resolveCuts([{ episode: 1, from_line: "c1", to_line: "c5" }], episodes, "ad");
     expect(cut.end).toBe(13.45);
   });
+  const spoken = (last: number) => [
+    { episodeId: "e1", number: 1, duration: last, cues: [
+      { id: "c1", start: 48.68, end: 50.08, text: "I came here to hate him." },
+      { id: "c2", start: 50.74, end: 53.14, text: "One night, and he almost made me forget why." },
+      { id: "c3", start: 53.86, end: 56.68, text: "But now I know the truth, and I'll share his bed," },
+      { id: "c4", start: 57.08, end: 59.44, text: "wear his crown, and smile in his hall," },
+      { id: "c5", start: 60, end: last, text: "right up until the day I watch this whole house burn." },
+    ] },
+  ];
+  it("runs slightly over rather than stopping in the middle of a sentence", () => {
+    const [cut] = resolveCuts([{ episode: 1, from_line: "c1", to_line: "c5" }], spoken(63.22), "ad");
+    expect(cut).toMatchObject({ start: 48.48, end: 63.22 });
+  });
+  it("goes back to the last finished sentence when the ending is too long", () => {
+    const [cut] = resolveCuts([{ episode: 1, from_line: "c1", to_line: "c5" }], spoken(75), "dialogue");
+    expect(cut.end).toBeLessThan(53.86);
+  });
   it("refuses episodes and lines it was not given", () => {
     expect(() => resolveCuts([{ episode: 5, from_line: "c1", to_line: "c2" }], episodes, "ad")).toThrow(/not available/);
     expect(() => resolveCuts([{ episode: 1, from_line: "c3", to_line: "c1" }], episodes, "ad")).toThrow(/do not exist/);
@@ -86,6 +103,14 @@ describe("video text", () => {
     expect(ass).toContain("Dialogue: 0,0:00:01.00,0:00:03.15,Sub,,0,0,0,,Hello there");
     expect(ass).not.toContain("outside");
     expect(durationSeconds).toBe(12.6);
+  });
+  it("never shows two captions at once when lines touch", () => {
+    const { ass } = buildRenderPlan({
+      segments: [{ sourceIndex: 0, start: 0, end: 10, landscape: false }],
+      cuesPerSegment: [[{ start: 1, end: 3, text: "One" }, { start: 3.04, end: 5, text: "Two" }]],
+      hook: "", title: "Show", cta: "Watch", language: "en",
+    });
+    expect(ass).toContain("0:00:01.00,0:00:03.04,Sub,,0,0,0,,One");
   });
   it("strips styling commands from text", () => {
     expect(assSafe("a{\\b1}b\\Nc")).toBe("ab1bNc");

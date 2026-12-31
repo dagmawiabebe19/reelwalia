@@ -1,12 +1,22 @@
 import { AD_KINDS, type AdKind } from "@/lib/marketing/config";
 import type { AdSegment } from "@/lib/marketing/render-plan";
 
-type Cue = { id: string; start: number; end: number };
+type Cue = { id: string; start: number; end: number; text?: string };
 type Episode = { episodeId: string; number: number; duration: number; cues: Cue[] };
 export type CutRequest = { episode: number; from_line: string; to_line: string };
 
 const LEAD = 0.2;
 const TAIL = 0.45;
+/** An ad may run this much over its limit when that is what it takes to finish the sentence. */
+const FINISH = 1.5;
+
+/** "…and smile in his hall," is not an ending. */
+function unfinished(cue: Cue, next?: Cue): boolean {
+  const text = (cue.text ?? "").trim();
+  if (!text || !next) return false;
+  if (/[,;:፣፤፥\u2013\u2014-]$/.test(text)) return true;
+  return !/[.!?…።፧"”’)]$/.test(text) && next.start - cue.end < 0.8;
+}
 
 /**
  * Turns "episode 1, lines c3 to c5" into exact times. The AI only ever names lines, so a cut
@@ -29,6 +39,14 @@ export function resolveCuts(cuts: CutRequest[], episodes: Episode[], kind: AdKin
     const endOf = (i: number) => Math.min(ep.duration, ep.cues[i].end + TAIL, Math.max(ep.cues[i].end, ep.cues[i + 1]?.start ?? Infinity));
     while (last >= from && total + endOf(last) - start > max) last--;
     if (last < from) continue;
+    if (unfinished(ep.cues[last], ep.cues[last + 1])) {
+      let finish = last + 1;
+      while (unfinished(ep.cues[finish], ep.cues[finish + 1])) finish++;
+      let back = last - 1;
+      while (back >= from && unfinished(ep.cues[back], ep.cues[back + 1])) back--;
+      if (total + endOf(finish) - start <= max + FINISH) last = finish;
+      else if (back >= from) last = back;
+    }
     const end = endOf(last);
     if (end - start < 0.8) continue;
     const limit = Math.min(ep.duration, Math.max(end, (ep.cues[last + 1]?.start ?? ep.duration) - 0.1));

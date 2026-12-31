@@ -165,7 +165,7 @@ async function AdCard({ ad }: { ad: any }) {
           </label>
           <div className="flex flex-wrap gap-2">
             {ad.status === "needs_review" && video && <Submit value="approve">Approve</Submit>}
-            {ad.render_status !== "rendering" && !video && <Submit value="retry">Cut again</Submit>}
+            {ad.render_status !== "rendering" && (!video || ad.status === "needs_review") && <Submit value="retry" secondary={Boolean(video)}>Cut again</Submit>}
             <Submit value="save" secondary>Save changes</Submit>
             {ad.status === "needs_review" ? <Submit value="reject" secondary>Reject</Submit> : <Submit value="pause" secondary>Pause</Submit>}
             {download && (

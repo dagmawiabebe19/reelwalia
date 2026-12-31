@@ -83,9 +83,11 @@ export function buildRenderPlan(input: RenderPlanInput): RenderPlan {
   input.segments.forEach((seg, i) => {
     const length = seg.end - seg.start;
     if (!(length > 0)) throw new Error("A scene has no length");
-    for (const cue of input.cuesPerSegment[i] ?? []) {
+    const cues = input.cuesPerSegment[i] ?? [];
+    for (const [k, cue] of cues.entries()) {
       const start = Math.max(cue.start, seg.start);
-      const end = Math.min(cue.end + 0.15, seg.end);
+      // Two captions on screen at once would push each other up.
+      const end = Math.min(cue.end + 0.15, seg.end, Math.max(cue.end, cues[k + 1]?.start ?? Infinity));
       if (end - start < 0.3) continue;
       const text = wrapText(assSafe(cue.text.replace(/\n/g, " ")), ethiopic ? 22 : 26).join("\\N");
       if (text) add("Sub", offset + start - seg.start, offset + end - seg.start, text);

@@ -127,7 +127,8 @@ export async function loadScripts(show: Pick<ShowSummary, "id" | "maxEpisode">):
         episodeId: r.id,
         number: r.episode_number,
         videoId: r.bunny_video_id,
-        duration: Number(r.duration_seconds) || cues[cues.length - 1]?.end || 0,
+        // The stored length is rounded down and can fall before the last word.
+        duration: Math.max(Number(r.duration_seconds) || 0, cues[cues.length - 1]?.end ?? 0),
         cues,
         tracks: Object.fromEntries(tracks.map((t) => [t.language, t.cues])),
       };
