@@ -7,6 +7,7 @@ import {
   pickPaywallVariant,
   serializePaywallAbCookie,
 } from "@/lib/paywall-ab";
+import { TRAFFIC_SOURCE_COOKIE, parseTrafficSourceCookie } from "@/lib/traffic-source";
 
 function shouldAssignOnPath(pathname: string): boolean {
   if (pathname.startsWith("/admin") || pathname.startsWith("/api")) return false;
@@ -47,7 +48,10 @@ export function applyPaywallAbCookie(
     serialized = serializePaywallAbCookie(existing);
   } else if (PAYWALL_AB_CONFIG.enabled) {
     serialized = serializePaywallAbCookie({
-      visitorId: crypto.randomUUID(),
+      // The traffic cookie was set just before this. Same person, same ID, so ads trace to viewing.
+      visitorId:
+        parseTrafficSourceCookie(request.cookies.get(TRAFFIC_SOURCE_COOKIE)?.value)?.visitorId ??
+        crypto.randomUUID(),
       variant: pickPaywallVariant(),
     });
   }

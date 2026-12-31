@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PAYWALL_AB_COOKIE, parsePaywallAbCookie } from "@/lib/paywall-ab";
 import {
   TRAFFIC_SOURCE_COOKIE,
   classifyTrafficFromLanding,
@@ -10,6 +11,8 @@ import {
 function shouldAssignOnPath(pathname: string): boolean {
   if (pathname.startsWith("/admin") || pathname.startsWith("/api")) return false;
   if (pathname.startsWith("/auth")) return false;
+  // Tracked links only redirect. The page they lead to carries the campaign.
+  if (pathname.startsWith("/go/")) return false;
   return true;
 }
 
@@ -63,7 +66,10 @@ export function applyTrafficSourceCookie(
     const signals = landingSignals(request);
     const source = classifyTrafficFromLanding(signals);
     serialized = serializeTrafficSourceCookie({
-      visitorId: crypto.randomUUID(),
+      // One visitor, one ID: viewing events use the paywall cookie's ID, so share it.
+      visitorId:
+        parsePaywallAbCookie(request.cookies.get(PAYWALL_AB_COOKIE)?.value)?.visitorId ??
+        crypto.randomUUID(),
       source,
       utmSource: signals.utmSource,
       utmMedium: signals.utmMedium,

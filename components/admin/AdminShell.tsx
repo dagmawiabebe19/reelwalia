@@ -17,6 +17,10 @@ type NavSection = {
 
 const NAV_SECTIONS: NavSection[] = [
   {
+    label: "Growth",
+    items: [{ href: "/admin/marketing", label: "Marketing" }],
+  },
+  {
     label: "Catalog",
     items: [
       { href: "/admin/series", label: "Series" },

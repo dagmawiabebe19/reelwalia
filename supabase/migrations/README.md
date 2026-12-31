@@ -15,6 +15,7 @@ Manual-apply migrations to eyeball carefully:
 - `028_paywall_ab_variant.sql` — paywall A/B variant column + assignments (after 027)
 - `034_episodes_hide_video_urls.sql` — stops public keys reading paid video addresses
 - `042_security_hardening.sql` — tightens public database access (deploy the matching code first)
+- `045_growth_engine.sql` — ads, posts, campaigns, partners and AI spend for /admin/marketing
 
 ## Production workflow (required)
 
